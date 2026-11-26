@@ -248,54 +248,6 @@ function AnimatedCounter({
 }
 
 /* =========================================
-   PAGE DECORATIONS
-========================================= */
-
-function PageDecorations() {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      aria-hidden="true"
-    >
-      <Star
-        className="page-star page-star-yellow absolute left-[5%] top-[12%]"
-        size={22}
-        fill="#FFD43B"
-        stroke="#FFD43B"
-      />
-
-      <Star
-        className="page-star page-star-blue absolute right-[5%] top-[12%]"
-        size={23}
-        fill="#0056B3"
-        stroke="#0056B3"
-      />
-
-      <Sparkles
-        className="page-star page-star-pink absolute bottom-[12%] left-[10%]"
-        size={25}
-        fill="#F472B6"
-        stroke="#F472B6"
-      />
-
-      <div className="page-float-book absolute left-[4%] top-[48%] text-[#0056B3]">
-        <BookOpen size={30} />
-      </div>
-
-      <div className="page-float-cap absolute bottom-[18%] right-[4%] text-[#007C89]">
-        <GraduationCap size={38} />
-      </div>
-
-      <div className="page-dots absolute bottom-[18%] left-[25%]">
-        <span />
-        <span />
-        <span />
-      </div>
-    </div>
-  );
-}
-
-/* =========================================
    SECTION HEADING
 ========================================= */
 
@@ -394,13 +346,11 @@ function Home() {
 
       <section className="relative isolate overflow-hidden px-5 py-12 md:px-10 md:py-20 lg:py-24">
 
-        {/* Background decorations */}
+        {/* Background glow - kept */}
 
         <div className="absolute -right-32 -top-20 h-96 w-96 rounded-full bg-[#D6F5F6] opacity-70 blur-3xl" />
 
         <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
-
-        <PageDecorations />
 
         <div className="relative z-10 mx-auto max-w-7xl">
 
@@ -631,8 +581,7 @@ function Home() {
 
                   <div className="absolute bottom-[20%] right-[8%] h-3 w-3 rounded-full bg-[#0056B3]" />
 
-                  {/* Transparent boy image
-                      Mirror the image so his hand points towards text */}
+                  {/* Transparent boy image */}
 
                   <img
                     src="/images/hero-slide-2.png"
@@ -738,7 +687,6 @@ function Home() {
       ===================================== */}
 
       <section className="relative isolate overflow-hidden bg-white px-5 py-16 md:px-10">
-        <PageDecorations />
 
         <div className="relative z-10 mx-auto max-w-7xl">
           <Reveal className="mb-10 text-center">
@@ -783,7 +731,6 @@ function Home() {
         id="featured-course"
         className="relative isolate scroll-mt-24 overflow-hidden bg-white px-5 py-20 md:px-10 md:py-24"
       >
-        <PageDecorations />
 
         <div className="relative z-10 mx-auto max-w-7xl">
           <SectionHeading
@@ -933,7 +880,6 @@ function Home() {
         id="about"
         className="relative isolate scroll-mt-24 overflow-hidden px-5 py-20 md:px-10 md:py-24"
       >
-        <PageDecorations />
 
         <div className="relative z-10 mx-auto max-w-7xl">
           <SectionHeading
@@ -970,7 +916,6 @@ function Home() {
         id="testimonials"
         className="relative isolate overflow-hidden bg-white px-5 py-20 md:px-10 md:py-24"
       >
-        <PageDecorations />
 
         <div className="relative z-10 mx-auto max-w-5xl">
           <SectionHeading
@@ -1076,7 +1021,6 @@ function Home() {
         id="contact"
         className="relative isolate scroll-mt-24 overflow-hidden px-5 py-16 md:px-10 md:py-20"
       >
-        <PageDecorations />
 
         <Reveal className="relative z-10 mx-auto max-w-6xl">
           <div className="relative overflow-hidden rounded-3xl bg-[#001C3C] px-7 py-16 text-center text-white shadow-xl md:px-16">
