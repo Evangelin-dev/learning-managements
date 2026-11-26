@@ -17,6 +17,7 @@ import { Route as SiteIndexRouteImport } from './routes/_site.index'
 import { Route as SiteAboutRouteImport } from './routes/_site.about'
 import { Route as SiteCartRouteImport } from './routes/_site.cart'
 import { Route as SiteContactRouteImport } from './routes/_site.contact'
+import { Route as SiteDisclaimerRouteImport } from './routes/_site.disclaimer'
 import { Route as SiteFaqRouteImport } from './routes/_site.faq'
 import { Route as SiteInstructorsRouteImport } from './routes/_site.instructors'
 import { Route as SitePrivacyRouteImport } from './routes/_site.privacy'
@@ -81,6 +82,11 @@ const SiteCartRoute = SiteCartRouteImport.update({
 const SiteContactRoute = SiteContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteDisclaimerRoute = SiteDisclaimerRouteImport.update({
+  id: '/disclaimer',
+  path: '/disclaimer',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteFaqRoute = SiteFaqRouteImport.update({
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof SiteAboutRoute
   '/cart': typeof SiteCartRoute
   '/contact': typeof SiteContactRoute
+  '/disclaimer': typeof SiteDisclaimerRoute
   '/faq': typeof SiteFaqRoute
   '/instructors': typeof SiteInstructorsRoute
   '/privacy': typeof SitePrivacyRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/about': typeof SiteAboutRoute
   '/cart': typeof SiteCartRoute
   '/contact': typeof SiteContactRoute
+  '/disclaimer': typeof SiteDisclaimerRoute
   '/faq': typeof SiteFaqRoute
   '/instructors': typeof SiteInstructorsRoute
   '/privacy': typeof SitePrivacyRoute
@@ -291,6 +299,7 @@ export interface FileRoutesById {
   '/_site/about': typeof SiteAboutRoute
   '/_site/cart': typeof SiteCartRoute
   '/_site/contact': typeof SiteContactRoute
+  '/_site/disclaimer': typeof SiteDisclaimerRoute
   '/_site/faq': typeof SiteFaqRoute
   '/_site/instructors': typeof SiteInstructorsRoute
   '/_site/privacy': typeof SitePrivacyRoute
@@ -329,6 +338,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/cart'
     | '/contact'
+    | '/disclaimer'
     | '/faq'
     | '/instructors'
     | '/privacy'
@@ -361,6 +371,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/cart'
     | '/contact'
+    | '/disclaimer'
     | '/faq'
     | '/instructors'
     | '/privacy'
@@ -397,6 +408,7 @@ export interface FileRouteTypes {
     | '/_site/about'
     | '/_site/cart'
     | '/_site/contact'
+    | '/_site/disclaimer'
     | '/_site/faq'
     | '/_site/instructors'
     | '/_site/privacy'
@@ -490,6 +502,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof SiteContactRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/disclaimer': {
+      id: '/_site/disclaimer'
+      path: '/disclaimer'
+      fullPath: '/disclaimer'
+      preLoaderRoute: typeof SiteDisclaimerRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/faq': {
@@ -681,6 +700,7 @@ interface SiteRouteChildren {
   SiteAboutRoute: typeof SiteAboutRoute
   SiteCartRoute: typeof SiteCartRoute
   SiteContactRoute: typeof SiteContactRoute
+  SiteDisclaimerRoute: typeof SiteDisclaimerRoute
   SiteFaqRoute: typeof SiteFaqRoute
   SiteInstructorsRoute: typeof SiteInstructorsRoute
   SitePrivacyRoute: typeof SitePrivacyRoute
@@ -698,6 +718,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteAboutRoute: SiteAboutRoute,
   SiteCartRoute: SiteCartRoute,
   SiteContactRoute: SiteContactRoute,
+  SiteDisclaimerRoute: SiteDisclaimerRoute,
   SiteFaqRoute: SiteFaqRoute,
   SiteInstructorsRoute: SiteInstructorsRoute,
   SitePrivacyRoute: SitePrivacyRoute,

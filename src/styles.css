@@ -65,12 +65,13 @@
 :root {
   --radius: 0.75rem;
 
-  /* Exact Vilaiyosai palette */
   --background: #FDFEED;
   --surface: #FFFFFF;
   --foreground: #001C3C;
+
   --card: #FFFFFF;
   --card-foreground: #001C3C;
+
   --popover: #FFFFFF;
   --popover-foreground: #001C3C;
 
@@ -102,8 +103,10 @@
 
   --success: #18794E;
   --success-soft: #E8F5ED;
+
   --warning: #A15C00;
   --warning-soft: #FFF4D6;
+
   --danger-soft: #FCE8E6;
 
   --chart-1: #0056B3;
@@ -121,17 +124,11 @@
   --sidebar-border: #D6E5E8;
   --sidebar-ring: #0056B3;
 
-  --shadow-soft-value:
-    0 2px 8px rgba(0, 28, 60, 0.05);
+  --shadow-soft-value: 0 2px 8px rgba(0, 28, 60, 0.05);
+  --shadow-card-value: 0 4px 16px rgba(0, 28, 60, 0.08);
+  --shadow-lift-value: 0 12px 30px rgba(0, 86, 179, 0.14);
 
-  --shadow-card-value:
-    0 4px 16px rgba(0, 28, 60, 0.08);
-
-  --shadow-lift-value:
-    0 12px 30px rgba(0, 86, 179, 0.14);
-
-  --gradient-brand:
-    linear-gradient(120deg, #2EC4CC, #0056B3);
+  --gradient-brand: linear-gradient(120deg, #2EC4CC, #0056B3);
 }
 
 /* ========================================
@@ -205,7 +202,7 @@
 }
 
 /* ========================================
-   FONT UTILITIES
+   FONT AND LAYOUT UTILITIES
 ======================================== */
 
 @utility font-display {
@@ -288,7 +285,7 @@
 }
 
 /* ========================================
-   CARD HOVER
+   COMMON CARD AND IMAGE HOVER
 ======================================== */
 
 .card-hover {
@@ -303,10 +300,6 @@
   border-color: #2EC4CC;
   box-shadow: var(--shadow-lift);
 }
-
-/* ========================================
-   IMAGE HOVER
-======================================== */
 
 .image-hover {
   transition:
@@ -390,42 +383,15 @@ select:focus {
 }
 
 /* ========================================
-   REDUCED MOTION ACCESSIBILITY
+   PREMIUM ANIMATIONS
 ======================================== */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-
-  .animate-fade-up,
-  .animate-fade-up-delay,
-  .animate-float,
-  .animate-soft-glow {
-    animation: none !important;
-  }
-
-  .image-hover,
-  .card-hover {
-    transition: none !important;
-  }
-}
-
-/* ==========================================
-   VILAIYOSAI - PREMIUM ANIMATIONS
-========================================== */
-
-/* Smooth entrance */
 @keyframes premiumFadeUp {
   from {
     opacity: 0;
     transform: translateY(35px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -437,6 +403,7 @@ select:focus {
     opacity: 0;
     transform: translateX(-35px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -448,64 +415,65 @@ select:focus {
     opacity: 0;
     transform: translateX(35px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
   }
 }
 
-/* Floating effect */
 @keyframes premiumFloat {
   0%, 100% {
-    transform: translateY(0);
+    transform: translateY(0) rotate(0deg);
   }
+
   50% {
-    transform: translateY(-12px);
+    transform: translateY(-18px) rotate(8deg);
   }
 }
 
-/* Background glow */
 @keyframes premiumGlow {
   0%, 100% {
     opacity: 0.35;
-    transform: scale(1);
+    transform: scale(0.9);
   }
+
   50% {
-    opacity: 0.7;
-    transform: scale(1.15);
+    opacity: 0.8;
+    transform: scale(1.1);
   }
 }
 
-/* Moving shine */
 @keyframes premiumShine {
   from {
     transform: translateX(-150%) skewX(-20deg);
   }
+
   to {
     transform: translateX(250%) skewX(-20deg);
   }
 }
 
-/* Soft pulse */
 @keyframes premiumPulse {
   0%, 100% {
     box-shadow: 0 0 0 0 rgba(46, 196, 204, 0);
   }
+
   50% {
     box-shadow: 0 0 0 8px rgba(46, 196, 204, 0.12);
   }
 }
 
 .animate-premium-up {
-  animation: premiumFadeUp 0.8s cubic-bezier(.2,.8,.2,1) both;
+  animation: premiumFadeUp 0.8s cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .animate-premium-right {
-  animation: premiumFadeRight 0.8s cubic-bezier(.2,.8,.2,1) both;
+  animation: premiumFadeRight 0.8s cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .animate-premium-left {
-  animation: premiumFadeLeft 0.8s cubic-bezier(.2,.8,.2,1) both;
+  animation: premiumFadeLeft 0.8s cubic-bezier(.2, .8, .2, 1) both;
 }
 
 .animate-premium-float {
@@ -521,6 +489,7 @@ select:focus {
 }
 
 /* Staggered entrance */
+
 .delay-premium-1 {
   animation-delay: 100ms;
 }
@@ -541,34 +510,41 @@ select:focus {
   animation-delay: 500ms;
 }
 
-/* Premium card hover */
+/* Premium cards */
+
 .premium-card {
   transition:
-    transform 300ms ease,
-    box-shadow 300ms ease,
-    border-color 300ms ease;
+    transform 350ms ease,
+    box-shadow 350ms ease,
+    border-color 350ms ease;
 }
 
 .premium-card:hover {
   transform: translateY(-7px);
-  border-color: #2EC4CC;
-  box-shadow: 0 18px 40px rgba(0, 28, 60, 0.11);
+  box-shadow: 0 22px 45px rgba(0, 28, 60, 0.10);
+  border-color: rgba(46, 196, 204, 0.65);
 }
 
-/* Image hover */
+/* Premium images */
+
 .premium-image {
-  transition: transform 600ms cubic-bezier(.2,.8,.2,1);
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .group:hover .premium-image {
-  transform: scale(1.07);
+  transform: scale(1.06);
 }
 
-/* Button shine */
+/* Premium button */
+
 .premium-button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  transition:
+    transform 250ms ease,
+    box-shadow 250ms ease,
+    background-color 250ms ease;
 }
 
 .premium-button::after {
@@ -579,18 +555,23 @@ select:focus {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255,255,255,.25),
+    rgba(255, 255, 255, 0.25),
     transparent
   );
   transform: translateX(-150%) skewX(-20deg);
   pointer-events: none;
 }
 
+.premium-button:hover {
+  box-shadow: 0 12px 25px rgba(0, 86, 179, 0.2);
+}
+
 .premium-button:hover::after {
   animation: premiumShine 0.8s ease;
 }
 
-/* FAQ smooth hover */
+/* FAQ */
+
 .premium-accordion {
   transition: background-color 200ms ease;
 }
@@ -599,34 +580,30 @@ select:focus {
   background-color: #F5FCFC;
 }
 
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .animate-premium-up,
-  .animate-premium-right,
-  .animate-premium-left,
-  .animate-premium-float,
-  .animate-premium-glow,
-  .animate-premium-pulse {
-    animation: none !important;
-  }
+/* Scroll reveal */
 
-  .premium-card,
-  .premium-image {
-    transition: none !important;
-  }
-
-  .premium-card:hover {
-    transform: none;
-  }
+.premium-reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms ease,
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+.premium-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
 
-/* FLOATING HERO INFORMATION CARDS */
+/* ========================================
+   FLOATING CARDS
+======================================== */
 
 @keyframes floatingStudentCard {
   0%, 100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-15px);
   }
@@ -636,6 +613,7 @@ select:focus {
   0%, 100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(15px);
   }
@@ -649,38 +627,43 @@ select:focus {
 }
 
 .floating-card-one {
-  animation-name: floatingStudentCard;
+  animation: floatingStudentCard 5s ease-in-out infinite;
 }
 
 .floating-card-two {
-  animation-name: floatingCourseCard;
+  animation: floatingCourseCard 6s ease-in-out infinite;
   animation-delay: 0.7s;
 }
 
-/* Mobile responsive */
-@media (max-width: 480px) {
-  .floating-info-card {
-    gap: 8px;
-    padding: 9px;
+.floating-course-card {
+  animation: courseCardFloat 5s ease-in-out infinite;
+  transition: box-shadow 300ms ease;
+}
+
+.floating-course-card:hover {
+  box-shadow: 0 25px 50px rgba(0, 28, 60, 0.2);
+}
+
+@keyframes courseCardFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-12px);
   }
 }
 
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  .floating-info-card {
-    animation: none;
-  }
-}
-
-/* =================================
+/* ========================================
    HERO DECORATIVE ANIMATIONS
-================================= */
+======================================== */
 
 @keyframes heroTwinkle {
   0%, 100% {
     opacity: 0.55;
     transform: scale(0.8) rotate(0deg);
   }
+
   50% {
     opacity: 1;
     transform: scale(1.2) rotate(18deg);
@@ -691,6 +674,7 @@ select:focus {
   0%, 100% {
     transform: translateY(0) rotate(-8deg);
   }
+
   50% {
     transform: translateY(-15px) rotate(5deg);
   }
@@ -700,6 +684,7 @@ select:focus {
   0%, 100% {
     transform: translateY(0) rotate(5deg);
   }
+
   50% {
     transform: translateY(13px) rotate(-7deg);
   }
@@ -710,6 +695,7 @@ select:focus {
     transform: translateY(0) scale(1);
     opacity: 0.6;
   }
+
   50% {
     transform: translateY(-12px) scale(1.4);
     opacity: 1;
@@ -762,20 +748,9 @@ select:focus {
   animation-delay: 1.2s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero-star,
-  .hero-floating-book,
-  .hero-floating-cap,
-  .hero-dot {
-    animation: none;
-  }
-}
-
-
-
-/* =========================================
-   VILAIYOSAI - HOMEPAGE DECORATIVE ANIMATIONS
-========================================= */
+/* ========================================
+   HOMEPAGE DECORATIVE ELEMENTS
+======================================== */
 
 @keyframes pageStarTwinkle {
   0%, 100% {
@@ -821,8 +796,6 @@ select:focus {
   }
 }
 
-/* Stars animation */
-
 .page-star {
   pointer-events: none;
   animation: pageStarTwinkle 3s ease-in-out infinite;
@@ -840,272 +813,26 @@ select:focus {
   animation-delay: 1.5s;
 }
 
-/* Floating book */
-
 .page-float-book {
   pointer-events: none;
+  display: block;
+  transform-origin: center;
   animation: pageBookFloat 4s ease-in-out infinite;
 }
 
-/* Floating graduation cap */
-
-.page-float-cap {
-  pointer-events: none;
-  animation: pageCapFloat 4.5s ease-in-out infinite;
-}
-
-/* Colorful moving dots */
-
-.page-dots {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  pointer-events: none;
-  animation: pageDotsFloat 3s ease-in-out infinite;
-}
-
-.page-dots span {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-
-.page-dots span:nth-child(1) {
-  background: #FFD43B;
-}
-
-.page-dots span:nth-child(2) {
-  background: #0056B3;
-}
-
-.page-dots span:nth-child(3) {
-  background: #F472B6;
-}
-
-/* Accessibility */
-
-@media (prefers-reduced-motion: reduce) {
-  .page-star,
-  .page-float-book,
-  .page-float-cap,
-  .page-dots {
-    animation: none !important;
-  }
-}
-
-/* =========================================
-   EXTRA DECORATIVE ANIMATION POLISH
-========================================= */
-
-.page-float-book,
 .page-float-cap {
   pointer-events: none;
   display: block;
   transform-origin: center;
-  will-change: transform;
-}
-
-.page-float-book {
-  animation: pageBookFloat 4s ease-in-out infinite;
-}
-
-.page-float-cap {
   animation: pageCapFloat 4.5s ease-in-out infinite;
 }
-
-.page-star {
-  will-change: transform, opacity;
-}
-
-.page-dots {
-  will-change: transform, opacity;
-}
-
-.premium-card {
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-float-book,
-  .page-float-cap,
-  .page-star,
-  .page-dots {
-    animation: none !important;
-  }
-}
-
-/* =========================================
-   PREMIUM SCROLL REVEAL
-========================================= */
-
-.premium-reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition:
-    opacity 700ms ease,
-    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.premium-reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* =========================================
-   FLOATING COURSE CARD
-========================================= */
-
-.floating-course-card {
-  animation: courseCardFloat 5s ease-in-out infinite;
-  transition: box-shadow 300ms ease;
-}
-
-.floating-course-card:hover {
-  box-shadow: 0 25px 50px rgba(0, 28, 60, 0.2);
-}
-
-@keyframes courseCardFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
-}
-
-/* =========================================
-   EXISTING FLOATING INFO CARDS
-========================================= */
-
-.floating-card-one {
-  animation: floatCardOne 5s ease-in-out infinite;
-}
-
-.floating-card-two {
-  animation: floatCardTwo 6s ease-in-out infinite;
-}
-
-@keyframes floatCardOne {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes floatCardTwo {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(10px);
-  }
-}
-
-/* =========================================
-   HERO IMAGE
-========================================= */
-
-
-/* HERO GIRL - SLIGHTLY LEFT */
-
-/* =========================================
-   PREMIUM CARD HOVER
-========================================= */
-
-.premium-card {
-  transition:
-    transform 350ms ease,
-    box-shadow 350ms ease,
-    border-color 350ms ease;
-}
-
-.premium-card:hover {
-  transform: translateY(-7px);
-  box-shadow: 0 22px 45px rgba(0, 28, 60, 0.10);
-  border-color: rgba(46, 196, 204, 0.65);
-}
-
-/* =========================================
-   IMAGE HOVER
-========================================= */
-
-.premium-image {
-  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.group:hover .premium-image {
-  transform: scale(1.06);
-}
-
-/* =========================================
-   DECORATIVE STARS
-========================================= */
-
-.page-star {
-  animation: starFloat 5s ease-in-out infinite;
-}
-
-.page-star-yellow {
-  animation-delay: 0s;
-}
-
-.page-star-blue {
-  animation-delay: 1s;
-}
-
-.page-star-pink {
-  animation-delay: 2s;
-}
-
-@keyframes starFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg) scale(1);
-  }
-  50% {
-    transform: translateY(-12px) rotate(18deg) scale(1.12);
-  }
-}
-
-/* =========================================
-   FLOATING BOOK & CAP
-========================================= */
-
-.page-float-book {
-  animation: bookFloat 6s ease-in-out infinite;
-}
-
-.page-float-cap {
-  animation: capFloat 5s ease-in-out infinite;
-}
-
-@keyframes bookFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(-8deg);
-  }
-  50% {
-    transform: translateY(-14px) rotate(8deg);
-  }
-}
-
-@keyframes capFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-12px) rotate(-8deg);
-  }
-}
-
-/* =========================================
-   DECORATIVE DOTS
-========================================= */
 
 .page-dots {
   display: flex;
   align-items: center;
   gap: 7px;
+  pointer-events: none;
+  animation: pageDotsFloat 3s ease-in-out infinite;
 }
 
 .page-dots span {
@@ -1134,184 +861,27 @@ select:focus {
   0%, 100% {
     transform: translateY(0);
   }
+
   50% {
     transform: translateY(-9px);
   }
 }
 
-/* =========================================
-   PREMIUM GLOW
-========================================= */
-
-.animate-soft-glow {
-  animation: softGlow 3s ease-in-out infinite;
-}
-
-@keyframes softGlow {
-  0%, 100% {
-    box-shadow: 0 0 0 rgba(46, 196, 204, 0);
-  }
-  50% {
-    box-shadow: 0 0 28px rgba(46, 196, 204, 0.35);
-  }
-}
-
-.animate-premium-glow {
-  animation: premiumGlow 5s ease-in-out infinite alternate;
-}
-
-@keyframes premiumGlow {
-  from {
-    opacity: 0.35;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 0.8;
-    transform: scale(1.1);
-  }
-}
-
-.animate-premium-float {
-  animation: premiumFloat 8s ease-in-out infinite;
-}
-
-@keyframes premiumFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-18px) rotate(8deg);
-  }
-}
-
-/* =========================================
-   TESTIMONIAL TRANSITION
-========================================= */
-
-.testimonial-text {
-  animation: testimonialEnter 450ms ease both;
-}
-
-@keyframes testimonialEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* =========================================
-   CERTIFICATE HOVER
-========================================= */
-
-.certificate-scene {
-  perspective: 1000px;
-}
-
-.certificate-card {
-  transform: rotateY(-4deg) rotateX(2deg);
-  transition: transform 500ms ease, box-shadow 500ms ease;
-}
-
-.certificate-card:hover {
-  transform: rotateY(0deg) rotateX(0deg) translateY(-5px);
-  box-shadow: 0 28px 60px rgba(0, 28, 60, 0.16);
-}
-
-/* =========================================
-   FOOTER LINKS
-========================================= */
-
-.footer-link {
-  display: block;
-  width: fit-content;
-  transition:
-    color 250ms ease,
-    transform 250ms ease;
-}
-
-.footer-link:hover {
-  color: #2EC4CC;
-  transform: translateX(5px);
-}
-
-/* =========================================
-   BUTTON HOVER
-========================================= */
-
-.premium-button {
-  transition:
-    transform 250ms ease,
-    box-shadow 250ms ease,
-    background-color 250ms ease;
-}
-
-.premium-button:hover {
-  box-shadow: 0 12px 25px rgba(0, 86, 179, 0.2);
-}
-
-/* =========================================
-   ACCESSIBILITY
-========================================= */
-
-@media (prefers-reduced-motion: reduce) {
-  .premium-reveal,
-  .floating-course-card,
-  .floating-card-one,
-  .floating-card-two,
-  .hero-student-image,
-  .page-star,
-  .page-float-book,
-  .page-float-cap,
-  .page-dots span,
-  .animate-soft-glow,
-  .animate-premium-glow,
-  .animate-premium-float,
-  .testimonial-text {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
-
-  .premium-reveal {
-    opacity: 1;
-  }
-}
-
-
-
-
-/* =========================================
-   HERO STUDENT IMAGE - FINAL
-========================================= */
+/* ========================================
+   HERO STUDENT IMAGE
+======================================== */
 
 .hero-student-image {
   display: block;
+  position: relative;
+  z-index: 10;
   width: 100%;
   height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   object-position: center;
-  transform: translateX(-20px) scale(1.15);
   transform-origin: center;
-  position: relative;
-  z-index: 10;
-}
-
-
-
-/* =====================================
-   HERO GIRL FLOATING ANIMATION
-===================================== */
-
-.hero-student-image {
-  object-fit: contain;
-  object-position: center;
-  transform: translateX(-20px) scale(1.15);
   animation: girlSoftFloat 5s ease-in-out infinite;
   will-change: transform;
 }
@@ -1326,43 +896,43 @@ select:focus {
   }
 }
 
-/* =====================================
-   FLOATING HERO CARDS
-===================================== */
+/* ========================================
+   HERO FLOATING INFORMATION CARDS
+======================================== */
 
 .hero-floating {
   will-change: transform;
 }
 
 .hero-float-one {
-  animation: floatCardOne 5s ease-in-out infinite;
+  animation: heroCardFloat 4s ease-in-out infinite;
 }
 
 .hero-float-two {
-  animation: floatCardTwo 6s ease-in-out infinite;
+  animation: heroCardFloatAlt 5s ease-in-out infinite;
 }
 
 .hero-float-three {
   animation: floatCardThree 5.5s ease-in-out infinite;
 }
 
-@keyframes floatCardOne {
+@keyframes heroCardFloat {
   0%, 100% {
     transform: translateY(0);
   }
 
   50% {
-    transform: translateY(-12px);
+    transform: translateY(-10px);
   }
 }
 
-@keyframes floatCardTwo {
+@keyframes heroCardFloatAlt {
   0%, 100% {
-    transform: translateY(-50%);
+    transform: translateY(0);
   }
 
   50% {
-    transform: translateY(calc(-50% - 10px));
+    transform: translateY(10px);
   }
 }
 
@@ -1376,9 +946,25 @@ select:focus {
   }
 }
 
-/* =====================================
+/* ========================================
+   HERO SLIDER
+======================================== */
+
+@keyframes heroSlideFade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
    YOUTUBE COURSE VIDEO
-===================================== */
+======================================== */
 
 .course-video-wrapper {
   isolation: isolate;
@@ -1402,80 +988,88 @@ select:focus {
   }
 }
 
-/* =====================================
-   MOBILE RESPONSIVE
-===================================== */
+/* ========================================
+   TESTIMONIAL TRANSITION
+======================================== */
+
+.testimonial-text {
+  animation: testimonialEnter 450ms ease both;
+}
+
+@keyframes testimonialEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   CERTIFICATE HOVER
+======================================== */
+
+.certificate-scene {
+  perspective: 1000px;
+}
+
+.certificate-card {
+  transform: rotateY(-4deg) rotateX(2deg);
+  transition:
+    transform 500ms ease,
+    box-shadow 500ms ease;
+}
+
+.certificate-card:hover {
+  transform: rotateY(0deg) rotateX(0deg) translateY(-5px);
+  box-shadow: 0 28px 60px rgba(0, 28, 60, 0.16);
+}
+
+/* ========================================
+   FOOTER LINKS
+======================================== */
+
+.footer-link {
+  display: block;
+  width: fit-content;
+  transition:
+    color 250ms ease,
+    transform 250ms ease;
+}
+
+.footer-link:hover {
+  color: #2EC4CC;
+  transform: translateX(5px);
+}
+
+/* ========================================
+   CONTACT PAGE ANIMATIONS
+======================================== */
+
+@keyframes contactFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ========================================
+   RESPONSIVE STYLES
+======================================== */
 
 @media (max-width: 767px) {
   .hero-student-image {
-    transform: translateX(-8px) scale(1.05);
+    animation-name: girlSoftFloatMobile;
   }
 
-  .hero-float-one {
-    right: 0;
-    top: 0;
-  }
-
-  .hero-float-two {
-    right: 0;
-    top: 50%;
-  }
-
-  .hero-float-three {
-    left: 0;
-    bottom: 0;
-  }
-
-  @keyframes girlSoftFloat {
-    0%, 100% {
-      transform: translateX(-8px) translateY(0) scale(1.05);
-    }
-
-    50% {
-      transform: translateX(-8px) translateY(-7px) scale(1.05);
-    }
-  }
-}
-
-/* =====================================
-   REDUCED MOTION ACCESSIBILITY
-===================================== */
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-student-image,
-  .hero-floating,
-  .course-play-button {
-    animation: none !important;
-  }
-}
-
-.hero-float-one {
-  animation: hero-card-float 4s ease-in-out infinite;
-}
-
-.hero-float-two {
-  animation: hero-card-float-alt 5s ease-in-out infinite;
-}
-
-@keyframes hero-card-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes hero-card-float-alt {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(10px);
-  }
-}
-
-@media (max-width: 768px) {
   .hero-float-one {
     right: 0;
     top: 0;
@@ -1486,5 +1080,96 @@ select:focus {
     top: auto;
     bottom: 0;
   }
+
+  .hero-float-three {
+    left: 0;
+    bottom: 0;
+  }
 }
 
+@keyframes girlSoftFloatMobile {
+  0%, 100% {
+    transform: translateX(-8px) translateY(0) scale(1.05);
+  }
+
+  50% {
+    transform: translateX(-8px) translateY(-7px) scale(1.05);
+  }
+}
+
+@media (max-width: 480px) {
+  .floating-info-card {
+    gap: 8px;
+    padding: 9px;
+  }
+}
+
+/* ========================================
+   ACCESSIBILITY - REDUCED MOTION
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-fade-up,
+  .animate-fade-up-delay,
+  .animate-float,
+  .animate-soft-glow,
+  .animate-premium-up,
+  .animate-premium-right,
+  .animate-premium-left,
+  .animate-premium-float,
+  .animate-premium-glow,
+  .animate-premium-pulse,
+  .floating-info-card,
+  .floating-course-card,
+  .hero-star,
+  .hero-floating-book,
+  .hero-floating-cap,
+  .hero-dot,
+  .page-star,
+  .page-float-book,
+  .page-float-cap,
+  .page-dots,
+  .hero-student-image,
+  .hero-floating,
+  .course-play-button,
+  .testimonial-text {
+    animation: none !important;
+  }
+
+  .premium-card,
+  .premium-image,
+  .card-hover,
+  .image-hover,
+  .certificate-card {
+    transition: none !important;
+  }
+
+  .premium-card:hover,
+  .card-hover:hover,
+  .image-hover:hover {
+    transform: none !important;
+  }
+
+  .premium-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .floating-info-card,
+  .floating-course-card {
+    animation: none !important;
+  }
+}

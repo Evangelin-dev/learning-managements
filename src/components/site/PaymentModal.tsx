@@ -33,6 +33,8 @@ interface CartItem {
   quantity: number;
 }
 
+const DISCLAIMER_VERSION = "1.0";
+
 const paymentMethods: {
   name: PaymentMethod;
   icon: typeof Smartphone;
@@ -82,6 +84,7 @@ export function PaymentModal({
   const [wallet, setWallet] = useState("Paytm");
   const [error, setError] = useState("");
   const [cartAdded, setCartAdded] = useState(false);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   if (!open) return null;
 
@@ -126,7 +129,6 @@ export function PaymentModal({
         JSON.stringify(updatedCart)
       );
 
-      // Notify navbar and other cart components
       window.dispatchEvent(new Event("cart-updated"));
 
       setCartAdded(true);
@@ -136,6 +138,7 @@ export function PaymentModal({
     }
   };
 
+  // Reset modal
   const resetModal = () => {
     setStep("select");
     setMethod("UPI");
@@ -148,6 +151,7 @@ export function PaymentModal({
     setBank("");
     setWallet("Paytm");
     setCartAdded(false);
+    setDisclaimerAccepted(false);
   };
 
   const closeModal = () => {
@@ -155,8 +159,14 @@ export function PaymentModal({
     onClose();
   };
 
+  // Start payment
   const startPayment = () => {
     setError("");
+
+    if (!disclaimerAccepted) {
+      setError("Please accept the Disclaimer before proceeding.");
+      return;
+    }
 
     if (method === "UPI" && !/^[\w.-]+@[\w.-]+$/.test(upiId)) {
       setError("Please enter a valid demo UPI ID.");
@@ -180,15 +190,35 @@ export function PaymentModal({
       return;
     }
 
+    // Save Disclaimer acceptance
+    try {
+      const acceptanceRecord = {
+        courseName,
+        amount,
+        disclaimerVersion: DISCLAIMER_VERSION,
+        accepted: true,
+        acceptedAt: new Date().toISOString(),
+      };
+
+      localStorage.setItem(
+        "disclaimer-acceptance",
+        JSON.stringify(acceptanceRecord)
+      );
+    } catch {
+      setError("Unable to save Disclaimer acceptance. Please try again.");
+      return;
+    }
+
     setStep("processing");
 
-    // Simulated payment only. No actual transaction.
+    // Demo payment only
     window.setTimeout(() => {
       setStep("success");
       onSuccess?.();
     }, 1800);
   };
 
+  // Format card number
   const formatCardNumber = (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 16);
     return digits.replace(/(.{4})/g, "$1 ").trim();
@@ -196,85 +226,86 @@ export function PaymentModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/70 p-2 backdrop-blur-sm sm:p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) closeModal();
       }}
     >
-      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white shadow-2xl">
+      <div className="relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
 
         {/* Close Button */}
         <button
           onClick={closeModal}
-          className="absolute right-5 top-5 z-10 rounded-full bg-white p-2 text-slate-500 shadow-sm transition hover:bg-slate-100"
+          className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-1.5 text-slate-500 shadow-sm transition hover:bg-slate-100"
           aria-label="Close payment"
         >
-          <X size={20} />
+          <X size={19} />
         </button>
 
-        {/* Header */}
-        <div className="bg-gradient-to-br from-indigo-700 via-violet-700 to-purple-700 px-6 pb-7 pt-7 text-white sm:px-8">
-          <div className="mb-5 flex items-center gap-2">
-            <div className="rounded-xl bg-white/15 p-2">
-              <GraduationCap size={24} />
+        {/* Compact Header */}
+        <div className="bg-gradient-to-br from-indigo-700 via-violet-700 to-purple-700 px-5 pb-4 pt-5 text-white">
+          <div className="mb-3 flex items-center gap-2">
+            <div className="rounded-lg bg-white/15 p-1.5">
+              <GraduationCap size={21} />
             </div>
 
-            <span className="text-lg font-bold">
+            <span className="text-base font-bold">
               Your Learning Journey
             </span>
           </div>
 
-          <p className="text-sm text-indigo-100">
+          <p className="text-xs text-indigo-100">
             Your Course
           </p>
 
-          <div className="mt-2 flex items-end justify-between gap-3">
-            <div>
-              <h2 className="text-3xl font-extrabold">
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-2xl font-extrabold">
                 ₹{amount.toLocaleString("en-IN")}
               </h2>
 
-              <p className="mt-1 text-sm text-indigo-100">
+              <p className="mt-0.5 truncate text-xs text-indigo-100">
                 {courseName}
               </p>
             </div>
 
-            <span className="rounded-full bg-emerald-400/20 px-3 py-1.5 text-xs font-bold text-emerald-200">
+            <span className="shrink-0 rounded-full bg-emerald-400/20 px-2.5 py-1 text-[10px] font-bold text-emerald-200">
               Bestseller
             </span>
           </div>
         </div>
 
-        <div className="p-6 sm:p-8">
+        <div className="p-4 sm:p-5">
 
           {/* Payment Selection */}
           {step === "select" && (
             <>
-              <h3 className="mb-1 text-xl font-bold text-slate-900">
+              <h3 className="mb-1 text-lg font-bold text-slate-900">
                 Your Course
               </h3>
 
-              <p className="mb-5 text-sm text-slate-500">
+              <p className="mb-3 text-xs text-slate-500">
                 Complete your order and start learning today.
               </p>
 
               {/* Course Summary */}
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-                    <GraduationCap size={25} />
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+                    <GraduationCap size={22} />
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-900">
+                    <p className="truncate text-sm font-bold text-slate-900">
                       {courseName}
                     </p>
-                    <p className="text-xs text-slate-500">
+
+                    <p className="text-[11px] text-slate-500">
                       Online Course · Lifetime Access
                     </p>
                   </div>
 
-                  <span className="whitespace-nowrap font-bold text-slate-900">
+                  <span className="whitespace-nowrap text-sm font-bold text-slate-900">
                     ₹{amount.toLocaleString("en-IN")}
                   </span>
                 </div>
@@ -283,7 +314,7 @@ export function PaymentModal({
               {/* Add to Cart */}
               <button
                 onClick={addToCart}
-                className={`mt-5 flex w-full items-center justify-center gap-2 rounded-xl border-2 py-4 font-bold transition ${
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${
                   cartAdded
                     ? "border-emerald-500 bg-emerald-50 text-emerald-700"
                     : "border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50"
@@ -291,33 +322,33 @@ export function PaymentModal({
               >
                 {cartAdded ? (
                   <>
-                    <Check size={19} />
+                    <Check size={17} />
                     Added to Cart
                   </>
                 ) : (
                   <>
-                    <ShoppingCart size={19} />
+                    <ShoppingCart size={17} />
                     Add to Cart
                   </>
                 )}
               </button>
 
               {cartAdded && (
-                <p className="mt-2 text-center text-xs font-medium text-emerald-600">
+                <p className="mt-1 text-center text-[11px] font-medium text-emerald-600">
                   Course successfully added to your cart!
                 </p>
               )}
 
               {/* Payment Methods */}
-              <h3 className="mb-1 mt-7 text-xl font-bold text-slate-900">
+              <h3 className="mb-1 mt-5 text-lg font-bold text-slate-900">
                 Choose Payment Method
               </h3>
 
-              <p className="mb-5 text-sm text-slate-500">
+              <p className="mb-3 text-xs text-slate-500">
                 Select your preferred payment option.
               </p>
 
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {paymentMethods.map((item) => {
                   const Icon = item.icon;
                   const active = method === item.name;
@@ -329,43 +360,43 @@ export function PaymentModal({
                         setMethod(item.name);
                         setError("");
                       }}
-                      className={`flex w-full items-center gap-4 rounded-2xl border-2 p-4 text-left transition ${
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
                         active
                           ? "border-indigo-600 bg-indigo-50"
                           : "border-slate-200 hover:border-indigo-300"
                       }`}
                     >
                       <div
-                        className={`rounded-xl p-3 ${
+                        className={`rounded-lg p-2 ${
                           active
                             ? "bg-indigo-600 text-white"
                             : "bg-slate-100 text-slate-600"
                         }`}
                       >
-                        <Icon size={22} />
+                        <Icon size={18} />
                       </div>
 
-                      <div className="flex-1">
-                        <p className="font-bold text-slate-900">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-slate-900">
                           {item.name === "Card"
                             ? "Credit / Debit Card"
                             : item.name}
                         </p>
 
-                        <p className="mt-0.5 text-xs text-slate-500">
+                        <p className="text-[11px] text-slate-500">
                           {item.description}
                         </p>
                       </div>
 
                       <div
-                        className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
                           active
                             ? "border-indigo-600"
                             : "border-slate-300"
                         }`}
                       >
                         {active && (
-                          <div className="h-2.5 w-2.5 rounded-full bg-indigo-600" />
+                          <div className="h-2 w-2 rounded-full bg-indigo-600" />
                         )}
                       </div>
                     </button>
@@ -373,13 +404,13 @@ export function PaymentModal({
                 })}
               </div>
 
-              {/* Continue to Payment */}
+              {/* Continue Button */}
               <button
                 onClick={() => {
                   setError("");
                   setStep("details");
                 }}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-4 font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700"
               >
                 Continue to Payment <span>→</span>
               </button>
@@ -394,19 +425,20 @@ export function PaymentModal({
                   setStep("select");
                   setError("");
                 }}
-                className="mb-5 flex items-center gap-2 text-sm font-semibold text-indigo-600"
+                className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-indigo-600"
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={15} />
                 Back to payment methods
               </button>
 
-              <h3 className="mb-5 text-xl font-bold text-slate-900">
+              <h3 className="mb-3 text-lg font-bold text-slate-900">
                 {method} Payment
               </h3>
 
+              {/* UPI */}
               {method === "UPI" && (
-                <div className="space-y-4">
-                  <p className="text-sm text-slate-500">
+                <div className="space-y-2.5">
+                  <p className="text-xs text-slate-500">
                     Enter a demo UPI ID.
                   </p>
 
@@ -414,10 +446,10 @@ export function PaymentModal({
                     value={upiId}
                     onChange={(e) => setUpiId(e.target.value)}
                     placeholder="example@upi"
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
                   />
 
-                  <div className="flex flex-wrap gap-3 text-sm font-semibold text-slate-600">
+                  <div className="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
                     <span>Google Pay</span>
                     <span>PhonePe</span>
                     <span>Paytm</span>
@@ -425,10 +457,11 @@ export function PaymentModal({
                 </div>
               )}
 
+              {/* Card */}
               {method === "Card" && (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       Card Number
                     </label>
 
@@ -440,12 +473,12 @@ export function PaymentModal({
                       placeholder="1234 5678 9012 3456"
                       inputMode="numeric"
                       autoComplete="off"
-                      className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       Cardholder Name
                     </label>
 
@@ -454,13 +487,13 @@ export function PaymentModal({
                       onChange={(e) => setCardName(e.target.value)}
                       placeholder="Name on card"
                       autoComplete="off"
-                      className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                         Expiry
                       </label>
 
@@ -478,12 +511,12 @@ export function PaymentModal({
                           );
                         }}
                         placeholder="MM/YY"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                         CVV
                       </label>
 
@@ -497,23 +530,24 @@ export function PaymentModal({
                         }
                         placeholder="123"
                         autoComplete="off"
-                        className="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                       />
                     </div>
                   </div>
                 </div>
               )}
 
+              {/* Net Banking */}
               {method === "Net Banking" && (
-                <div className="space-y-3">
-                  <label className="block text-sm font-semibold text-slate-700">
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
                     Select Your Bank
                   </label>
 
                   <select
                     value={bank}
                     onChange={(e) => setBank(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                   >
                     <option value="">Choose your bank</option>
                     <option>State Bank of India</option>
@@ -526,16 +560,17 @@ export function PaymentModal({
                 </div>
               )}
 
+              {/* Wallet */}
               {method === "Wallet" && (
-                <div className="space-y-3">
-                  <label className="block text-sm font-semibold text-slate-700">
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-700">
                     Select Wallet
                   </label>
 
                   <select
                     value={wallet}
                     onChange={(e) => setWallet(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none focus:border-indigo-600"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-600"
                   >
                     <option>Paytm</option>
                     <option>Amazon Pay</option>
@@ -544,17 +579,60 @@ export function PaymentModal({
                 </div>
               )}
 
+              {/* Mandatory Disclaimer */}
+              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={disclaimerAccepted}
+                    onChange={(e) => {
+                      setDisclaimerAccepted(e.target.checked);
+                      setError("");
+                    }}
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-indigo-600"
+                  />
+
+                  <span className="text-xs leading-5 text-slate-700">
+                    I have read and agree to the{" "}
+                    <a
+                      href="/disclaimer"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-indigo-600 underline hover:text-indigo-800"
+                    >
+                      Disclaimer
+                    </a>
+                    . I understand that this course is for educational
+                    purposes only and does not provide investment advice
+                    or guarantee returns.
+                    <span className="ml-1 font-bold text-red-500">*</span>
+                  </span>
+                </label>
+
+                {!disclaimerAccepted && (
+                  <p className="mt-1.5 pl-6 text-[10px] text-slate-500">
+                    Acceptance is required to continue.
+                  </p>
+                )}
+              </div>
+
+              {/* Error */}
               {error && (
-                <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                <p
+                  role="alert"
+                  className="mt-3 rounded-lg bg-red-50 p-2.5 text-xs text-red-600"
+                >
                   {error}
                 </p>
               )}
 
+              {/* Pay Button */}
               <button
                 onClick={startPayment}
-                className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-4 font-bold text-white shadow-lg shadow-indigo-200 transition hover:bg-indigo-700"
+                disabled={!disclaimerAccepted}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
               >
-                <Lock size={17} />
+                <Lock size={15} />
                 Pay ₹{amount.toLocaleString("en-IN")}
               </button>
             </>
@@ -562,17 +640,17 @@ export function PaymentModal({
 
           {/* Processing */}
           {step === "processing" && (
-            <div className="flex flex-col items-center py-12 text-center">
+            <div className="flex flex-col items-center py-8 text-center">
               <Loader2
-                size={55}
+                size={45}
                 className="animate-spin text-indigo-600"
               />
 
-              <h3 className="mt-6 text-xl font-bold text-slate-900">
+              <h3 className="mt-4 text-lg font-bold text-slate-900">
                 Processing Payment...
               </h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 Please wait while we process your demo transaction.
               </p>
             </div>
@@ -580,39 +658,36 @@ export function PaymentModal({
 
           {/* Success */}
           {step === "success" && (
-            <div className="flex flex-col items-center py-8 text-center">
-              <div className="rounded-full bg-emerald-100 p-5">
-                <CheckCircle2 size={55} className="text-emerald-600" />
+            <div className="flex flex-col items-center py-5 text-center">
+              <div className="rounded-full bg-emerald-100 p-4">
+                <CheckCircle2 size={45} className="text-emerald-600" />
               </div>
 
-              <h3 className="mt-5 text-2xl font-extrabold text-slate-900">
+              <h3 className="mt-4 text-xl font-extrabold text-slate-900">
                 Payment Successful!
               </h3>
 
-              <p className="mt-2 text-sm text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 Your demo payment was successful.
               </p>
 
-              <div className="mt-6 w-full rounded-2xl bg-slate-50 p-5 text-left">
-                <div className="flex justify-between gap-3 text-sm">
+              <div className="mt-4 w-full rounded-xl bg-slate-50 p-4 text-left">
+                <div className="flex justify-between gap-3 text-xs">
                   <span className="text-slate-500">Course</span>
-
                   <span className="text-right font-semibold text-slate-900">
                     {courseName}
                   </span>
                 </div>
 
-                <div className="mt-3 flex justify-between text-sm">
+                <div className="mt-2.5 flex justify-between text-xs">
                   <span className="text-slate-500">Payment Method</span>
-
                   <span className="font-semibold text-slate-900">
                     {method}
                   </span>
                 </div>
 
-                <div className="mt-3 flex justify-between text-sm">
+                <div className="mt-2.5 flex justify-between text-xs">
                   <span className="text-slate-500">Amount</span>
-
                   <span className="font-bold text-emerald-600">
                     ₹{amount.toLocaleString("en-IN")}
                   </span>
@@ -621,7 +696,7 @@ export function PaymentModal({
 
               <button
                 onClick={closeModal}
-                className="mt-6 w-full rounded-xl bg-indigo-600 py-4 font-bold text-white transition hover:bg-indigo-700"
+                className="mt-4 w-full rounded-lg bg-indigo-600 py-3 text-sm font-bold text-white transition hover:bg-indigo-700"
               >
                 Continue Learning
               </button>
@@ -630,8 +705,8 @@ export function PaymentModal({
 
           {/* Footer */}
           {step !== "processing" && step !== "success" && (
-            <div className="mt-6 flex items-center justify-center gap-2 text-xs text-slate-400">
-              <ShieldCheck size={16} />
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-slate-400">
+              <ShieldCheck size={14} />
               <span>
                 Demo Checkout · No real payment is processed
               </span>

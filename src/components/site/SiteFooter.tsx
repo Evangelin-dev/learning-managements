@@ -27,6 +27,7 @@ const supportLinks: [string, string][] = [
   ["/refund-policy", "Refund Policy"],
   ["/terms", "Terms & Conditions"],
   ["/privacy", "Privacy Policy"],
+  ["/disclaimer", "Disclaimer"],
 ];
 
 const socialLinks = [
