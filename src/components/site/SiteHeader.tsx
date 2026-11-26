@@ -16,7 +16,6 @@ const nav = [
   { to: "/", label: "Home" },
   { to: "/courses/ai-agentic", label: "Courses" },
   { to: "/about", label: "About Us" },
-  { to: "/instructors", label: "Instructors" },
   { to: "/contact", label: "Contact" },
 ] as const;
 

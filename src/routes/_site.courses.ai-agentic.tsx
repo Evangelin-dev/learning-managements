@@ -71,67 +71,75 @@ function Home() {
   return (
     <main className="bg-[#FDFEED]">
       {/* HERO SECTION */}
-      <section className="relative overflow-hidden bg-[#001C3C] text-[#FDFEED]">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-[#0056B3]/20 blur-3xl" />
+      
+      <section className="relative isolate overflow-hidden bg-[#FDFEED] text-[#001C3C]">
+        {/* Soft background decorations */}
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#2EC4CC]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-[#0056B3]/10 blur-3xl" />
 
         <div className="container-page relative py-10 sm:py-14 lg:py-20">
           <div className="max-w-4xl">
-            <Badge className="border border-[#2EC4CC]/30 bg-[#2EC4CC] px-3 py-1.5 font-sans text-xs font-semibold text-[#001C3C] hover:bg-[#2EC4CC]">
+
+            <Badge className="border border-[#2EC4CC]/40 bg-[#D6F5F6] px-3 py-1.5 font-sans text-xs font-semibold text-[#007C89] hover:bg-[#D6F5F6]">
               Bestseller · Share Market Course
             </Badge>
 
-            <h1 className="mt-5 max-w-3xl font-display text-3xl font-bold leading-tight text-[#FDFEED] sm:mt-6 sm:text-4xl lg:text-[44px]">
+            <h1 className="mt-5 max-w-3xl font-display text-3xl font-bold leading-tight text-[#001C3C] sm:mt-6 sm:text-4xl lg:text-[44px]">
               {COURSE.title}
             </h1>
 
-            <p className="mt-5 max-w-2xl font-sans text-base leading-8 text-[#FDFEED]/75 sm:text-lg">
+            <p className="mt-5 max-w-2xl font-sans text-base leading-8 text-[#4A5B6E] sm:text-lg">
               {COURSE.subtitle}
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-sans text-sm">
-              <span className="flex items-center gap-1.5 font-semibold text-[#FDFEED]">
+
+              <span className="flex items-center gap-1.5 font-semibold text-[#001C3C]">
                 {COURSE.rating}
                 <Star className="h-4 w-4 fill-[#F5B942] text-[#F5B942]" />
-                <span className="font-normal text-[#2EC4CC] underline underline-offset-4">
+                <span className="font-normal text-[#007C89] underline underline-offset-4">
                   ({formatNumber(COURSE.reviews)} ratings)
                 </span>
               </span>
 
-              <span className="flex items-center gap-2 text-[#FDFEED]/75">
-                <Users className="h-4 w-4 text-[#2EC4CC]" />
+              <span className="flex items-center gap-2 text-[#4A5B6E]">
+                <Users className="h-4 w-4 text-[#007C89]" />
                 {formatNumber(COURSE.students)} students
               </span>
 
-              <span className="flex items-center gap-2 text-[#FDFEED]/75">
-                <Clock className="h-4 w-4 text-[#2EC4CC]" />
+              <span className="flex items-center gap-2 text-[#4A5B6E]">
+                <Clock className="h-4 w-4 text-[#007C89]" />
                 {COURSE.durationHours} hours
               </span>
 
-              <span className="flex items-center gap-2 text-[#FDFEED]/75">
-                <BarChart3 className="h-4 w-4 text-[#2EC4CC]" />
+              <span className="flex items-center gap-2 text-[#4A5B6E]">
+                <BarChart3 className="h-4 w-4 text-[#007C89]" />
                 {COURSE.level}
               </span>
+
             </div>
 
-            <p className="mt-6 font-sans text-sm text-[#FDFEED]/70">
+            <p className="mt-6 font-sans text-sm text-[#4A5B6E]">
               Created by{" "}
-              <span className="font-semibold text-[#2EC4CC]">
+              <span className="font-semibold text-[#007C89]">
                 {COURSE.instructorName}
               </span>
               , {COURSE.instructorTitle}
             </p>
 
-            <div className="mt-3 flex flex-wrap gap-5 font-sans text-xs text-[#FDFEED]/55">
+            <div className="mt-3 flex flex-wrap gap-5 font-sans text-xs text-[#4A5B6E]">
               <span>Last updated {COURSE.lastUpdated}</span>
+
               <span className="flex items-center gap-1.5">
-                <Globe className="h-4 w-4 text-[#2EC4CC]" />
+                <Globe className="h-4 w-4 text-[#007C89]" />
                 {COURSE.language}
               </span>
             </div>
+
           </div>
         </div>
       </section>
+
 
       {/* MOBILE PURCHASE CARD */}
       <div className="container-page py-6 sm:py-8 lg:hidden">
