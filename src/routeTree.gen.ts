@@ -36,7 +36,6 @@ import { Route as SiteCheckoutCourseIdRouteImport } from './routes/_site.checkou
 import { Route as SiteCoursesIndexRouteImport } from './routes/_site.courses.index'
 import { Route as SiteCoursesCourseIdRouteImport } from './routes/_site.courses.$courseId'
 import { Route as SiteCoursesAiAgenticRouteImport } from './routes/_site.courses.ai-agentic'
-import { Route as SiteIndexBackupRouteImport } from './routes/_site.index.backup'
 import { Route as AdminCoursesIndexRouteImport } from './routes/admin.courses.index'
 import { Route as AdminCoursesCourseIdRouteImport } from './routes/admin.courses.$courseId'
 import { Route as AdminCoursesNewRouteImport } from './routes/admin.courses.new'
@@ -179,11 +178,6 @@ const SiteCoursesAiAgenticRoute = SiteCoursesAiAgenticRouteImport.update({
   path: '/courses/ai-agentic',
   getParentRoute: () => SiteRoute,
 } as any)
-const SiteIndexBackupRoute = SiteIndexBackupRouteImport.update({
-  id: '/index/backup',
-  path: '/index/backup',
-  getParentRoute: () => SiteRoute,
-} as any)
 const AdminCoursesIndexRoute = AdminCoursesIndexRouteImport.update({
   id: '/courses/',
   path: '/courses/',
@@ -254,7 +248,6 @@ export interface FileRoutesByFullPath {
   '/admin/courses/': typeof AdminCoursesIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
-  '/index/backup': typeof SiteIndexBackupRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -288,7 +281,6 @@ export interface FileRoutesByTo {
   '/admin/courses': typeof AdminCoursesIndexRoute
   '/admin/orders': typeof AdminOrdersIndexRoute
   '/admin/users': typeof AdminUsersIndexRoute
-  '/index/backup': typeof SiteIndexBackupRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -326,7 +318,6 @@ export interface FileRoutesById {
   '/admin/courses/': typeof AdminCoursesIndexRoute
   '/admin/orders/': typeof AdminOrdersIndexRoute
   '/admin/users/': typeof AdminUsersIndexRoute
-  '/_site/index/backup': typeof SiteIndexBackupRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -364,7 +355,6 @@ export interface FileRouteTypes {
     | '/admin/courses/'
     | '/admin/orders/'
     | '/admin/users/'
-    | '/index/backup'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
@@ -398,7 +388,6 @@ export interface FileRouteTypes {
     | '/admin/courses'
     | '/admin/orders'
     | '/admin/users'
-    | '/index/backup'
   id:
     | '__root__'
     | '/_site'
@@ -435,7 +424,6 @@ export interface FileRouteTypes {
     | '/admin/courses/'
     | '/admin/orders/'
     | '/admin/users/'
-    | '/_site/index/backup'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -637,13 +625,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteCoursesAiAgenticRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/_site/index/backup': {
-      id: '/_site/index/backup'
-      path: '/index/backup'
-      fullPath: '/index/backup'
-      preLoaderRoute: typeof SiteIndexBackupRouteImport
-      parentRoute: typeof SiteRoute
-    }
     '/admin/courses/': {
       id: '/admin/courses/'
       path: '/courses'
@@ -711,7 +692,6 @@ interface SiteRouteChildren {
   SiteCoursesCourseIdRoute: typeof SiteCoursesCourseIdRoute
   SiteCoursesAiAgenticRoute: typeof SiteCoursesAiAgenticRoute
   SiteCoursesIndexRoute: typeof SiteCoursesIndexRoute
-  SiteIndexBackupRoute: typeof SiteIndexBackupRoute
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
@@ -729,7 +709,6 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteCoursesCourseIdRoute: SiteCoursesCourseIdRoute,
   SiteCoursesAiAgenticRoute: SiteCoursesAiAgenticRoute,
   SiteCoursesIndexRoute: SiteCoursesIndexRoute,
-  SiteIndexBackupRoute: SiteIndexBackupRoute,
 }
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)

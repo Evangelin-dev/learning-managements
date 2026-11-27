@@ -1,16 +1,41 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
-export function Logo({ className, to = "/" }: { className?: string; to?: string }) {
+interface LogoProps {
+  className?: string;
+  imageClassName?: string;
+  to?: string;
+  showText?: boolean;
+}
+
+export function Logo({
+  className,
+  imageClassName,
+  to = "/",
+  showText = true,
+}: LogoProps) {
   return (
     <Link
       to={to}
       className={cn(
-        "inline-flex h-10 items-center rounded-lg bg-brand-gradient px-4 font-script text-2xl font-bold leading-none text-primary-foreground shadow-soft",
-        className,
+        "group inline-flex items-center gap-2.5 transition-transform duration-200 hover:scale-[1.02] active:scale-[0.98]",
+        className
       )}
+      aria-label="Vilaiyosai Home"
     >
-      Vilaiyosai
+      <img
+        src="/logo.png"
+        alt="Vilaiyosai Logo"
+        className={cn(
+          "h-10 w-10 sm:h-11 sm:w-11 rounded-xl object-contain shadow-sm border border-[#2EC4CC]/40 transition-transform duration-200 group-hover:scale-105",
+          imageClassName
+        )}
+      />
+      {showText && (
+        <span className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-inherit">
+          Vilaiyosai
+        </span>
+      )}
     </Link>
   );
 }

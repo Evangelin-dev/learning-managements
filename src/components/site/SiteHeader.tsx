@@ -14,7 +14,7 @@ import { Logo } from "./Logo";
 
 const nav = [
   { to: "/", label: "Home" },
-  { to: "/courses/ai-agentic", label: "Courses" },
+  { to: "/courses/ai-agentic", label: "Flagship Course" },
   { to: "/about", label: "About Us" },
   { to: "/contact", label: "Contact" },
 ] as const;

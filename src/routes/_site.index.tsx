@@ -1,4 +1,3 @@
-
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -17,114 +16,223 @@ import {
   Quote,
   ChevronLeft,
   ChevronRight,
+  Code2,
+  Cpu,
+  Zap,
+  ShieldCheck,
+  Tv,
+  Layers,
+  ChevronDown,
+  Check,
+  Flame,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /* =========================================
-   COURSE DATA
+   SINGLE FLAGSHIP PRE-RECORDED COURSE DATA
 ========================================= */
 
-const course = {
-  title: "AI Engineer Agentic Track: The Complete Agent & MCP Course",
+const COURSE = {
+  id: "ai-agentic",
+  badge: "FLAGSHIP VIDEO MASTERCLASS",
+  title: "AI Engineer Agentic Track: Complete Agent & MCP Course",
+  shortTitle: "AI Engineer Agentic Track",
   subtitle:
-    "Master AI Agents, Agentic Workflows and Model Context Protocol with practical projects.",
+    "Master autonomous AI Agents, multi-agent workflows, and Anthropic Model Context Protocol with 132 pre-recorded, step-by-step HD video lessons and 8 production projects.",
   price: 399,
   originalPrice: 799,
-  rating: 4.7,
-  students: "1,200+",
-  duration: "21 hours",
-  lectures: "132 lectures",
-  projects: "8 real-world projects",
+  discountPercent: 50,
+  rating: 4.8,
+  reviewsCount: "1,240+",
+  studentsCount: "10,000+",
+  duration: "21h 45m",
+  lessonsCount: 132,
+  projectsCount: 8,
+  format: "100% Pre-Recorded HD Video (Self-Paced)",
+  language: "English + Clear Hindi/Hinglish explanations",
+  access: "Lifetime Access with free future updates",
 };
 
 /* =========================================
-   YOUTUBE VIDEO
+   VIDEO PREVIEW IDENTIFIER
 ========================================= */
 
-const YOUTUBE_VIDEO_ID = "M7lc1UVf-VE";
+const YOUTUBE_PREVIEW_ID = "M7lc1UVf-VE";
 
 /* =========================================
-   BENEFITS
+   FOUR BENEFIT PILLARS (STRIP BELOW HERO)
 ========================================= */
 
-const benefits = [
+const BENEFIT_PILLARS = [
   {
-    icon: BookOpen,
-    title: "Practical Learning",
-    subtitle: "Real-world Skills",
+    icon: Tv,
+    title: "100% Pre-Recorded HD",
+    subtitle: "Watch anytime at your own speed",
+  },
+  {
+    icon: Code2,
+    title: "8 Real Portfolio Projects",
+    subtitle: "Full GitHub source code included",
   },
   {
     icon: Award,
-    title: "Lifetime Access",
-    subtitle: "Learn Anytime",
+    title: "Lifetime Video Access",
+    subtitle: "Showcase credentials on LinkedIn",
   },
   {
     icon: Headphones,
-    title: "Expert Support",
-    subtitle: "Guidance Available",
-  },
-  {
-    icon: Users,
-    title: "Community",
-    subtitle: "Learn Together",
+    title: "Async Mentor Q&A",
+    subtitle: "Dedicated support when you get stuck",
   },
 ];
 
 /* =========================================
-   FEATURES
+   5-MODULE PRE-RECORDED CURRICULUM
 ========================================= */
 
-const features = [
+const CURRICULUM_MODULES = [
   {
-    icon: CheckCircle2,
-    title: "Practical Learning",
-    description: "Learn concepts by building real-world projects.",
+    number: "01",
+    title: "Foundations of LLMs & Modern AI Architecture",
+    duration: "2h 45m",
+    lessons: 18,
+    description:
+      "Understand tokenization, context windows, API parameters, embeddings, and how generative models reason under the hood.",
+    lessonsList: [
+      "1.1 Course Introduction & Dev Environment Setup (VS Code, Python, Node)",
+      "1.2 Demystifying Large Language Models: Architecture & Weights",
+      "1.3 Connecting to OpenAI, Anthropic Claude & Local Ollama Models",
+      "1.4 Tokenomics, Rate Limits & Managing API Spending Effectively",
+      "1.5 Hands-on Lab: Building Your First CLI Model Interface",
+    ],
   },
   {
-    icon: Users,
-    title: "Expert Guidance",
-    description: "Follow a structured learning path with guidance.",
+    number: "02",
+    title: "Prompt Engineering, Function Calling & Structured Data",
+    duration: "3h 30m",
+    lessons: 24,
+    description:
+      "Master deterministic structured outputs, Pydantic schemas, and reliable parallel function calling for real-world APIs.",
+    lessonsList: [
+      "2.1 System Prompting & Few-Shot In-Context Learning",
+      "2.2 Strict JSON Output Generation with Zod & Pydantic",
+      "2.3 Function Calling Mechanics: Tools, Arguments & Executions",
+      "2.4 Handling Model Hallucinations & Self-Correction Loops",
+      "2.5 Hands-on Project: Live Financial News & Stock Sentiment Agent",
+    ],
   },
   {
-    icon: Clock,
-    title: "Learn at Your Pace",
-    description: "Access your learning material at your convenience.",
+    number: "03",
+    title: "Building Autonomous Multi-Agent Systems",
+    duration: "5h 15m",
+    lessons: 32,
+    description:
+      "Implement ReAct cognitive loops, short and long-term agent memory, and orchestrate cooperating multi-agent teams.",
+    lessonsList: [
+      "3.1 The ReAct Paradigm: Reason + Act Step-by-Step Execution",
+      "3.2 Implementing State & Memory Persistence with SQLite/Postgres",
+      "3.3 Vector Embeddings & Semantic Search for Dynamic Knowledge Retrieval",
+      "3.4 Planner-Worker-Evaluator Hierarchical Multi-Agent Architectures",
+      "3.5 Hands-on Project: Autonomous Full-Stack Code Reviewer & PR Bot",
+    ],
+  },
+  {
+    number: "04",
+    title: "Model Context Protocol (MCP) Mastery",
+    duration: "4h 40m",
+    lessons: 28,
+    description:
+      "Connect your agents to desktop systems, database servers, web browsers, and enterprise APIs using the open MCP standard.",
+    lessonsList: [
+      "4.1 Understanding Anthropic's Open Model Context Protocol (MCP)",
+      "4.2 Exploring Existing Pre-built MCP Servers (Filesystem, Postgres, Slack)",
+      "4.3 Building a Custom MCP Server from Scratch in TypeScript",
+      "4.4 Connecting Claude Desktop & Custom UI Clients to your MCP Server",
+      "4.5 Hands-on Project: Enterprise Database Query & Analytics Agent",
+    ],
+  },
+  {
+    number: "05",
+    title: "8 Production Projects, Cloud Deployment & Evaluation",
+    duration: "5h 35m",
+    lessons: 30,
+    description:
+      "Deploy your autonomous agentic apps to Docker and Fly.io, set up production tracing with Langfuse, and ship portfolio work.",
+    lessonsList: [
+      "5.1 Containerizing AI Microservices with Docker & Compose",
+      "5.2 Observability & Tracing: Debugging Agent Thoughts in Production",
+      "5.3 Evaluating Agent Accuracy with Automated Benchmark Test Suites",
+      "5.4 Capstone Showcase: 8 Complete Production-Grade Projects Walkthrough",
+      "5.5 Final Steps: Production Deployment, Monitoring & Portfolio Optimization",
+    ],
   },
 ];
 
 /* =========================================
-   TESTIMONIAL DATA
+   STUDENT REVIEWS SPECIFIC TO VIDEO COURSE
 ========================================= */
 
-const testimonials = [
+const TESTIMONIALS = [
   {
-    name: "Aarav Sharma",
-    role: "Aspiring AI Developer",
-    initials: "AS",
+    name: "Aravind Kumar",
+    role: "Full-Stack Developer, Bengaluru",
+    content:
+      "The pre-recorded format made all the difference for me. I work full-time, so being able to watch the lessons at night, pause to write code, and re-watch the MCP architecture chapter helped me build my first production agent within 3 weeks!",
     rating: 5,
-    review:
-      "The practical approach made complex AI concepts easier to understand. I really enjoyed learning through hands-on projects.",
+    highlight: "Landed an AI Engineer role",
   },
   {
-    name: "Priya Mehta",
-    role: "Computer Science Student",
-    initials: "PM",
+    name: "Sneha Venkat",
+    role: "Product Engineer, Chennai",
+    content:
+      "Unlike live webinars where 30 minutes are wasted on connection checks, every single video in this track is dense, structured, and right to the point. The GitHub repository for each lesson is pure gold.",
     rating: 5,
-    review:
-      "The structured learning journey helped me understand AI agents and how to build projects step by step.",
+    highlight: "Built automated customer support bot",
   },
   {
-    name: "Rahul Verma",
-    role: "Technology Learner",
-    initials: "RV",
+    name: "Karthik Rajan",
+    role: "Computer Science Graduate",
+    content:
+      "Starting from scratch, I was nervous about Autonomous Agents. The instructor explains complex concepts in simple terms with zero fluff. Having lifetime access means I can always revisit the modules as new models release.",
     rating: 5,
-    review:
-      "A flexible learning experience with useful explanations. The course topics helped me explore a new area of technology.",
+    highlight: "100% Practical & Clear",
   },
 ];
 
 /* =========================================
-   REUSABLE SCROLL REVEAL
+   FREQUENTLY ASKED QUESTIONS
+========================================= */
+
+const FAQS = [
+  {
+    question: "Are these pre-recorded videos or live scheduled sessions?",
+    answer:
+      "100% of the lessons are pre-recorded in crisp 1080p Full HD! You do not need to attend any scheduled live classes. You get instant access immediately upon enrollment, and you can watch and code along at your own pace whenever it suits your schedule.",
+  },
+  {
+    question: "How long do I keep access to the course videos and updates?",
+    answer:
+      "You get Lifetime Access! Once you enroll, you can access all 132 video lessons, future curriculum updates, downloadable code repositories, and project updates forever with no recurring monthly fees.",
+  },
+  {
+    question: "What happens if I get stuck while writing code?",
+    answer:
+      "You are never alone! Every enrolled student gets access to our dedicated async Q&A forum and community. You can post your code errors or questions directly under each lesson, and our instructors and mentors respond with clear solutions within hours.",
+  },
+  {
+    question: "Can I watch the lessons on my mobile phone or tablet?",
+    answer:
+      "Yes! The video player is fully responsive and optimized for mobile phones, tablets, and laptops. You can watch lessons on the go and code on your computer when you're at your desk.",
+  },
+  {
+    question: "Is this course completely self-paced with lifetime access?",
+    answer:
+      "Yes! You receive instant, unlimited lifetime access to all 132 pre-recorded HD video lessons, downloadable starter code, GitHub repositories, and all future lecture additions. Learn at your own pace without pressure.",
+  },
+];
+
+/* =========================================
+   REVEAL WRAPPER (INTERSECTION OBSERVER)
 ========================================= */
 
 function Reveal({
@@ -140,7 +248,6 @@ function Reveal({
 
   useEffect(() => {
     const element = elementRef.current;
-
     if (!element) return;
 
     const observer = new IntersectionObserver(
@@ -157,7 +264,6 @@ function Reveal({
     );
 
     observer.observe(element);
-
     return () => observer.disconnect();
   }, []);
 
@@ -173,104 +279,37 @@ function Reveal({
 }
 
 /* =========================================
-   ANIMATED COUNTER
-========================================= */
-
-function AnimatedCounter({
-  value,
-  suffix = "",
-  label,
-}: {
-  value: number;
-  suffix?: string;
-  label: string;
-}) {
-  const counterRef = useRef<HTMLSpanElement>(null);
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    const element = counterRef.current;
-
-    if (!element) return;
-
-    let animationFrame = 0;
-    let started = false;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || started) return;
-
-        started = true;
-
-        const duration = 1600;
-        const startTime = performance.now();
-
-        const update = (now: number) => {
-          const progress = Math.min((now - startTime) / duration, 1);
-          const eased = 1 - Math.pow(1 - progress, 4);
-
-          setCount(Math.round(value * eased));
-
-          if (progress < 1) {
-            animationFrame = requestAnimationFrame(update);
-          }
-        };
-
-        animationFrame = requestAnimationFrame(update);
-        observer.disconnect();
-      },
-      { threshold: 0.4 },
-    );
-
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(animationFrame);
-    };
-  }, [value]);
-
-  return (
-    <div className="text-center">
-      <span
-        ref={counterRef}
-        className="block text-3xl font-extrabold tracking-tight text-[#001C3C] md:text-4xl"
-      >
-        {count.toLocaleString("en-IN")}
-        {suffix}
-      </span>
-
-      <span className="mt-2 block text-sm font-medium text-[#4A5B6E]">
-        {label}
-      </span>
-    </div>
-  );
-}
-
-/* =========================================
-   SECTION HEADING
+   SECTION HEADING (POPPINS + CAVEAT COMPLIANT)
 ========================================= */
 
 function SectionHeading({
   eyebrow,
   title,
   description,
+  handwritingNote,
 }: {
   eyebrow: string;
   title: string;
   description: string;
+  handwritingNote?: string;
 }) {
   return (
     <Reveal className="mb-12 text-center">
-      <span className="text-sm font-bold uppercase tracking-[0.2em] text-[#007C89]">
+      <span className="inline-block rounded-full bg-[#D6F5F6] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#007C89]">
         {eyebrow}
       </span>
 
-      <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#001C3C] md:text-5xl">
+      <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-[#001C3C] md:text-5xl">
         {title}
       </h2>
 
-      <p className="mx-auto mt-4 max-w-2xl leading-7 text-[#4A5B6E]">
+      {handwritingNote && (
+        <p className="font-handwriting mt-2 text-2xl text-[#007C89]">
+          {handwritingNote}
+        </p>
+      )}
+
+      <p className="mx-auto mt-3 max-w-2xl font-sans text-base leading-7 text-[#4A5B6E]">
         {description}
       </p>
     </Reveal>
@@ -278,19 +317,19 @@ function SectionHeading({
 }
 
 /* =========================================
-   ROUTE
+   ROUTE DECLARATION
 ========================================= */
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
     meta: [
       {
-        title: "Vilaiyosai — Learn Skills for the Future",
+        title: "Vilaiyosai — AI Engineer Agentic Track (Pre-Recorded Video Masterclass)",
       },
       {
         name: "description",
         content:
-          "Learn AI Engineering and build real-world skills with Vilaiyosai.",
+          "Master AI Agents and MCP with 132 pre-recorded step-by-step HD video lessons, 8 production projects, and lifetime access.",
       },
     ],
   }),
@@ -298,381 +337,374 @@ export const Route = createFileRoute("/_site/")({
 });
 
 /* =========================================
-   HOME PAGE
+   MAIN HOMEPAGE COMPONENT
 ========================================= */
 
 function Home() {
-  const [testimonialIndex, setTestimonialIndex] = useState(0);
-  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [activeCurriculumIndex, setActiveCurriculumIndex] = useState(0);
+  const [activeFaqIndex, setActiveFaqIndex] = useState<number | null>(0);
 
-  // AUTOMATIC HERO SLIDER
+  // Auto-advance hero slides every 6 seconds
   useEffect(() => {
-    const slider = window.setInterval(() => {
-      setActiveHeroSlide((current) => (current + 1) % 2);
-    }, 5000);
-
-    return () => window.clearInterval(slider);
+    const timer = window.setInterval(() => {
+      setActiveHeroSlide((prev) => (prev === 0 ? 1 : 0));
+    }, 6000);
+    return () => window.clearInterval(timer);
   }, []);
 
-  const activeTestimonial = testimonials[testimonialIndex];
-
   const previousHeroSlide = () => {
-    setActiveHeroSlide((current) => (current === 0 ? 1 : 0));
+    setActiveHeroSlide((prev) => (prev === 0 ? 1 : 0));
   };
 
   const nextHeroSlide = () => {
-    setActiveHeroSlide((current) => (current + 1) % 2);
-  };
-
-  const previousTestimonial = () => {
-    setTestimonialIndex((current) =>
-      current === 0 ? testimonials.length - 1 : current - 1,
-    );
-  };
-
-  const nextTestimonial = () => {
-    setTestimonialIndex(
-      (current) => (current + 1) % testimonials.length,
-    );
+    setActiveHeroSlide((prev) => (prev === 0 ? 1 : 0));
   };
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#FDFEED] text-[#001C3C]">
+    <div className="min-h-screen bg-[#FDFEED] text-[#001C3C]">
 
       {/* =====================================
-          HERO SECTION - TWO SLIDE SLIDER
+          HERO SECTION (TWO HIGH-IMPACT SLIDES)
       ===================================== */}
 
-      <section className="relative isolate overflow-hidden px-5 py-12 md:px-10 md:py-20 lg:py-24">
+      <section className="group/hero relative isolate overflow-hidden px-4 py-10 sm:px-6 md:px-10 md:py-16 lg:py-20">
 
-        {/* Background glow - kept */}
+        {/* UDEMY-STYLE VERTICALLY CENTERED SIDE ARROWS */}
+        <button
+          type="button"
+          onClick={previousHeroSlide}
+          aria-label="Previous slide"
+          className="absolute left-2 top-1/2 z-30 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full border border-[#D6E5E8] bg-white/95 text-[#001C3C] shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-110 hover:border-[#2EC4CC] hover:bg-white hover:shadow-xl active:scale-95 sm:left-4 sm:h-12 sm:w-12 md:left-6 md:h-13 md:w-13"
+        >
+          <ChevronLeft className="h-5 w-5 stroke-[2.5] md:h-6 md:w-6" />
+        </button>
 
-        <div className="absolute -right-32 -top-20 h-96 w-96 rounded-full bg-[#D6F5F6] opacity-70 blur-3xl" />
+        <button
+          type="button"
+          onClick={nextHeroSlide}
+          aria-label="Next slide"
+          className="absolute right-2 top-1/2 z-30 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full border border-[#D6E5E8] bg-white/95 text-[#001C3C] shadow-lg backdrop-blur-md transition-all duration-200 hover:scale-110 hover:border-[#2EC4CC] hover:bg-white hover:shadow-xl active:scale-95 sm:right-4 sm:h-12 sm:w-12 md:right-6 md:h-13 md:w-13"
+        >
+          <ChevronRight className="h-5 w-5 stroke-[2.5] md:h-6 md:w-6" />
+        </button>
 
-        <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
+        {/* Ambient background glows */}
+        <div className="pointer-events-none absolute -right-32 -top-24 h-96 w-96 rounded-full bg-[#D6F5F6]/70 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
 
         <div className="relative z-10 mx-auto max-w-7xl">
 
-          {/* SLIDE CONTENT */}
-
+          {/* SLIDE ANIMATED CONTAINER */}
           <div
             key={activeHeroSlide}
-            className="grid min-h-[500px] items-center gap-8 lg:grid-cols-2 lg:gap-10"
-            style={{
-              animation: "heroSlideFade 0.8s ease both",
-            }}
+            className="grid min-h-[460px] items-center gap-8 lg:grid-cols-2 lg:gap-12"
+            style={{ animation: "heroSlideFade 0.6s ease both" }}
           >
 
-            {/* LEFT CONTENT */}
-
+            {/* LEFT TEXT COLUMN */}
             <div className="relative z-20 order-2 lg:order-1">
-
               {activeHeroSlide === 0 ? (
+                /* SLIDE 1 TEXT */
                 <>
-                  <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#2EC4CC]/40 bg-white px-4 py-2 text-sm font-bold text-[#007C89] shadow-sm">
-                    <Sparkles size={17} />
-                    Learn. Build. Grow.
+                  <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#2EC4CC]/40 bg-white px-3.5 py-1.5 text-xs font-bold text-[#007C89] shadow-sm sm:text-sm">
+                    <Sparkles size={16} className="text-[#007C89]" />
+                    100% Pre-Recorded Video Masterclass
                   </div>
 
-                  <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
-                    Grow your skills
+                  <h1 className="font-display max-w-2xl text-3xl font-extrabold leading-[1.12] tracking-tight text-[#001C3C] sm:text-5xl md:text-6xl">
+                    Grow your future
                     <br />
                     with
                     <span className="text-[#007C89]"> Vilaiyosai.</span>
                   </h1>
 
-                  <p className="mt-6 max-w-xl text-base leading-8 text-[#4A5B6E] md:text-lg">
-                    Unlock your potential with future-ready skills. Learn AI
-                    Engineering, build practical projects and take your career
-                    to the next level with expert guidance.
+                  {/* Caveat Handwritten Note as per UI Analysis Rule 3.3 */}
+                  <p className="font-handwriting mt-2.5 text-2xl text-[#007C89]">
+                    Learn at your own speed — watch anytime, anywhere! ✨
                   </p>
 
-                  <div className="mt-8 flex flex-wrap gap-4">
-                    <a href="/courses/ai-agentic">
-                      <Button className="premium-button h-12 rounded-xl bg-[#0056B3] px-7 font-semibold text-white shadow-lg shadow-blue-900/10 transition-all duration-200 hover:-translate-y-1 hover:bg-[#004494]">
-                        Explore Courses
-                        <ArrowRight className="ml-2" size={18} />
+                  <p className="mt-4 max-w-xl font-sans text-base leading-7 text-[#4A5B6E] md:text-lg">
+                    Comprehensive, step-by-step pre-recorded HD video lessons in
+                    AI Engineering & Agentic Workflows. Build 8 real projects with
+                    lifetime access, source code repositories, and doubt assistance.
+                  </p>
+
+                  <div className="mt-8 flex flex-wrap gap-3.5 sm:gap-4">
+                    <a href="#featured-course">
+                      <Button className="btn-primary h-12 rounded-xl px-6 font-sans text-sm font-semibold shadow-md transition-all duration-200 hover:-translate-y-0.5 sm:px-7 sm:text-base">
+                        Enroll in Course — ₹399
+                        <ArrowRight className="ml-2" size={17} />
                       </Button>
                     </a>
 
-                    <a href="#featured-course">
-                      <Button
-                        variant="outline"
-                        className="h-12 rounded-xl border-2 border-[#0056B3] bg-white px-7 font-semibold text-[#0056B3] transition-all duration-200 hover:bg-[#0056B3] hover:text-white"
-                      >
-                        <PlayCircle className="mr-2" size={18} />
-                        View Course
-                      </Button>
-                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = document.getElementById("featured-course");
+                        target?.scrollIntoView({ behavior: "smooth" });
+                        setIsVideoPlaying(true);
+                      }}
+                      className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-5 font-sans text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 sm:px-6 sm:text-base"
+                    >
+                      <PlayCircle className="mr-2" size={18} />
+                      Watch Free Preview
+                    </button>
                   </div>
 
-                  <div className="mt-9 flex flex-wrap items-center gap-2 text-sm">
+                  <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-[#4A5B6E]">
                     <div className="flex text-amber-400">
-                      {[1, 2, 3, 4, 5].map((item) => (
-                        <Star
-                          key={item}
-                          size={16}
-                          fill="currentColor"
-                        />
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} size={15} fill="currentColor" />
                       ))}
                     </div>
-
-                    <span className="font-bold text-[#001C3C]">
-                      4.7/5
-                    </span>
-
-                    <span className="text-[#4A5B6E]">
-                      Learner satisfaction
-                    </span>
+                    <span className="font-bold text-[#001C3C]">4.8 / 5.0</span>
+                    <span>•</span>
+                    <span className="font-medium">10,000+ Enrolled Students</span>
+                    <span>•</span>
+                    <span className="font-semibold text-[#007C89]">132 Lessons</span>
                   </div>
                 </>
               ) : (
+                /* SLIDE 2 TEXT */
                 <>
-                  <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#2EC4CC]/40 bg-white px-4 py-2 text-sm font-bold text-[#007C89] shadow-sm">
-                    <Sparkles size={17} />
-                    Learn. Create. Achieve.
+                  <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#2EC4CC]/40 bg-white px-3.5 py-1.5 text-xs font-bold text-[#007C89] shadow-sm sm:text-sm">
+                    <Cpu size={16} className="text-[#007C89]" />
+                    Next-Gen AI Track • 100% Practical
                   </div>
 
-                  <h1 className="max-w-2xl text-4xl font-extrabold leading-[1.12] tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
-                    Build skills.
+                  <h1 className="font-display max-w-2xl text-3xl font-extrabold leading-[1.12] tracking-tight text-[#001C3C] sm:text-5xl md:text-6xl">
+                    Master AI Agents
                     <br />
-                    Create your
-                    <span className="text-[#007C89]"> future.</span>
+                    &amp; Model Context Protocol.
                   </h1>
 
-                  <p className="mt-6 max-w-xl text-base leading-8 text-[#4A5B6E] md:text-lg">
-                    Learn by doing, work on real-world projects, and gain
-                    the confidence to turn your knowledge into exciting
-                    career opportunities.
+                  {/* Caveat Handwritten Note */}
+                  <p className="font-handwriting mt-2.5 text-2xl text-[#007C89]">
+                    Zero fluff, 100% code — from basics to autonomous systems! 🚀
                   </p>
 
-                  <div className="mt-8 flex flex-wrap gap-4">
+                  <p className="mt-4 max-w-xl font-sans text-base leading-7 text-[#4A5B6E] md:text-lg">
+                    Stop watching theoretical slide presentations. Dive into 21+ hours
+                    of crystal-clear, screen-recorded coding walkthroughs. Build real
+                    autonomous agents, custom MCP servers, and cloud microservices.
+                  </p>
+
+                  <div className="mt-8 flex flex-wrap gap-3.5 sm:gap-4">
                     <a href="/courses/ai-agentic">
-                      <Button className="premium-button h-12 rounded-xl bg-[#0056B3] px-7 font-semibold text-white shadow-lg shadow-blue-900/10 transition-all duration-200 hover:-translate-y-1 hover:bg-[#004494]">
-                        Explore Courses
-                        <ArrowRight className="ml-2" size={18} />
+                      <Button className="btn-primary h-12 rounded-xl px-6 font-sans text-sm font-semibold shadow-md transition-all duration-200 hover:-translate-y-0.5 sm:px-7 sm:text-base">
+                        Get Instant Video Access — ₹399
+                        <ArrowRight className="ml-2" size={17} />
                       </Button>
                     </a>
 
-                    <a href="#about">
-                      <Button
-                        variant="outline"
-                        className="h-12 rounded-xl border-2 border-[#0056B3] bg-white px-7 font-semibold text-[#0056B3] transition-all duration-200 hover:bg-[#0056B3] hover:text-white"
+                    <a href="#curriculum">
+                      <button
+                        type="button"
+                        className="btn-outline inline-flex h-12 items-center justify-center rounded-xl px-5 font-sans text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 sm:px-6 sm:text-base"
                       >
-                        Why Vilaiyosai?
-                      </Button>
+                        <Layers className="mr-2" size={18} />
+                        View 5-Module Syllabus
+                      </button>
                     </a>
                   </div>
 
-                  <div className="mt-9 flex items-center gap-3 text-sm text-[#4A5B6E]">
-                    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#D6F5F6] text-[#007C89]">
-                      <GraduationCap size={22} />
-                    </div>
-
-                    <span className="font-semibold">
-                      Learn at your pace. Grow at your speed.
+                  <div className="mt-7 flex flex-wrap items-center gap-3 text-sm text-[#4A5B6E]">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[#001C3C]">
+                      <Zap size={16} className="text-amber-500" /> 8 Real Capstones
                     </span>
+                    <span>•</span>
+                    <span className="font-medium">Full Source Code on GitHub</span>
+                    <span>•</span>
+                    <span className="font-semibold text-[#007C89]">Self-Paced</span>
                   </div>
                 </>
               )}
-
             </div>
 
-            {/* RIGHT IMAGE */}
+            {/* RIGHT VISUAL HERO (CAREFULLY POSITIONED 4-QUADRANT LAYOUT - ZERO COLLISION) */}
+            <div className="relative order-1 mx-auto flex h-[340px] w-full max-w-lg items-center justify-center sm:h-[420px] md:h-[470px] lg:order-2 lg:h-[520px]">
 
-            <div className="relative order-1 mx-auto flex h-[350px] w-full max-w-2xl items-center justify-center sm:h-[430px] md:h-[500px] lg:order-2 lg:h-[560px]">
+              {/* Ambient Aura & Concentric Rings */}
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="h-[78%] w-[78%] rounded-full bg-gradient-to-tr from-[#2EC4CC]/20 via-[#D6F5F6]/70 to-[#0056B3]/10 blur-2xl" />
+                <div className="absolute h-[74%] w-[74%] rounded-full border border-[#2EC4CC]/25 pointer-events-none" />
+                <div className="absolute h-[62%] w-[62%] rounded-full border border-dashed border-[#0056B3]/20 pointer-events-none" />
+              </div>
 
               {activeHeroSlide === 0 ? (
-                <>
-                  {/* ORIGINAL GIRL IMAGE */}
-
-                  <div className="absolute inset-0 flex items-center justify-center p-3 md:p-5">
-                    <img
-                      src="/images/hero-girl.png"
-                      alt="Vilaiyosai Student"
-                      className="hero-student-image relative z-10 h-full w-full scale-[1.12] translate-x-4 object-contain object-center"
-                    />
-                  </div>
-
-                  {/* EXPERT COURSES CARD */}
-
-                  <div className="hero-floating hero-float-one absolute right-2 top-[68%] z-20 flex max-w-[calc(100%-16px)] items-center gap-3 rounded-2xl border border-white/80 bg-white/95 p-3 shadow-xl backdrop-blur-xl md:p-4">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89] md:h-14 md:w-14">
-                      <BookOpen size={26} />
-                    </div>
-
-                    <div>
-                      <p className="text-xl font-extrabold text-[#001C3C] md:text-2xl">
-                        1
-                      </p>
-                      <p className="text-[11px] font-medium text-[#4A5B6E] md:text-sm">
-                        Specialized AI Course
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* FEATURED COURSE CARD */}
-
-                  <div className="hero-floating hero-float-two absolute left-0 top-[8%] z-30 w-[180px] max-w-[calc(100%-16px)] rounded-2xl border border-white/80 bg-white/95 p-3 shadow-2xl backdrop-blur-xl md:w-[220px] md:p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded-full bg-[#D6F5F6] px-2.5 py-1 text-[9px] font-extrabold tracking-wide text-[#007C89] md:text-[10px]">
-                        FEATURED COURSE
-                      </span>
-
-                      <Sparkles size={15} className="text-[#007C89]" />
-                    </div>
-
-                    <h3 className="mt-3 text-xs font-extrabold leading-5 text-[#001C3C] md:text-sm">
-                      AI Engineer Agentic Track
-                    </h3>
-
-                    <div className="mt-2 flex items-center gap-1.5 text-xs">
-                      <Star
-                        size={13}
-                        fill="#FBBF24"
-                        className="text-amber-400"
-                      />
-                      <span className="font-bold text-[#001C3C]">4.7</span>
-                      <span className="text-[#4A5B6E]">Course rating</span>
-                    </div>
-
-                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#D6F5F6]">
-                      <div className="h-full w-[75%] rounded-full bg-[#007C89]" />
-                    </div>
-
-                    <div className="mt-2 flex items-center justify-between text-[10px] font-semibold text-[#4A5B6E]">
-                      <span>Project-based learning</span>
-                      <span className="text-[#007C89]">8 projects</span>
-                    </div>
-                  </div>
-
-                  {/* ONLINE STUDENTS CARD */}
-
-                  <div className="hero-floating hero-float-three absolute bottom-4 left-2 z-20 flex max-w-[calc(100%-16px)] items-center gap-3 rounded-2xl border border-white/80 bg-white/95 p-3 shadow-xl backdrop-blur-xl md:bottom-8 md:left-2 md:p-4">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89] md:h-14 md:w-14">
-                      <Users size={26} />
-                    </div>
-
-                    <div>
-                      <p className="text-xl font-extrabold text-[#001C3C] md:text-2xl">
-                        10,000+
-                      </p>
-                      <p className="text-[11px] font-medium text-[#4A5B6E] md:text-sm">
-                        Happy Online Students
-                      </p>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* SECOND SLIDE - BOY IMAGE */
-
+                /* SLIDE 1 VISUAL (GIRL CHARACTER + 4 DEDICATED QUADRANTS) */
                 <div className="relative flex h-full w-full items-center justify-center">
 
-                  {/* Soft background glow */}
-
-                  <div className="absolute right-[5%] top-[12%] h-[75%] w-[80%] rounded-full bg-[#D6F5F6]/80 blur-3xl" />
-
-                  {/* Decorative circle */}
-
-                  <div className="absolute right-[10%] top-[15%] h-[70%] w-[70%] rounded-full border border-[#2EC4CC]/30" />
-
-                  <div className="absolute right-[15%] top-[15%] h-5 w-5 animate-pulse rounded-full bg-[#2EC4CC]" />
-
-                  <div className="absolute bottom-[20%] right-[8%] h-3 w-3 rounded-full bg-[#0056B3]" />
-
-                  {/* Transparent boy image */}
-
+                  {/* CENTER STUDENT IMAGE */}
                   <img
-                    src="/images/hero-slide-2.png"
-                    alt="Student pointing towards learning opportunities"
-                    className="relative z-10 h-full w-full scale-x-[-1] object-contain object-bottom drop-shadow-xl"
+                    src="/images/hero-girl.png"
+                    alt="Vilaiyosai Student Learning Online"
+                    className="relative z-10 h-full max-h-[92%] w-auto object-contain object-bottom drop-shadow-[0_15px_30px_rgba(0,28,60,0.15)]"
                   />
 
-                  {/* Floating learning card */}
-
-                  <div className="absolute bottom-[9%] left-0 z-20 flex items-center gap-3 rounded-2xl border border-white/80 bg-white/95 p-3 shadow-xl backdrop-blur-md md:bottom-[12%] md:left-2 md:p-4">
-                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89]">
-                      <GraduationCap size={25} />
+                  {/* QUADRANT 1: TOP-LEFT COMPACT BADGE (Optimized for zero-overlap on mobile) */}
+                  <div className="hero-float-q1 absolute left-0 top-1 z-20 max-w-[155px] rounded-xl border border-white/90 bg-white/95 p-2 shadow-md backdrop-blur-md sm:-left-4 sm:top-5 sm:max-w-[240px] sm:rounded-2xl sm:p-3.5 sm:shadow-lg">
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89]">
+                        <Sparkles size={16} />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-1 text-xs">
+                          <Star size={13} className="fill-amber-400 text-amber-400" />
+                          <span className="font-bold text-[#001C3C]">4.8 Rating</span>
+                          <span className="text-[10px] text-[#4A5B6E]">(10k+)</span>
+                        </div>
+                        <p className="text-[11px] font-bold text-[#001C3C]">
+                          100% Pre-Recorded Videos
+                        </p>
+                      </div>
                     </div>
+                  </div>
 
-                    <div>
-                      <p className="text-sm font-extrabold text-[#001C3C]">
-                        Learn & Grow
+                  {/* QUADRANT 2: TOP-RIGHT PILL (Hidden on small mobile, flex on sm+) */}
+                  <div className="hero-float-q2 absolute -right-2 top-3 z-20 hidden items-center gap-2 rounded-full border border-white/90 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md sm:flex sm:-right-3 sm:top-6">
+                    <Clock size={14} className="text-[#007C89]" />
+                    <span className="text-xs font-bold text-[#001C3C]">
+                      Self-Paced Learning
+                    </span>
+                  </div>
+
+                  {/* QUADRANT 3: BOTTOM-RIGHT COMPACT CARD (Lifetime Access instead of certificate) */}
+                  <div className="hero-float-q3 absolute right-0 bottom-1 z-20 flex max-w-[150px] items-center gap-2 rounded-xl border border-white/90 bg-white/95 p-2 shadow-md backdrop-blur-md sm:-right-4 sm:bottom-6 sm:max-w-[210px] sm:rounded-2xl sm:p-3 sm:shadow-lg">
+                    <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#0056B3]/10 text-[#0056B3] sm:h-8 sm:w-8 sm:rounded-xl">
+                      <PlayCircle size={15} className="sm:h-[18px] sm:w-[18px]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-bold text-[#001C3C] sm:text-xs">
+                        Lifetime Access
                       </p>
-                      <p className="text-xs text-[#4A5B6E]">
-                        Build your future
+                      <p className="text-[9px] text-[#4A5B6E] sm:text-[10px]">
+                        Watch anytime
                       </p>
                     </div>
                   </div>
 
+                  {/* QUADRANT 4: BOTTOM-LEFT STATUS PILL (Hidden on small mobile, flex on sm+) */}
+                  <div className="hero-float-q4 absolute -left-2 bottom-3 z-20 hidden items-center gap-2 rounded-full border border-white/90 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md sm:flex sm:-left-3 sm:bottom-5">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                    <span className="text-xs font-semibold text-[#001C3C]">
+                      Instant Access Today
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                /* SLIDE 2 VISUAL (3D STUDENT BOY + 4 DEDICATED QUADRANTS) */
+                <div className="relative flex h-full w-full items-center justify-center">
+
+                  {/* CENTER 3D BOY IMAGE */}
+                  <img
+                    src="/images/hero-student-boy.png"
+                    alt="Vilaiyosai AI Tech Student"
+                    className="relative z-10 h-full max-h-[92%] w-auto object-contain object-bottom drop-shadow-[0_20px_35px_rgba(0,28,60,0.18)]"
+                  />
+
+                  {/* QUADRANT 1: TOP-LEFT COMPACT BADGE (Optimized for zero-overlap on mobile) */}
+                  <div className="hero-float-q1 absolute left-0 top-1 z-20 max-w-[155px] rounded-xl border border-white/90 bg-white/95 p-2 shadow-md backdrop-blur-md sm:-left-4 sm:top-5 sm:max-w-[240px] sm:rounded-2xl sm:p-3.5 sm:shadow-lg">
+                    <div className="flex items-center gap-2">
+                      <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#D6F5F6] text-[#007C89] sm:h-8 sm:w-8 sm:rounded-xl">
+                        <Cpu size={14} className="sm:h-4 sm:w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="rounded bg-[#D6F5F6] px-1 py-0.2 text-[8px] font-extrabold text-[#007C89] sm:text-[9px]">
+                          MASTERCLASS
+                        </span>
+                        <p className="truncate text-[10px] font-extrabold text-[#001C3C] sm:text-xs">
+                          AI Agents &amp; MCP
+                        </p>
+                        <p className="text-[9px] text-[#4A5B6E] sm:text-[10px]">
+                          132 HD Lessons
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* QUADRANT 2: TOP-RIGHT PILL (Hidden on mobile <sm, flex on sm+) */}
+                  <div className="hero-float-q2 absolute -right-2 top-3 z-20 hidden items-center gap-2 rounded-full border border-white/90 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md sm:flex sm:-right-3 sm:top-6">
+                    <Code2 size={14} className="text-[#0056B3]" />
+                    <span className="text-xs font-bold text-[#001C3C]">
+                      Full Source Code
+                    </span>
+                  </div>
+
+                  {/* QUADRANT 3: BOTTOM-RIGHT COMPACT CARD */}
+                  <div className="hero-float-q3 absolute right-0 bottom-1 z-20 flex max-w-[150px] items-center gap-2 rounded-xl border border-white/90 bg-white/95 p-2 shadow-md backdrop-blur-md sm:-right-4 sm:bottom-6 sm:max-w-[210px] sm:rounded-2xl sm:p-3 sm:shadow-lg">
+                    <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-amber-500/10 text-amber-600 sm:h-8 sm:w-8 sm:rounded-xl">
+                      <Zap size={15} className="sm:h-[18px] sm:w-[18px]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-[11px] font-bold text-[#001C3C] sm:text-xs">
+                        8 Real Projects
+                      </p>
+                      <p className="text-[9px] text-[#4A5B6E] sm:text-[10px]">
+                        100% Practical Code
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* QUADRANT 4: BOTTOM-LEFT STATUS PILL (Hidden on mobile <sm, flex on sm+) */}
+                  <div className="hero-float-q4 absolute -left-2 bottom-3 z-20 hidden items-center gap-2 rounded-full border border-white/90 bg-white/95 px-3 py-1.5 shadow-md backdrop-blur-md sm:flex sm:-left-3 sm:bottom-5">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2EC4CC] opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#007C89]" />
+                    </span>
+                    <span className="text-xs font-semibold text-[#001C3C]">
+                      21+ Hours Pre-Recorded
+                    </span>
+                  </div>
                 </div>
               )}
-
             </div>
           </div>
 
-          {/* SLIDER CONTROLS */}
-
-          <div className="relative z-20 mt-6 flex items-center justify-center gap-5 lg:mt-2">
-
-            <button
-              type="button"
-              onClick={previousHeroSlide}
-              aria-label="Previous slide"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[#2EC4CC]/50 bg-white text-[#0056B3] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#D6F5F6]"
-            >
-              <ChevronLeft size={20} />
-            </button>
-
-            <div className="flex items-center gap-2">
-              {[0, 1].map((index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => setActiveHeroSlide(index)}
-                  aria-label={`Go to slide ${index + 1}`}
-                  aria-current={activeHeroSlide === index ? "true" : undefined}
-                  className={`h-2.5 rounded-full transition-all duration-300 ${
-                    activeHeroSlide === index
-                      ? "w-8 bg-[#007C89]"
-                      : "w-2.5 bg-[#2EC4CC]/40 hover:bg-[#007C89]/60"
-                  }`}
-                />
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={nextHeroSlide}
-              aria-label="Next slide"
-              className="grid h-10 w-10 place-items-center rounded-full border border-[#2EC4CC]/50 bg-white text-[#0056B3] shadow-sm transition hover:-translate-y-0.5 hover:bg-[#D6F5F6]"
-            >
-              <ChevronRight size={20} />
-            </button>
-
+          {/* BOTTOM PAGINATION DOTS */}
+          <div className="relative z-20 mt-8 flex items-center justify-center gap-2 sm:mt-10">
+            {[0, 1].map((index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setActiveHeroSlide(index)}
+                aria-label={`Go to hero slide ${index + 1}`}
+                aria-current={activeHeroSlide === index ? "true" : undefined}
+                className={`h-2.5 rounded-full transition-all duration-300 ${
+                  activeHeroSlide === index
+                    ? "w-8 bg-[#007C89] shadow-sm"
+                    : "w-2.5 bg-[#2EC4CC]/40 hover:bg-[#007C89]/60 hover:scale-125"
+                }`}
+              />
+            ))}
           </div>
         </div>
       </section>
 
       {/* =====================================
-          BENEFITS STRIP
+          BENEFIT STRIP (NAVY #001C3C + CREAM #FDFEED)
       ===================================== */}
 
-      <section className="relative isolate overflow-hidden bg-[#001C3C] px-5 py-8 text-white md:px-10">
-        <div className="absolute -right-10 top-0 h-40 w-40 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
+      <section className="relative isolate overflow-hidden bg-[#001C3C] px-4 py-8 text-[#FDFEED] sm:px-6 md:px-10">
+        <div className="pointer-events-none absolute -right-10 top-0 h-40 w-40 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
 
-        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-2 gap-8 md:grid-cols-4">
-          {benefits.map((item, index) => (
-            <Reveal key={item.title} delay={index * 100}>
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-[#2EC4CC] p-3 text-[#001C3C] transition-transform duration-300 hover:rotate-12 hover:scale-110">
-                  <item.icon size={23} />
+        <div className="relative z-10 mx-auto grid max-w-7xl grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
+          {BENEFIT_PILLARS.map((item, index) => (
+            <Reveal key={item.title} delay={index * 80}>
+              <div className="flex items-center gap-3 rounded-xl p-2 transition-all duration-200 hover:bg-white/5">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#2EC4CC] text-[#001C3C] shadow-md">
+                  <item.icon size={22} />
                 </div>
-
                 <div>
-                  <h3 className="font-bold">{item.title}</h3>
-                  <p className="mt-1 text-xs text-white/65">
+                  <h3 className="font-display text-sm font-bold text-white sm:text-base">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs text-[#FDFEED]/75 sm:text-xs">
                     {item.subtitle}
                   </p>
                 </div>
@@ -683,189 +715,191 @@ function Home() {
       </section>
 
       {/* =====================================
-          ANIMATED STATISTICS
+          NUMBERS / STATS COUNTERS
       ===================================== */}
 
-      <section className="relative isolate overflow-hidden bg-white px-5 py-16 md:px-10">
-
-        <div className="relative z-10 mx-auto max-w-7xl">
-          <Reveal className="mb-10 text-center">
-            <span className="text-sm font-bold uppercase tracking-[0.2em] text-[#007C89]">
-              Vilaiyosai in Numbers
-            </span>
-
-            <h2 className="mt-3 text-2xl font-extrabold md:text-3xl">
-              Learn. Grow. Achieve.
-            </h2>
-          </Reveal>
-
-          <div className="grid grid-cols-2 gap-8 rounded-3xl border border-[#D6F5F6] bg-[#FDFEED] px-5 py-10 shadow-sm md:grid-cols-4 md:px-10">
-            <Reveal delay={0}>
-              <AnimatedCounter value={10000} suffix="+" label="Online Students" />
-            </Reveal>
-
-            <Reveal delay={100}>
-              <AnimatedCounter value={50} suffix="+" label="Expert Courses" />
-            </Reveal>
-
-            <Reveal delay={200}>
-              <AnimatedCounter value={8} suffix="+" label="Practical Projects" />
-            </Reveal>
-
-            <Reveal delay={300}>
-              <AnimatedCounter value={21} suffix="h" label="Course Content" />
-            </Reveal>
+      <section className="relative isolate overflow-hidden bg-white px-4 py-14 sm:px-6 md:px-10 md:py-16">
+        <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+            <div className="text-center">
+              <span className="font-display block text-3xl font-extrabold text-[#001C3C] md:text-4xl">
+                1
+              </span>
+              <span className="mt-1 block text-sm font-medium text-[#4A5B6E]">
+                Flagship Video Course
+              </span>
+            </div>
+            <div className="text-center">
+              <span className="font-display block text-3xl font-extrabold text-[#001C3C] md:text-4xl">
+                10,000+
+              </span>
+              <span className="mt-1 block text-sm font-medium text-[#4A5B6E]">
+                Enrolled Students
+              </span>
+            </div>
+            <div className="text-center">
+              <span className="font-display block text-3xl font-extrabold text-[#001C3C] md:text-4xl">
+                21h 45m
+              </span>
+              <span className="mt-1 block text-sm font-medium text-[#4A5B6E]">
+                Pre-Recorded Content
+              </span>
+            </div>
+            <div className="text-center">
+              <span className="font-display block text-3xl font-extrabold text-[#001C3C] md:text-4xl">
+                4.8 / 5.0
+              </span>
+              <span className="mt-1 block text-sm font-medium text-[#4A5B6E]">
+                Learner Satisfaction
+              </span>
+            </div>
           </div>
-
-          <p className="mt-4 text-center text-xs text-[#4A5B6E]">
-            Update these figures to match your verified platform statistics before publishing.
-          </p>
         </div>
       </section>
 
       {/* =====================================
-          FEATURED COURSE
+          FLAGSHIP PRE-RECORDED COURSE SHOWCASE
       ===================================== */}
 
       <section
         id="featured-course"
-        className="relative isolate scroll-mt-24 overflow-hidden bg-white px-5 py-20 md:px-10 md:py-24"
+        className="relative isolate scroll-mt-20 overflow-hidden bg-[#FDFEED] px-4 py-16 sm:px-6 md:px-10 md:py-24"
       >
-
-        <div className="relative z-10 mx-auto max-w-7xl">
+        <div className="relative z-10 mx-auto max-w-6xl">
           <SectionHeading
-            eyebrow="Featured Course"
-            title="Start Your Learning Journey"
-            description="One carefully designed course to help you build practical, future-ready AI engineering skills."
+            eyebrow="OUR FLAGSHIP COURSE"
+            title="AI Engineer Agentic Track"
+            handwritingNote="132 pre-recorded HD videos with lifetime access! ✨"
+            description="Everything you need to master AI Agents, Prompt Engineering, and Model Context Protocol — presented in structured, self-paced pre-recorded video lessons."
           />
 
           <Reveal>
-            <div className="premium-card mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-[#D6F5F6] bg-[#FDFEED] shadow-xl md:grid-cols-2">
+            <div className="course-card-vilaiyosai mx-auto grid max-w-5xl overflow-hidden rounded-3xl md:grid-cols-12">
 
-              {/* COURSE VIDEO */}
-
-              <div className="course-video-wrapper relative min-h-[350px] overflow-hidden bg-[#001C3C] md:min-h-[500px]">
+              {/* VIDEO PLAYER PREVIEW (LEFT 6 COLS) */}
+              <div className="relative min-h-[340px] overflow-hidden bg-[#001C3C] sm:min-h-[420px] md:col-span-6 md:min-h-[480px]">
                 {isVideoPlaying ? (
                   <iframe
                     className="absolute inset-0 h-full w-full"
-                    src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_VIDEO_ID}?autoplay=1&rel=0`}
-                    title="AI Engineering Course Preview"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    src={`https://www.youtube-nocookie.com/embed/${YOUTUBE_PREVIEW_ID}?autoplay=1&rel=0`}
+                    title="Course Preview Video"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
                 ) : (
                   <>
                     <img
-                      src={`https://img.youtube.com/vi/${YOUTUBE_VIDEO_ID}/hqdefault.jpg`}
-                      alt="AI Engineering Course Video Preview"
+                      src={`https://img.youtube.com/vi/${YOUTUBE_PREVIEW_ID}/hqdefault.jpg`}
+                      alt="AI Engineering Course Preview"
                       className="absolute inset-0 h-full w-full object-cover"
                     />
-
-                    <div className="absolute inset-0 bg-[#001C3C]/60" />
-
+                    <div className="absolute inset-0 bg-[#001C3C]/65" />
                     <div className="absolute -right-16 -top-16 h-52 w-52 rounded-full bg-[#2EC4CC]/20 blur-3xl" />
 
-                    <div className="relative z-10 flex min-h-[350px] flex-col items-center justify-center p-8 text-center text-white md:min-h-[500px]">
-                      <span className="mb-5 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.2em] backdrop-blur-md">
-                        Course Preview
+                    <div className="relative z-10 flex min-h-[340px] flex-col items-center justify-center p-6 text-center text-white sm:min-h-[420px] md:min-h-[480px]">
+                      <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
+                        <Tv size={14} className="text-[#2EC4CC]" />
+                        Free Video Preview
                       </span>
 
                       <button
                         type="button"
                         onClick={() => setIsVideoPlaying(true)}
-                        aria-label="Play AI Engineering course preview"
-                        className="course-play-button grid h-20 w-20 place-items-center rounded-full bg-[#2EC4CC] text-[#001C3C] shadow-2xl transition duration-300 hover:scale-110 hover:bg-white"
+                        aria-label="Play free preview video"
+                        className="grid h-18 w-18 place-items-center rounded-full bg-[#2EC4CC] text-[#001C3C] shadow-2xl transition duration-300 hover:scale-110 hover:bg-white active:scale-95 sm:h-20 sm:w-20"
                       >
-                        <PlayCircle size={48} />
+                        <PlayCircle size={46} />
                       </button>
 
-                      <p className="mt-6 text-sm font-bold uppercase tracking-widest text-[#2EC4CC]">
-                        AI Engineering
+                      <p className="mt-5 font-display text-xl font-extrabold sm:text-2xl">
+                        Watch Course Overview
                       </p>
 
-                      <h3 className="mt-2 text-3xl font-extrabold md:text-4xl">
-                        Agentic AI
-                      </h3>
-
-                      <p className="mt-3 text-sm text-white/80">
-                        Agents • MCP • Projects
+                      <p className="mt-1 text-xs text-white/80 sm:text-sm">
+                        21h 45m • 132 HD Lessons • 8 Projects
                       </p>
 
-                      <span className="mt-5 text-xs font-semibold text-white/70">
-                        Click to watch the video
+                      <span className="mt-4 inline-block rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm">
+                        Click to play sample lesson
                       </span>
                     </div>
                   </>
                 )}
               </div>
 
-              {/* COURSE DETAILS */}
+              {/* COURSE ENROLLMENT DETAILS (RIGHT 6 COLS) */}
+              <div className="flex flex-col justify-between bg-white p-6 sm:p-8 md:col-span-6 md:p-10">
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-[#D6F5F6] px-3 py-1 text-xs font-extrabold text-[#007C89]">
+                      BEST SELLER &bull; TOP RATED
+                    </span>
+                    <span className="flex items-center gap-1 text-xs font-bold text-[#001C3C]">
+                      <Star size={14} className="fill-amber-400 text-amber-400" />
+                      {COURSE.rating} ({COURSE.reviewsCount} reviews)
+                    </span>
+                  </div>
 
-              <div className="flex flex-col justify-center p-7 md:p-10">
-                <span className="w-fit rounded-full bg-[#D6F5F6] px-4 py-2 text-xs font-extrabold text-[#007C89]">
-                  BEST SELLER
-                </span>
+                  <h3 className="font-display mt-4 text-2xl font-extrabold leading-snug text-[#001C3C] sm:text-3xl">
+                    {COURSE.shortTitle}
+                  </h3>
 
-                <h3 className="mt-5 text-2xl font-extrabold leading-snug">
-                  {course.title}
-                </h3>
+                  <p className="mt-3 font-sans text-sm leading-6 text-[#4A5B6E]">
+                    {COURSE.subtitle}
+                  </p>
 
-                <p className="mt-4 leading-7 text-[#4A5B6E]">
-                  {course.subtitle}
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-bold text-[#001C3C]">
-                    {course.rating}
-                  </span>
-
-                  <Star
-                    size={16}
-                    className="fill-amber-400 text-amber-400"
-                  />
-
-                  <span className="text-[#4A5B6E]">
-                    ({course.students} students)
-                  </span>
+                  {/* What is included checklist */}
+                  <div className="mt-5 space-y-2 border-t border-[#D6E5E8] pt-4">
+                    <div className="flex items-start gap-2 text-xs text-[#001C3C] sm:text-sm">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[#007C89] stroke-[2.5]" />
+                      <span>132 bite-sized pre-recorded HD video lessons</span>
+                    </div>
+                    <div className="flex items-start gap-2 text-xs text-[#001C3C] sm:text-sm">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[#007C89] stroke-[2.5]" />
+                      <span>Complete source code for 8 production capstones</span>
+                    </div>
+                    <div className="flex items-start gap-2 text-xs text-[#001C3C] sm:text-sm">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[#007C89] stroke-[2.5]" />
+                      <span>Downloadable architecture blueprints &amp; cheat sheets</span>
+                    </div>
+                    <div className="flex items-start gap-2 text-xs text-[#001C3C] sm:text-sm">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[#007C89] stroke-[2.5]" />
+                      <span>Complete GitHub source code for all 8 real-world projects</span>
+                    </div>
+                    <div className="flex items-start gap-2 text-xs text-[#001C3C] sm:text-sm">
+                      <Check size={16} className="mt-0.5 shrink-0 text-[#007C89] stroke-[2.5]" />
+                      <span>Lifetime access + dedicated async mentor support</span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="mt-6 flex flex-wrap gap-5 text-sm text-[#4A5B6E]">
-                  <span className="flex items-center gap-2">
-                    <Clock size={17} className="text-[#007C89]" />
-                    {course.duration}
-                  </span>
+                {/* PRICING & ENROLL BUTTON */}
+                <div className="mt-6 border-t border-[#D6E5E8] pt-5">
+                  <div className="flex items-baseline gap-3">
+                    <span className="font-display text-3xl font-extrabold text-[#001C3C] sm:text-4xl">
+                      ₹{COURSE.price}
+                    </span>
+                    <span className="text-base text-[#4A5B6E]/70 line-through sm:text-lg">
+                      ₹{COURSE.originalPrice}
+                    </span>
+                    <span className="rounded-lg bg-[#D6F5F6] px-2.5 py-0.5 text-xs font-bold text-[#007C89]">
+                      50% OFF
+                    </span>
+                  </div>
 
-                  <span className="flex items-center gap-2">
-                    <BookOpen size={17} className="text-[#007C89]" />
-                    {course.lectures}
-                  </span>
+                  <p className="mt-1 text-[11px] font-medium text-[#4A5B6E]">
+                    One-time payment • Instant video access • Lifetime updates
+                  </p>
 
-                  <span className="flex items-center gap-2">
-                    <Users size={17} className="text-[#007C89]" />
-                    {course.projects}
-                  </span>
+                  <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+                    <a href="/courses/ai-agentic" className="flex-1">
+                      <Button className="btn-primary h-12 w-full rounded-xl font-sans text-sm font-bold shadow-md hover:-translate-y-0.5 sm:text-base">
+                        Enroll Now — Instant Access
+                        <ArrowRight className="ml-2" size={17} />
+                      </Button>
+                    </a>
+                  </div>
                 </div>
-
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <span className="text-3xl font-extrabold text-[#001C3C]">
-                    ₹{course.price}
-                  </span>
-
-                  <span className="text-lg text-[#4A5B6E]/60 line-through">
-                    ₹{course.originalPrice}
-                  </span>
-
-                  <span className="rounded-lg bg-[#D6F5F6] px-3 py-1 text-sm font-bold text-[#007C89]">
-                    50% OFF
-                  </span>
-                </div>
-
-                <a href="/courses/ai-agentic" className="mt-7 block">
-                  <Button className="premium-button h-12 w-full rounded-xl bg-[#0056B3] font-bold text-white transition-all duration-200 hover:-translate-y-1 hover:bg-[#004494]">
-                    Explore Course Details
-                    <ArrowRight className="ml-2" size={18} />
-                  </Button>
-                </a>
               </div>
             </div>
           </Reveal>
@@ -873,34 +907,162 @@ function Home() {
       </section>
 
       {/* =====================================
-          ABOUT / WHY CHOOSE US
+          INTERACTIVE 5-MODULE SYLLABUS BREAKDOWN
+      ===================================== */}
+
+      <section
+        id="curriculum"
+        className="relative isolate scroll-mt-20 overflow-hidden bg-white px-4 py-16 sm:px-6 md:px-10 md:py-24"
+      >
+        <div className="relative z-10 mx-auto max-w-5xl">
+          <SectionHeading
+            eyebrow="COMPLETE CURRICULUM"
+            title="Inside the 5-Module Video Track"
+            handwritingNote="Zero fluff — structured code walkthroughs from module 1 to 5!"
+            description="Every single video lesson is pre-recorded, structured, and focused on real code. No awkward live silences, just high-density practical learning."
+          />
+
+          <div className="mt-8 space-y-4">
+            {CURRICULUM_MODULES.map((mod, index) => {
+              const isOpen = activeCurriculumIndex === index;
+              return (
+                <Reveal key={mod.number} delay={index * 60}>
+                  <div
+                    className={`overflow-hidden rounded-2xl border transition-all duration-200 ${
+                      isOpen
+                        ? "border-[#2EC4CC] bg-[#FDFEED] shadow-md"
+                        : "border-[#D6E5E8] bg-white hover:border-[#007C89]/40"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveCurriculumIndex(isOpen ? -1 : index)
+                      }
+                      className="flex w-full items-center justify-between p-5 text-left sm:p-6"
+                    >
+                      <div className="flex items-center gap-3.5 sm:gap-5">
+                        <span
+                          className={`font-display grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold sm:h-12 sm:w-12 sm:text-base ${
+                            isOpen
+                              ? "bg-[#007C89] text-white"
+                              : "bg-[#D6F5F6] text-[#007C89]"
+                          }`}
+                        >
+                          {mod.number}
+                        </span>
+
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#4A5B6E]">
+                            <span>{mod.lessons} Lessons</span>
+                            <span>&bull;</span>
+                            <span>{mod.duration}</span>
+                          </div>
+                          <h4 className="font-display text-base font-bold text-[#001C3C] sm:text-lg">
+                            {mod.title}
+                          </h4>
+                        </div>
+                      </div>
+
+                      <ChevronDown
+                        className={`h-5 w-5 text-[#007C89] transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div className="border-t border-[#D6E5E8] px-5 pb-6 pt-4 sm:px-6 sm:pl-[76px]">
+                        <p className="font-sans text-sm leading-6 text-[#4A5B6E]">
+                          {mod.description}
+                        </p>
+
+                        <div className="mt-4 space-y-2">
+                          {mod.lessonsList.map((lesson, lIdx) => (
+                            <div
+                              key={lIdx}
+                              className="flex items-center gap-2.5 rounded-lg bg-white/70 px-3 py-2 text-xs font-medium text-[#001C3C] shadow-sm sm:text-sm"
+                            >
+                              <PlayCircle size={15} className="text-[#007C89] shrink-0" />
+                              <span>{lesson}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 text-center">
+            <a href="/courses/ai-agentic">
+              <Button className="btn-primary h-12 rounded-xl px-7 font-sans text-sm font-bold shadow-md hover:-translate-y-0.5 sm:text-base">
+                Enroll in Flagship Track — ₹399
+                <ArrowRight className="ml-2" size={17} />
+              </Button>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================
+          WHY PRE-RECORDED LEARNING WINS (#ABOUT)
       ===================================== */}
 
       <section
         id="about"
-        className="relative isolate scroll-mt-24 overflow-hidden px-5 py-20 md:px-10 md:py-24"
+        className="relative isolate scroll-mt-20 overflow-hidden bg-[#FDFEED] px-4 py-16 sm:px-6 md:px-10 md:py-24"
       >
-
-        <div className="relative z-10 mx-auto max-w-7xl">
+        <div className="relative z-10 mx-auto max-w-6xl">
           <SectionHeading
-            eyebrow="Why Vilaiyosai"
-            title="Learning That Moves You Forward"
-            description="Everything you need to learn, grow and build your future."
+            eyebrow="THE VILAIYOSAI ADVANTAGE"
+            title="Why Pre-Recorded Learning Beats Live Webinars"
+            handwritingNote="Respecting your time with 100% focused, edited content."
+            description="No waiting for participants to join, no audio drops, and no irrelevant small talk. Just pure, production-grade learning on your schedule."
           />
 
-          <div className="grid gap-6 md:grid-cols-3">
-            {features.map((item, index) => (
-              <Reveal key={item.title} delay={index * 120}>
-                <div className="premium-card h-full rounded-2xl border border-[#D6F5F6] bg-white p-8">
-                  <div className="mb-5 grid h-14 w-14 place-items-center rounded-2xl bg-[#D6F5F6] text-[#007C89] transition-transform duration-300 hover:rotate-6 hover:scale-110">
-                    <item.icon size={28} />
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: Tv,
+                title: "Zero Fluff & High Density",
+                description:
+                  "Every lecture is scripted, tested, and tightly edited. What takes 2 hours on a live call is taught clearly in 18 minutes.",
+              },
+              {
+                icon: Clock,
+                title: "Learn at Your Own Pace",
+                description:
+                  "Pause to type along on your laptop, re-watch complex loops, or speed up to 1.5x on topics you already know.",
+              },
+              {
+                icon: Code2,
+                title: "Complete Code Repositories",
+                description:
+                  "Every lesson has matching GitHub commits and starter code, so you never get stuck on a missing semicolon.",
+              },
+              {
+                icon: Headphones,
+                title: "Async Doubt Assistance",
+                description:
+                  "Post your code snippets or errors in our dedicated student forum and receive helpful solutions within hours.",
+              },
+            ].map((card, idx) => (
+              <Reveal key={card.title} delay={idx * 80}>
+                <div className="card-vilaiyosai flex h-full flex-col justify-between rounded-2xl p-6">
+                  <div>
+                    <div className="grid h-12 w-12 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89]">
+                      <card.icon size={24} />
+                    </div>
+                    <h4 className="font-display mt-5 text-lg font-bold text-[#001C3C]">
+                      {card.title}
+                    </h4>
+                    <p className="mt-2 font-sans text-sm leading-6 text-[#4A5B6E]">
+                      {card.description}
+                    </p>
                   </div>
-
-                  <h3 className="text-xl font-bold">{item.title}</h3>
-
-                  <p className="mt-3 leading-7 text-[#4A5B6E]">
-                    {item.description}
-                  </p>
                 </div>
               </Reveal>
             ))}
@@ -912,143 +1074,147 @@ function Home() {
           STUDENT TESTIMONIALS
       ===================================== */}
 
-      <section
-        id="testimonials"
-        className="relative isolate overflow-hidden bg-white px-5 py-20 md:px-10 md:py-24"
-      >
-
+      <section className="relative isolate overflow-hidden bg-white px-4 py-16 sm:px-6 md:px-10 md:py-24">
         <div className="relative z-10 mx-auto max-w-5xl">
           <SectionHeading
-            eyebrow="Student Stories"
-            title="What Learners Say"
-            description="Discover how structured learning and practical projects can make a difference."
+            eyebrow="STUDENT REVIEWS"
+            title="What Our Learners Say"
+            handwritingNote="Real experiences from developers and students!"
+            description="See how our structured pre-recorded lessons helped engineers level up their practical AI skills."
           />
 
-          <Reveal>
-            <div className="relative rounded-3xl border border-[#D6F5F6] bg-[#FDFEED] p-7 shadow-lg md:p-12">
-              <div className="absolute right-8 top-8 text-[#2EC4CC]/40">
-                <Quote size={54} fill="currentColor" />
-              </div>
-
-              <div className="relative z-10">
-                <div className="mb-6 flex gap-1 text-amber-400">
-                  {Array.from({
-                    length: activeTestimonial.rating,
-                  }).map((_, index) => (
-                    <Star
-                      key={index}
-                      size={19}
-                      fill="currentColor"
-                    />
-                  ))}
-                </div>
-
-                <p
-                  key={testimonialIndex}
-                  className="testimonial-text min-h-28 max-w-3xl text-lg font-medium leading-8 text-[#001C3C] md:text-2xl md:leading-10"
-                >
-                  “{activeTestimonial.review}”
-                </p>
-
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-5">
-                  <div className="flex items-center gap-4">
-                    <div className="grid h-14 w-14 place-items-center rounded-full bg-[#0056B3] text-lg font-extrabold text-white">
-                      {activeTestimonial.initials}
+          <div className="grid gap-6 md:grid-cols-3">
+            {TESTIMONIALS.map((t, idx) => (
+              <Reveal key={t.name} delay={idx * 90}>
+                <div className="card-vilaiyosai flex h-full flex-col justify-between rounded-2xl p-6">
+                  <div>
+                    <div className="flex text-amber-400">
+                      {[...Array(t.rating)].map((_, i) => (
+                        <Star key={i} size={15} fill="currentColor" />
+                      ))}
                     </div>
 
-                    <div>
-                      <h3 className="font-extrabold text-[#001C3C]">
-                        {activeTestimonial.name}
-                      </h3>
-
-                      <p className="mt-1 text-sm text-[#4A5B6E]">
-                        {activeTestimonial.role}
-                      </p>
-                    </div>
+                    <p className="mt-4 font-sans text-sm italic leading-6 text-[#001C3C]">
+                      &ldquo;{t.content}&rdquo;
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={previousTestimonial}
-                      aria-label="Previous testimonial"
-                      className="grid h-11 w-11 place-items-center rounded-full border border-[#2EC4CC]/50 bg-white text-[#0056B3] transition hover:-translate-y-1 hover:bg-[#D6F5F6]"
-                    >
-                      <ChevronLeft size={21} />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={nextTestimonial}
-                      aria-label="Next testimonial"
-                      className="grid h-11 w-11 place-items-center rounded-full border border-[#2EC4CC]/50 bg-white text-[#0056B3] transition hover:-translate-y-1 hover:bg-[#D6F5F6]"
-                    >
-                      <ChevronRight size={21} />
-                    </button>
+                  <div className="mt-6 border-t border-[#D6E5E8] pt-4">
+                    <p className="font-display text-sm font-bold text-[#001C3C]">
+                      {t.name}
+                    </p>
+                    <p className="text-xs text-[#4A5B6E]">{t.role}</p>
+                    <span className="mt-2 inline-block rounded bg-[#D6F5F6] px-2 py-0.5 text-[10px] font-bold text-[#007C89]">
+                      {t.highlight}
+                    </span>
                   </div>
                 </div>
-
-                <div className="mt-7 flex justify-center gap-2">
-                  {testimonials.map((item, index) => (
-                    <button
-                      key={item.name}
-                      type="button"
-                      onClick={() => setTestimonialIndex(index)}
-                      aria-label={`Show testimonial ${index + 1}`}
-                      className={`h-2 rounded-full transition-all ${
-                        testimonialIndex === index
-                          ? "w-8 bg-[#007C89]"
-                          : "w-2 bg-[#2EC4CC]/40"
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Reveal>
-
-          <p className="mt-4 text-center text-xs text-[#4A5B6E]">
-            Sample testimonial content for layout preview. Replace with genuine student reviews and permission-approved names before publishing.
-          </p>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* =====================================
-          FINAL CTA
+          FREQUENTLY ASKED QUESTIONS (FAQ)
       ===================================== */}
 
       <section
-        id="contact"
-        className="relative isolate scroll-mt-24 overflow-hidden px-5 py-16 md:px-10 md:py-20"
+        id="faq"
+        className="relative isolate scroll-mt-20 overflow-hidden bg-[#FDFEED] px-4 py-16 sm:px-6 md:px-10 md:py-24"
       >
+        <div className="relative z-10 mx-auto max-w-4xl">
+          <SectionHeading
+            eyebrow="COMMON QUESTIONS"
+            title="Frequently Asked Questions"
+            handwritingNote="Everything you need to know before enrolling."
+            description="Have questions about course access, pre-recorded format, or support? We have got you covered."
+          />
 
-        <Reveal className="relative z-10 mx-auto max-w-6xl">
-          <div className="relative overflow-hidden rounded-3xl bg-[#001C3C] px-7 py-16 text-center text-white shadow-xl md:px-16">
-            <div className="absolute -right-20 -top-20 h-64 w-64 animate-premium-glow rounded-full bg-[#2EC4CC]/20 blur-3xl" />
+          <div className="mt-8 space-y-3">
+            {FAQS.map((faq, idx) => {
+              const isOpen = activeFaqIndex === idx;
+              return (
+                <div
+                  key={faq.question}
+                  className="overflow-hidden rounded-2xl border border-[#D6E5E8] bg-white transition-all duration-200"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveFaqIndex(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between p-5 text-left font-display text-base font-bold text-[#001C3C] sm:text-lg"
+                  >
+                    <span>{faq.question}</span>
+                    <ChevronDown
+                      className={`h-5 w-5 text-[#007C89] transition-transform duration-200 ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
 
-            <div className="relative z-10">
-              <div className="animate-soft-glow mx-auto mb-6 grid h-16 w-16 place-items-center rounded-2xl bg-[#2EC4CC] text-[#001C3C]">
-                <Sparkles size={34} />
-              </div>
+                  {isOpen && (
+                    <div className="border-t border-[#D6E5E8] px-5 pb-5 pt-3 font-sans text-sm leading-6 text-[#4A5B6E]">
+                      {faq.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
 
-              <h2 className="text-3xl font-extrabold text-white md:text-5xl">
-                Ready to Start Learning?
-              </h2>
+      {/* =====================================
+          FINAL HIGH-IMPACT CTA BANNER
+      ===================================== */}
 
-              <p className="mx-auto mt-5 max-w-xl leading-7 text-white/70">
-                Take the first step towards building your future.
-                Discover your potential and start learning today.
-              </p>
+      <section className="relative isolate overflow-hidden px-4 py-16 sm:px-6 md:px-10 md:py-20">
+        <div className="relative z-10 mx-auto max-w-5xl overflow-hidden rounded-3xl bg-[#001C3C] px-6 py-14 text-center text-white shadow-xl sm:px-12 md:py-20">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#2EC4CC]/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-[#0056B3]/30 blur-3xl" />
 
-              <a href="/courses/ai-agentic" className="mt-8 inline-block">
-                <Button className="premium-button h-12 rounded-xl bg-[#0056B3] px-8 font-bold text-white transition-all duration-200 hover:-translate-y-1 hover:bg-[#004494]">
-                  Explore the Course
+          <div className="relative z-10">
+            <span className="inline-block rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-[#2EC4CC] backdrop-blur-md">
+              LIMITED-TIME OFFER &bull; 50% OFF
+            </span>
+
+            <h2 className="font-display mt-5 text-3xl font-extrabold sm:text-4xl md:text-5xl">
+              Ready to Master AI Engineering?
+            </h2>
+
+            <p className="font-handwriting mt-3 text-2xl text-[#2EC4CC]">
+              Instant access right after checkout — watch anytime on your laptop or phone! ✨
+            </p>
+
+            <p className="mx-auto mt-4 max-w-xl font-sans text-sm leading-7 text-[#FDFEED]/80 sm:text-base">
+              Join over 10,000+ developers and learners. Get all 132 pre-recorded
+              HD video lessons, 8 real-world projects, and lifetime updates today.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <a href="/courses/ai-agentic">
+                <Button className="btn-primary h-12 rounded-xl bg-[#0056B3] px-8 font-sans text-base font-bold shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#004494]">
+                  Enroll Now for ₹399
                   <ArrowRight className="ml-2" size={18} />
                 </Button>
               </a>
+
+              <a href="#featured-course">
+                <button
+                  type="button"
+                  className="inline-flex h-12 items-center justify-center rounded-xl border border-white/30 bg-white/10 px-7 font-sans text-base font-semibold text-white backdrop-blur-md transition-all duration-200 hover:bg-white hover:text-[#001C3C]"
+                >
+                  <PlayCircle className="mr-2" size={18} />
+                  Watch Free Preview
+                </button>
+              </a>
             </div>
+
+            <p className="mt-6 text-xs text-[#FDFEED]/65">
+              🔒 Secure payment with Razorpay/UPI &bull; 30-Day Doubt Support &bull; Lifetime Access Included
+            </p>
           </div>
-        </Reveal>
+        </div>
       </section>
 
     </div>

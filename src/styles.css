@@ -290,15 +290,16 @@
 
 .card-hover {
   transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    border-color 180ms ease;
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 320ms ease,
+    border-color 320ms ease;
+  will-change: transform;
 }
 
 .card-hover:hover {
-  transform: translateY(-2px);
+  transform: translateY(-8px) scale(1.035);
   border-color: #2EC4CC;
-  box-shadow: var(--shadow-lift);
+  box-shadow: 0 20px 35px -10px rgba(0, 124, 137, 0.22);
 }
 
 .image-hover {
@@ -1061,6 +1062,181 @@ select:focus {
   }
 }
 
+
+/* ========================================
+   HERO BOY IMAGE & TECH BADGES (MONA STYLE)
+======================================== */
+
+.hero-boy-image {
+  display: block;
+  position: relative;
+  z-index: 10;
+  width: auto;
+  max-width: 100%;
+  max-height: 94%;
+  object-fit: contain;
+  object-position: bottom;
+  transform-origin: bottom center;
+  animation: boyGentleFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes boyGentleFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1.02);
+  }
+  50% {
+    transform: translateY(-11px) scale(1.02);
+  }
+}
+
+@keyframes techFloat1 {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(4deg);
+  }
+}
+
+@keyframes techFloat2 {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(11px) rotate(-5deg);
+  }
+}
+
+@keyframes techFloat3 {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(3deg);
+  }
+}
+
+.tech-float-1 {
+  animation: techFloat1 4.2s ease-in-out infinite;
+}
+
+.tech-float-2 {
+  animation: techFloat2 4.8s ease-in-out infinite 0.4s;
+}
+
+.tech-float-3 {
+  animation: techFloat3 5.4s ease-in-out infinite 0.8s;
+}
+
+.hero-tech-badge {
+  transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
+  will-change: transform;
+}
+
+.hero-tech-badge:hover {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 14px 28px -4px rgba(0, 124, 137, 0.28);
+  border-color: #2EC4CC;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin-slow {
+  animation: spinSlow 34s linear infinite;
+}
+
+
+/* ========================================
+   SLIDE IN & ENTRANCE ANIMATIONS
+======================================== */
+
+@keyframes heroSlideLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes heroSlideRight {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slideInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-left {
+  animation: slideInLeft 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-right {
+  animation: slideInRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* GPU Hardware Acceleration for smooth 60fps */
+.hero-boy-image,
+.hero-student-image,
+.hero-floating,
+.hero-tech-badge,
+.card-hover,
+.premium-card {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
 /* ========================================
    RESPONSIVE STYLES
 ======================================== */
@@ -1108,7 +1284,17 @@ select:focus {
    ACCESSIBILITY - REDUCED MOTION
 ======================================== */
 
+
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
   html {
     scroll-behavior: auto !important;
   }
@@ -1142,7 +1328,13 @@ select:focus {
   .page-float-cap,
   .page-dots,
   .hero-student-image,
+  .hero-boy-image,
   .hero-floating,
+  .hero-tech-badge,
+  .tech-float-1,
+  .tech-float-2,
+  .tech-float-3,
+  .animate-spin-slow,
   .course-play-button,
   .testimonial-text {
     animation: none !important;
@@ -1171,5 +1363,97 @@ select:focus {
   .floating-info-card,
   .floating-course-card {
     animation: none !important;
+  }
+}
+
+
+/* ========================================
+   VILAIYOSAI QUADRANT FLOAT ANIMATIONS
+   (Strictly non-overlapping gentle micro-movement)
+======================================== */
+
+@keyframes heroFloatQ1 {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes heroFloatQ2 {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+@keyframes heroFloatQ3 {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes heroFloatQ4 {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+.hero-float-q1 {
+  animation: heroFloatQ1 4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-float-q2 {
+  animation: heroFloatQ2 4.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-float-q3 {
+  animation: heroFloatQ3 5.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-float-q4 {
+  animation: heroFloatQ4 4.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.font-handwriting,
+.font-script {
+  font-family: var(--font-script), 'Caveat', cursive !important;
+}
+
+/* UI Analysis Doc Focus & Hover Rules */
+.course-card-vilaiyosai {
+  background-color: #FFFFFF;
+  border: 1px solid #D6E5E8;
+  box-shadow: 0 4px 16px rgba(0, 28, 60, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.course-card-vilaiyosai:hover {
+  transform: translateY(-2px);
+  border-color: #2EC4CC;
+  box-shadow: 0 10px 24px rgba(0, 28, 60, 0.12);
+}
+
+/* Mobile zero-overlap adjustments for hero float badges */
+@media (max-width: 639px) {
+  .hero-float-q1,
+  .hero-float-q2,
+  .hero-float-q3,
+  .hero-float-q4 {
+    animation-duration: 5s;
+    filter: drop-shadow(0 2px 6px rgba(0, 28, 60, 0.08));
   }
 }
