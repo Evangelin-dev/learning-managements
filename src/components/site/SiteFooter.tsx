@@ -1,4 +1,3 @@
-
 import { Link } from "@tanstack/react-router";
 import {
   Facebook,
@@ -16,7 +15,7 @@ import { Logo } from "./Logo";
 
 const quickLinks: [string, string][] = [
   ["/", "Home"],
-  ["/courses", "Explore Courses"],
+  ["/courses/ai-agentic", "Flagship AI Course"],
   ["/about", "About Us"],
   ["/instructors", "Our Instructors"],
 ];
@@ -31,17 +30,37 @@ const supportLinks: [string, string][] = [
 ];
 
 const socialLinks = [
-  { Icon: Facebook, label: "Facebook", href: "#" },
-  { Icon: Instagram, label: "Instagram", href: "#" },
-  { Icon: Youtube, label: "YouTube", href: "#" },
-  { Icon: MessageCircle, label: "WhatsApp", href: "#" },
+  {
+    Icon: Facebook,
+    label: "Facebook",
+    href: "https://facebook.com",
+    floatClass: "footer-social-float-1",
+  },
+  {
+    Icon: Instagram,
+    label: "Instagram",
+    href: "https://instagram.com",
+    floatClass: "footer-social-float-2",
+  },
+  {
+    Icon: Youtube,
+    label: "YouTube",
+    href: "https://youtube.com",
+    floatClass: "footer-social-float-3",
+  },
+  {
+    Icon: MessageCircle,
+    label: "WhatsApp",
+    href: "https://whatsapp.com",
+    floatClass: "footer-social-float-4",
+  },
 ];
 
 export function SiteFooter() {
   return (
     <footer className="relative overflow-hidden bg-[#001C3C] text-[#FDFEED]">
 
-      {/* Decorative Background */}
+      {/* Decorative Background Glows */}
       <div className="pointer-events-none absolute -right-32 -top-32 h-80 w-80 rounded-full bg-[#2EC4CC]/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -left-32 h-80 w-80 rounded-full bg-[#0056B3]/20 blur-3xl" />
 
@@ -50,7 +69,7 @@ export function SiteFooter() {
 
         {/* Brand Section */}
         <div>
-          <div className="inline-flex rounded-xl bg-white p-2">
+          <div className="inline-flex rounded-xl bg-white p-2 shadow-xs">
             <Logo />
           </div>
 
@@ -59,23 +78,30 @@ export function SiteFooter() {
             practical online courses designed for your success.
           </p>
 
-          {/* Social Links */}
+          {/* Social Links with Dynamic Movable Floating Icons */}
           <div className="mt-7">
-            <h4 className="mb-3 font-sans text-sm font-semibold text-[#FDFEED]">
+            <h4 className="mb-3.5 font-sans text-sm font-semibold tracking-wide text-[#FDFEED]">
               Follow Us
             </h4>
 
-            <div className="flex flex-wrap gap-3">
-              {socialLinks.map(({ Icon, label, href }) => (
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+              {socialLinks.map(({ Icon, label, href, floatClass }) => (
                 <a
                   key={label}
                   href={href}
-                  target={href === "#" ? undefined : "_blank"}
-                  rel={href === "#" ? undefined : "noopener noreferrer"}
-                  aria-label={label}
-                  className="grid h-10 w-10 place-items-center rounded-full bg-[#FDFEED]/10 text-[#FDFEED] transition-all duration-200 hover:bg-[#2EC4CC] hover:text-[#001C3C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2EC4CC]"
+                  target={href.startsWith("#") ? undefined : "_blank"}
+                  rel={href.startsWith("#") ? undefined : "noopener noreferrer"}
+                  aria-label={`Follow Vilaiyosai on ${label}`}
+                  className={`footer-social-btn ${floatClass} group relative grid h-11 w-11 place-items-center rounded-full border border-[#FDFEED]/20 bg-[#FDFEED]/10 text-[#FDFEED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2EC4CC]`}
                 >
-                  <Icon className="h-5 w-5" strokeWidth={2} />
+                  <Icon
+                    className="relative z-10 h-5 w-5 transition-transform duration-300 group-hover:scale-115"
+                    strokeWidth={2}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full bg-[#2EC4CC]/0 blur-md transition-all duration-300 group-hover:bg-[#2EC4CC]/35"
+                  />
                 </a>
               ))}
             </div>
