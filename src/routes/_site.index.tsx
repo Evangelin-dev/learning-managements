@@ -928,10 +928,11 @@ function Home() {
               return (
                 <Reveal key={mod.number} delay={index * 60}>
                   <div
-                    className={`overflow-hidden rounded-2xl border transition-all duration-200 ${
+                    onMouseEnter={() => setActiveCurriculumIndex(index)}
+                    className={`overflow-hidden rounded-2xl border transition-all duration-300 ${
                       isOpen
-                        ? "border-[#2EC4CC] bg-[#FDFEED] shadow-md"
-                        : "border-[#D6E5E8] bg-white hover:border-[#007C89]/40"
+                        ? "border-[#2EC4CC] bg-[#FDFEED] shadow-md ring-1 ring-[#2EC4CC]/20"
+                        : "border-[#D6E5E8] bg-white hover:border-[#2EC4CC]/60 hover:shadow-xs"
                     }`}
                   >
                     <button
@@ -939,13 +940,14 @@ function Home() {
                       onClick={() =>
                         setActiveCurriculumIndex(isOpen ? -1 : index)
                       }
-                      className="flex w-full items-center justify-between p-5 text-left sm:p-6"
+                      onFocus={() => setActiveCurriculumIndex(index)}
+                      className="flex w-full cursor-pointer items-center justify-between p-5 text-left sm:p-6"
                     >
                       <div className="flex items-center gap-3.5 sm:gap-5">
                         <span
-                          className={`font-display grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold sm:h-12 sm:w-12 sm:text-base ${
+                          className={`font-display grid h-10 w-10 shrink-0 place-items-center rounded-xl text-sm font-bold transition-colors duration-200 sm:h-12 sm:w-12 sm:text-base ${
                             isOpen
-                              ? "bg-[#007C89] text-white"
+                              ? "bg-[#007C89] text-white shadow-xs"
                               : "bg-[#D6F5F6] text-[#007C89]"
                           }`}
                         >
@@ -965,31 +967,37 @@ function Home() {
                       </div>
 
                       <ChevronDown
-                        className={`h-5 w-5 text-[#007C89] transition-transform duration-200 ${
-                          isOpen ? "rotate-180" : ""
+                        className={`h-5 w-5 text-[#007C89] transition-transform duration-300 ${
+                          isOpen ? "rotate-180 text-[#0056B3]" : ""
                         }`}
                       />
                     </button>
 
-                    {isOpen && (
-                      <div className="border-t border-[#D6E5E8] px-5 pb-6 pt-4 sm:px-6 sm:pl-[76px]">
-                        <p className="font-sans text-sm leading-6 text-[#4A5B6E]">
-                          {mod.description}
-                        </p>
+                    <div
+                      className={`grid transition-all duration-300 ease-in-out ${
+                        isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="border-t border-[#D6E5E8] px-5 pb-6 pt-4 sm:px-6 sm:pl-[76px]">
+                          <p className="font-sans text-sm leading-6 text-[#4A5B6E]">
+                            {mod.description}
+                          </p>
 
-                        <div className="mt-4 space-y-2">
-                          {mod.lessonsList.map((lesson, lIdx) => (
-                            <div
-                              key={lIdx}
-                              className="flex items-center gap-2.5 rounded-lg bg-white/70 px-3 py-2 text-xs font-medium text-[#001C3C] shadow-sm sm:text-sm"
-                            >
-                              <PlayCircle size={15} className="text-[#007C89] shrink-0" />
-                              <span>{lesson}</span>
-                            </div>
-                          ))}
+                          <div className="mt-4 space-y-2">
+                            {mod.lessonsList.map((lesson, lIdx) => (
+                              <div
+                                key={lIdx}
+                                className="flex items-center gap-2.5 rounded-lg bg-white/80 px-3 py-2 text-xs font-medium text-[#001C3C] shadow-2xs transition-transform duration-150 hover:translate-x-1 sm:text-sm"
+                              >
+                                <PlayCircle size={15} className="text-[#007C89] shrink-0" />
+                                <span>{lesson}</span>
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 </Reveal>
               );
@@ -1137,26 +1145,38 @@ function Home() {
               return (
                 <div
                   key={faq.question}
-                  className="overflow-hidden rounded-2xl border border-[#D6E5E8] bg-white transition-all duration-200"
+                  onMouseEnter={() => setActiveFaqIndex(idx)}
+                  className={`overflow-hidden rounded-2xl border transition-all duration-200 ${
+                    isOpen
+                      ? "border-[#2EC4CC] bg-[#FDFEED] shadow-xs"
+                      : "border-[#D6E5E8] bg-white hover:border-[#2EC4CC]/60"
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setActiveFaqIndex(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between p-5 text-left font-display text-base font-bold text-[#001C3C] sm:text-lg"
+                    onFocus={() => setActiveFaqIndex(idx)}
+                    className="flex w-full cursor-pointer items-center justify-between p-5 text-left font-display text-base font-bold text-[#001C3C] sm:text-lg"
                   >
                     <span>{faq.question}</span>
                     <ChevronDown
                       className={`h-5 w-5 text-[#007C89] transition-transform duration-200 ${
-                        isOpen ? "rotate-180" : ""
+                        isOpen ? "rotate-180 text-[#0056B3]" : ""
                       }`}
                     />
                   </button>
 
-                  {isOpen && (
-                    <div className="border-t border-[#D6E5E8] px-5 pb-5 pt-3 font-sans text-sm leading-6 text-[#4A5B6E]">
-                      {faq.answer}
+                  <div
+                    className={`grid transition-all duration-300 ease-in-out ${
+                      isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="border-t border-[#D6E5E8] px-5 pb-5 pt-3 font-sans text-sm leading-6 text-[#4A5B6E]">
+                        {faq.answer}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -1178,8 +1198,8 @@ function Home() {
               LIMITED-TIME OFFER &bull; 50% OFF
             </span>
 
-            <h2 className="font-display mt-5 text-3xl font-extrabold sm:text-4xl md:text-5xl">
-              Ready to Master AI Engineering?
+            <h2 className="font-display mt-5 text-3xl font-extrabold text-white sm:text-4xl md:text-5xl">
+              Ready to Master <span className="text-[#2EC4CC]">AI Engineering?</span>
             </h2>
 
             <p className="font-handwriting mt-3 text-2xl text-[#2EC4CC]">
