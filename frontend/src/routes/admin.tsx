@@ -1,6 +1,20 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { BarChart3, CreditCard, FileBarChart, FolderTree, LayoutDashboard, Settings, ShoppingCart, Users, Video, BookOpen } from "lucide-react";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import {
+  BarChart3,
+  BookOpen,
+  CreditCard,
+  FileBarChart,
+  FolderTree,
+  LayoutDashboard,
+  Settings,
+  ShoppingCart,
+  Users,
+  Video,
+} from "lucide-react";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { AppShell, type NavItem } from "@/components/dashboard/AppShell";
+import { fetchMeRequest, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -27,8 +41,45 @@ const nav: NavItem[] = [
 ];
 
 function AdminLayout() {
+  const navigate = useNavigate();
+  const { user, hydrated } = useAuth();
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!user) {
+      navigate({ to: "/login", replace: true });
+      return;
+    }
+    if (user.role !== "admin") {
+      toast.error("Admin access required.");
+      navigate({ to: "/dashboard", replace: true });
+      return;
+    }
+    void fetchMeRequest().then((fresh) => {
+      if (!fresh) {
+        navigate({ to: "/login", replace: true });
+      } else if (fresh.role !== "admin") {
+        toast.error("Admin access required.");
+        navigate({ to: "/dashboard", replace: true });
+      }
+    });
+  }, [hydrated, user, navigate]);
+
+  if (!hydrated || !user || user.role !== "admin") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        Checking admin access...
+      </div>
+    );
+  }
+
   return (
-    <AppShell nav={nav} groupLabel="Admin" user={{ name: "Sathish Admin", email: "admin@vilaiyosai.edu", initials: "SA" }} profileTo="/admin/settings">
+    <AppShell
+      nav={nav}
+      groupLabel="Admin"
+      user={{ name: user.full_name, email: user.email, initials: user.initials }}
+      profileTo="/admin/settings"
+    >
       <Outlet />
     </AppShell>
   );

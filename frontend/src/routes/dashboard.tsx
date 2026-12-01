@@ -1,7 +1,8 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { BookOpen, CreditCard, LayoutDashboard, LifeBuoy, PlayCircle, User } from "lucide-react";
+import { useEffect } from "react";
 import { AppShell, type NavItem } from "@/components/dashboard/AppShell";
-import { currentStudent } from "@/lib/data";
+import { fetchMeRequest, useAuth } from "@/lib/auth";
 
 export const Route = createFileRoute("/dashboard")({
   head: () => ({
@@ -24,8 +25,35 @@ const nav: NavItem[] = [
 ];
 
 function StudentLayout() {
+  const navigate = useNavigate();
+  const { user, hydrated } = useAuth();
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!user) {
+      navigate({ to: "/login", replace: true });
+      return;
+    }
+    void fetchMeRequest().then((fresh) => {
+      if (!fresh) navigate({ to: "/login", replace: true });
+    });
+  }, [hydrated, user, navigate]);
+
+  if (!hydrated || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        Checking session...
+      </div>
+    );
+  }
+
   return (
-    <AppShell nav={nav} groupLabel="Learning" user={currentStudent!} profileTo="/dashboard/profile">
+    <AppShell
+      nav={nav}
+      groupLabel="Learning"
+      user={{ name: user.full_name, email: user.email, initials: user.initials }}
+      profileTo="/dashboard/profile"
+    >
       <Outlet />
     </AppShell>
   );
