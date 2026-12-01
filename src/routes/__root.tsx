@@ -75,28 +75,80 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Vilaiyosai — Pre-recorded video courses" },
-      { name: "description", content: "Learn new skills with expert-led, pre-recorded video courses. Pay once and learn at your own pace." },
-      { property: "og:title", content: "Vilaiyosai — Pre-recorded video courses" },
-      { property: "og:description", content: "Learn new skills with expert-led, pre-recorded video courses." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap",
-      },
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-    ],
-  }),
+ 
+head: () => ({
+  meta: [
+    { charSet: "utf-8" },
+    { name: "viewport", content: "width=device-width, initial-scale=1" },
+
+    // Primary SEO
+    {
+      title: "Vilaiyosai | Online Courses & Self-Paced Learning",
+    },
+    {
+      name: "description",
+      content:
+        "Explore practical pre-recorded online courses at Vilaiyosai. Learn new skills at your own pace with flexible, self-paced video learning.",
+    },
+    {
+      name: "robots",
+      content: "index, follow, max-image-preview:large",
+    },
+
+    // Open Graph SEO
+    {
+      property: "og:title",
+      content: "Vilaiyosai | Online Courses & Self-Paced Learning",
+    },
+    {
+      property: "og:description",
+      content:
+        "Discover practical online courses and learn new skills with flexible, self-paced video lessons at Vilaiyosai.",
+    },
+    {
+      property: "og:type",
+      content: "website",
+    },
+    {
+      property: "og:site_name",
+      content: "Vilaiyosai",
+    },
+    {
+      property: "og:locale",
+      content: "en_IN",
+    },
+
+    // Twitter SEO
+    {
+      name: "twitter:card",
+      content: "summary_large_image",
+    },
+    {
+      name: "twitter:title",
+      content: "Vilaiyosai | Online Courses",
+    },
+    {
+      name: "twitter:description",
+      content:
+        "Learn new skills with practical, self-paced online courses at Vilaiyosai.",
+    },
+  ],
+  links: [
+    { rel: "preconnect", href: "https://fonts.googleapis.com" },
+    {
+      rel: "preconnect",
+      href: "https://fonts.gstatic.com",
+      crossOrigin: "anonymous",
+    },
+    {
+      rel: "stylesheet",
+      href: "https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap",
+    },
+    { rel: "stylesheet", href: appCss },
+    { rel: "icon", href: "/favicon.png", type: "image/png" },
+  ],
+}),
+
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
