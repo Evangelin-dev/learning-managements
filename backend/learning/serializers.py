@@ -1,0 +1,119 @@
+from rest_framework import serializers
+
+from learning.models import Enrollment, PaymentOrder, SupportTicket
+
+
+class EnrollmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Enrollment
+        fields = [
+            "id",
+            "course_id",
+            "course_title",
+            "progress",
+            "completed_lessons",
+            "total_lessons",
+            "access_status",
+            "expires_label",
+            "enrolled_at",
+            "updated_at",
+        ]
+
+
+class PaymentOrderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PaymentOrder
+        fields = [
+            "id",
+            "order_id",
+            "course_id",
+            "course_title",
+            "amount",
+            "discount",
+            "status",
+            "method",
+            "transaction_id",
+            "created_at",
+        ]
+
+
+class SupportTicketSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SupportTicket
+        fields = [
+            "id",
+            "subject",
+            "category",
+            "message",
+            "status",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "status", "created_at", "updated_at"]
+
+    def validate_subject(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 3:
+            raise serializers.ValidationError("Subject must be at least 3 characters.")
+        return cleaned
+
+    def validate_message(self, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise serializers.ValidationError("Please describe your issue (at least 10 characters).")
+        return cleaned
+
+
+class AdminPaymentOrderSerializer(serializers.ModelSerializer):
+    user_name = serializers.CharField(source="user.full_name", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True)
+
+    class Meta:
+        model = PaymentOrder
+        fields = [
+            "id",
+            "order_id",
+            "user",
+            "user_name",
+            "user_email",
+            "course_id",
+            "course_title",
+            "amount",
+            "discount",
+            "status",
+            "method",
+            "transaction_id",
+            "created_at",
+        ]
+        read_only_fields = ["id", "order_id", "user", "user_name", "user_email", "created_at"]
+
+
+class AdminSupportTicketSerializer(serializers.ModelSerializer):
+    user_name = serializers.CharField(source="user.full_name", read_only=True)
+    user_email = serializers.CharField(source="user.email", read_only=True)
+
+    class Meta:
+        model = SupportTicket
+        fields = [
+            "id",
+            "user",
+            "user_name",
+            "user_email",
+            "subject",
+            "category",
+            "message",
+            "status",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "user",
+            "user_name",
+            "user_email",
+            "subject",
+            "category",
+            "message",
+            "created_at",
+            "updated_at",
+        ]

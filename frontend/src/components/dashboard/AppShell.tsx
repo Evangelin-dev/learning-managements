@@ -157,7 +157,7 @@ function ShellSidebar({
     item.exact ? path === item.to : path === item.to || path.startsWith(item.to + "/");
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-surface">
       <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
         <Link to="/" className="flex items-center gap-2 px-1">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-gradient font-script text-xl font-bold text-primary-foreground">

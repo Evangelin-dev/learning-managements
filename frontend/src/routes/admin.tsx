@@ -1,17 +1,16 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import {
-  BarChart3,
   BookOpen,
   CreditCard,
-  FileBarChart,
-  FolderTree,
   LayoutDashboard,
+  LifeBuoy,
+  MessageCircle,
   Settings,
   ShoppingCart,
   Users,
   Video,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { AppShell, type NavItem } from "@/components/dashboard/AppShell";
 import { fetchMeRequest, useAuth } from "@/lib/auth";
@@ -29,41 +28,46 @@ export const Route = createFileRoute("/admin")({
 
 const nav: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { to: "/admin/courses", label: "Courses", icon: BookOpen },
-  { to: "/admin/categories", label: "Categories", icon: FolderTree },
+  { to: "/admin/courses", label: "Courses & Lessons", icon: BookOpen },
   { to: "/admin/videos", label: "Video Management", icon: Video },
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { to: "/admin/payments", label: "Payments & Refunds", icon: CreditCard },
-  { to: "/admin/analytics", label: "Video Analytics", icon: BarChart3 },
-  { to: "/admin/reports", label: "Reports", icon: FileBarChart },
+  { to: "/admin/support", label: "Support Tickets", icon: LifeBuoy },
+  { to: "/admin/chat", label: "Live Chat", icon: MessageCircle },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
 function AdminLayout() {
   const navigate = useNavigate();
   const { user, hydrated } = useAuth();
+  const checkedRef = useRef(false);
+  const userId = user?.id;
+  const userRole = user?.role;
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!user) {
+    if (!userId) {
       navigate({ to: "/login", replace: true });
       return;
     }
-    if (user.role !== "admin") {
+    if (userRole !== "admin") {
       toast.error("Admin access required.");
       navigate({ to: "/dashboard", replace: true });
       return;
     }
-    void fetchMeRequest().then((fresh) => {
-      if (!fresh) {
-        navigate({ to: "/login", replace: true });
-      } else if (fresh.role !== "admin") {
-        toast.error("Admin access required.");
-        navigate({ to: "/dashboard", replace: true });
-      }
-    });
-  }, [hydrated, user, navigate]);
+    if (!checkedRef.current) {
+      checkedRef.current = true;
+      void fetchMeRequest().then((fresh) => {
+        if (!fresh) {
+          navigate({ to: "/login", replace: true });
+        } else if (fresh.role !== "admin") {
+          toast.error("Admin access required.");
+          navigate({ to: "/dashboard", replace: true });
+        }
+      });
+    }
+  }, [hydrated, userId, userRole, navigate]);
 
   if (!hydrated || !user || user.role !== "admin") {
     return (
