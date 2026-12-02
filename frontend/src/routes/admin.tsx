@@ -30,6 +30,7 @@ const nav: NavItem[] = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/courses", label: "Courses & Lessons", icon: BookOpen },
   { to: "/admin/videos", label: "Video Management", icon: Video },
+  { to: "/admin/doubts", label: "Doubt Management", icon: MessageCircle },
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { to: "/admin/payments", label: "Payments & Refunds", icon: CreditCard },

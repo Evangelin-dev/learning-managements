@@ -28,6 +28,7 @@ import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminChatRouteImport } from './routes/admin.chat'
 import { Route as AdminContactsRouteImport } from './routes/admin.contacts'
+import { Route as AdminDoubtsRouteImport } from './routes/admin.doubts'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
@@ -145,6 +146,11 @@ const AdminChatRoute = AdminChatRouteImport.update({
 const AdminContactsRoute = AdminContactsRouteImport.update({
   id: '/contacts',
   path: '/contacts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDoubtsRoute = AdminDoubtsRouteImport.update({
+  id: '/doubts',
+  path: '/doubts',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
@@ -286,6 +292,7 @@ export interface FileRoutesByFullPath {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
   '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -327,6 +334,7 @@ export interface FileRoutesByTo {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
   '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -373,6 +381,7 @@ export interface FileRoutesById {
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
   '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -420,6 +429,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/chat'
     | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
@@ -461,6 +471,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/chat'
     | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
@@ -506,6 +517,7 @@ export interface FileRouteTypes {
     | '/admin/categories'
     | '/admin/chat'
     | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
@@ -675,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/contacts'
       fullPath: '/admin/contacts'
       preLoaderRoute: typeof AdminContactsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/doubts': {
+      id: '/admin/doubts'
+      path: '/doubts'
+      fullPath: '/admin/doubts'
+      preLoaderRoute: typeof AdminDoubtsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/payments': {
@@ -889,6 +908,7 @@ interface AdminRouteChildren {
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminChatRoute: typeof AdminChatRoute
   AdminContactsRoute: typeof AdminContactsRoute
+  AdminDoubtsRoute: typeof AdminDoubtsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -909,6 +929,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminChatRoute: AdminChatRoute,
   AdminContactsRoute: AdminContactsRoute,
+  AdminDoubtsRoute: AdminDoubtsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
