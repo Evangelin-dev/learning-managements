@@ -8,6 +8,8 @@ export type ChatMessageItem = {
   sender_initials: string;
   message: string;
   is_admin: boolean;
+  is_read?: boolean;
+  read_at?: string | null;
   created_at: string;
 };
 
@@ -25,6 +27,22 @@ export function getChatWebSocketUrl(studentId: number): string {
   const token = session?.tokens?.access ?? "";
   const wsBase = API_BASE_URL.replace(/^http/i, "ws");
   return `${wsBase}/ws/chat/${studentId}/?token=${encodeURIComponent(token)}`;
+}
+
+export function getAdminNotifyWebSocketUrl(): string {
+  const session = getStoredSession();
+  const token = session?.tokens?.access ?? "";
+  const wsBase = API_BASE_URL.replace(/^http/i, "ws");
+  return `${wsBase}/ws/chat/admin/?token=${encodeURIComponent(token)}`;
+}
+
+export function formatChatTime(iso?: string | null): string {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
 }
 
 export async function fetchChatThreads(): Promise<ChatThreadSummary[]> {

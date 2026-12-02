@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { MessageCircle, Send } from "lucide-react";
+import { Check, CheckCheck, MessageCircle, Send } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/lib/auth";
-import { fetchChatMessages, getChatWebSocketUrl, type ChatMessageItem } from "@/lib/chat";
+import {
+  fetchChatMessages,
+  formatChatTime,
+  getChatWebSocketUrl,
+  type ChatMessageItem,
+} from "@/lib/chat";
 
 export const Route = createFileRoute("/dashboard/chat")({
   head: () => ({ meta: [{ title: "Chat — Vilaiyosai" }] }),
@@ -32,7 +37,10 @@ function StudentChatPage() {
     const ws = new WebSocket(getChatWebSocketUrl(userId));
     wsRef.current = ws;
     ws.onopen = () => {
-      if (!cancelled) setConnected(true);
+      if (!cancelled) {
+        setConnected(true);
+        ws.send(JSON.stringify({ type: "mark_read" }));
+      }
     };
     ws.onclose = () => {
       if (!cancelled) setConnected(false);
@@ -40,8 +48,20 @@ function StudentChatPage() {
     ws.onmessage = (event) => {
       if (cancelled) return;
       try {
-        const msg = JSON.parse(event.data) as ChatMessageItem;
+        const data = JSON.parse(event.data);
+        if (data?.type === "read_receipt") {
+          if (data.reader_is_admin) {
+            setMessages((prev) =>
+              prev.map((m) => (!m.is_admin ? { ...m, is_read: true, read_at: data.read_at } : m)),
+            );
+          }
+          return;
+        }
+        const msg = data as ChatMessageItem;
         setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+        if (msg.is_admin && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "mark_read" }));
+        }
       } catch {
         // ignore
       }
@@ -56,6 +76,8 @@ function StudentChatPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  const lastMyMessage = [...messages].reverse().find((m) => m.sender === user?.id);
 
   const handleSend = (e: FormEvent) => {
     e.preventDefault();
@@ -85,15 +107,31 @@ function StudentChatPage() {
               return (
                 <div key={m.id} className={`flex flex-col ${isMine ? "items-end" : "items-start"}`}>
                   <span className="mb-1 text-[11px] text-muted-foreground">
-                    {m.is_admin ? `${m.sender_name} (Instructor)` : m.sender_name}
+                    {m.is_admin ? `${m.sender_name} (Instructor)` : m.sender_name} ·{" "}
+                    {formatChatTime(m.created_at)}
                   </span>
                   <div
                     className={`max-w-[75%] rounded-2xl px-4 py-2 text-sm ${
                       isMine ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
                     }`}
                   >
-                    {m.message}
+                    <p>{m.message}</p>
                   </div>
+                  {isMine && m.id === lastMyMessage?.id && (
+                    <span className="mt-1 flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                      {m.is_read ? (
+                        <>
+                          <CheckCheck className="h-3 w-3 text-[#2EC4CC]" />
+                          Seen
+                        </>
+                      ) : (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Sent
+                        </>
+                      )}
+                    </span>
+                  )}
                 </div>
               );
             })

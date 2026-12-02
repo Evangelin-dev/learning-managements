@@ -17,6 +17,8 @@ class ChatMessage(models.Model):
     )
     message = models.TextField()
     is_admin = models.BooleanField(default=False)
+    is_read = models.BooleanField(default=False)
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -58,8 +59,18 @@ class ChatMessageListView(APIView):
             student_id = request.query_params.get("student_id")
             if not student_id:
                 return Response([], status=status.HTTP_200_OK)
+            ChatMessage.objects.filter(
+                student_id=student_id,
+                is_admin=False,
+                is_read=False,
+            ).update(is_read=True, read_at=timezone.now())
             messages = ChatMessage.objects.filter(student_id=student_id).select_related("sender")
         else:
+            ChatMessage.objects.filter(
+                student=request.user,
+                is_admin=True,
+                is_read=False,
+            ).update(is_read=True, read_at=timezone.now())
             messages = ChatMessage.objects.filter(student=request.user).select_related("sender")
 
         return Response(ChatMessageSerializer(messages, many=True).data, status=status.HTTP_200_OK)

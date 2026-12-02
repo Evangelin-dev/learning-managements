@@ -17,5 +17,7 @@ class ChatMessageSerializer(serializers.ModelSerializer):
             "sender_initials",
             "message",
             "is_admin",
+            "is_read",
+            "read_at",
             "created_at",
         ]
