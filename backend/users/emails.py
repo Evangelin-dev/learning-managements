@@ -1,0 +1,108 @@
+from django.conf import settings
+from django.core.mail import EmailMultiAlternatives
+
+
+def send_signup_otp_email(*, to_email: str, full_name: str, otp_code: str, expires_minutes: int = 10) -> None:
+    """Send a branded HTML + plain-text OTP verification email."""
+    first_name = (full_name.strip().split() or ["Learner"])[0]
+    subject = f"{otp_code} is your Vilaiyosai verification code"
+
+    text_body = (
+        f"Hi {first_name},\n\n"
+        f"Your Vilaiyosai signup verification code is: {otp_code}\n\n"
+        f"This code expires in {expires_minutes} minutes.\n"
+        "If you did not request this, you can safely ignore this email.\n\n"
+        "— Vilaiyosai"
+    )
+
+    digit_cells = "".join(
+        f'<td style="padding:0 4px;">'
+        f'<div style="width:42px;height:50px;line-height:50px;text-align:center;'
+        f'background:#FFFFFF;border:2px solid #2EC4CC;border-radius:10px;'
+        f'font-family:Courier New,monospace;font-size:24px;font-weight:700;'
+        f'color:#001C3C;box-shadow:0 2px 8px rgba(0,86,179,0.12);">{digit}</div>'
+        f"</td>"
+        for digit in otp_code
+    )
+
+    html_body = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify your Vilaiyosai account</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F2F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#FFFFFF;border-radius:18px;overflow:hidden;border:1px solid #DCE8EF;box-shadow:0 12px 32px rgba(0,28,60,0.08);">
+          <!-- Top Gradient Header -->
+          <tr>
+            <td style="background:linear-gradient(135deg,#001C3C 0%,#0056B3 65%,#2EC4CC 100%);padding:28px 32px;text-align:center;">
+              <div style="display:inline-block;padding:6px 14px;border-radius:999px;background:rgba(46,196,204,0.22);border:1px solid rgba(46,196,204,0.5);color:#D6F5F6;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px;">
+                Email Verification
+              </div>
+              <h1 style="margin:0;color:#FFFFFF;font-size:26px;font-weight:700;letter-spacing:-0.3px;">
+                Vilaiyosai
+              </h1>
+              <p style="margin:6px 0 0;color:#D6F5F6;font-size:13px;">
+                Online Courses &amp; Self-Paced Learning
+              </p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:32px;">
+              <p style="margin:0 0 12px;color:#001C3C;font-size:17px;font-weight:600;">
+                Hi {first_name},
+              </p>
+              <p style="margin:0 0 24px;color:#4A5B6E;font-size:14px;line-height:1.6;">
+                Welcome to <strong style="color:#0056B3;">Vilaiyosai</strong>! Use the 6-digit verification code below to complete your student account signup.
+              </p>
+
+              <!-- Colorful OTP Box -->
+              <div style="background:linear-gradient(180deg,#F8FBFD 0%,#D6F5F6 100%);border:1.5px solid #2EC4CC;border-radius:14px;padding:22px 16px;text-align:center;margin-bottom:24px;">
+                <p style="margin:0 0 12px;color:#0056B3;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;">
+                  Your One-Time Password
+                </p>
+                <table role="presentation" cellspacing="0" cellpadding="0" align="center">
+                  <tr>
+                    {digit_cells}
+                  </tr>
+                </table>
+                <p style="margin:14px 0 0;color:#001C3C;font-size:12px;font-weight:600;">
+                  Valid for <span style="color:#0056B3;">{expires_minutes} minutes</span>
+                </p>
+              </div>
+
+              <p style="margin:0;color:#6B7C8F;font-size:12px;line-height:1.5;">
+                For your security, never share this code with anyone. If you didn&apos;t request this signup, you can safely ignore this email.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="background:#F8FBFD;border-top:1px solid #E5EDF3;padding:18px 32px;text-align:center;">
+              <p style="margin:0;color:#8295A5;font-size:12px;">
+                &copy; Vilaiyosai Learning Platform
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>"""
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send(fail_silently=False)
