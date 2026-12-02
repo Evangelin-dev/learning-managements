@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     'courses',
     'channels',
     'chat',
+    'contacts',
 ]
 
 MIDDLEWARE = [
