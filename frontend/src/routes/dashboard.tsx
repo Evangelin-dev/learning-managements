@@ -29,7 +29,6 @@ const nav: NavItem[] = [
   { to: "/dashboard/learning", label: "My Learning", icon: PlayCircle },
   { to: "/dashboard/payments", label: "Payment History", icon: CreditCard },
   { to: "/dashboard/profile", label: "Profile", icon: User },
-  { to: "/dashboard/chat", label: "Live Chat", icon: MessageCircle },
   { to: "/dashboard/support", label: "Support", icon: LifeBuoy },
 ];
 
