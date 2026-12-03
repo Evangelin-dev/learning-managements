@@ -43,10 +43,12 @@ function CoursePlayerPage() {
       headers: session?.tokens?.access ? { Authorization: `Bearer ${session.tokens.access}` } : {},
     })
       .then((r) => (r.ok ? r.json() : null))
-      .then((data: CourseItem | null) => {
-        if (data && data.lessons.length > 0) {
+      .then((data: (CourseItem & { is_enrolled?: boolean }) | null) => {
+        if (data) {
           setCourse(data);
-          setActiveLessonId(data.lessons[0].id);
+          if (data.lessons.length > 0) {
+            setActiveLessonId(data.lessons[0].id);
+          }
         } else {
           setCourse(null);
         }
@@ -176,6 +178,30 @@ function CoursePlayerPage() {
   };
 
   const displayTitle = course?.title ?? COURSE.title;
+  const isEnrolled =
+    (course as (CourseItem & { is_enrolled?: boolean }) | null)?.is_enrolled ?? false;
+
+  if (course && !isEnrolled) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center">
+        <h1 className="text-2xl font-bold">{displayTitle}</h1>
+        <p className="mt-2 max-w-md text-sm text-muted-foreground">
+          This course is locked. Purchase it or redeem your one-time access key in My Courses to
+          unlock all lessons.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Button asChild>
+            <Link to="/dashboard/courses">Redeem Access Key</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link to="/courses/$courseId" params={{ courseId }}>
+              View Course
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

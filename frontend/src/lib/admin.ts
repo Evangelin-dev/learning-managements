@@ -327,3 +327,26 @@ export function updateAdminDoubt(
     body: JSON.stringify(payload),
   });
 }
+
+// Access Keys (temporary pre-Razorpay unlock)
+export type AccessKeyItem = {
+  id: number;
+  code: string;
+  course_id: string;
+  course_title: string;
+  is_used: boolean;
+  used_by_email: string;
+  used_at: string | null;
+  created_at: string;
+};
+
+export function fetchAdminAccessKeys(): Promise<AccessKeyItem[]> {
+  return adminFetch<AccessKeyItem[]>("/api/learning/admin/keys/");
+}
+
+export function generateAdminAccessKey(courseId: string): Promise<AccessKeyItem> {
+  return adminFetch<AccessKeyItem>("/api/learning/admin/keys/", {
+    method: "POST",
+    body: JSON.stringify({ course_id: courseId }),
+  });
+}

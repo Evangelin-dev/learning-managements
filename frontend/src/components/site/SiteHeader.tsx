@@ -108,7 +108,7 @@ export function SiteHeader() {
             <Link
               key={item.to}
               to={item.to}
-              activeOptions={{ exact: item.to === "/" }}
+              activeOptions={{ exact: item.to === "/" || item.to === "/courses" }}
               className={`${navLinkClass} ${activeNavClass}`}
             >
               {item.label}
@@ -280,7 +280,7 @@ export function SiteHeader() {
                       key={item.to}
                       to={item.to}
                       onClick={() => setOpen(false)}
-                      activeOptions={{ exact: item.to === "/" }}
+                      activeOptions={{ exact: item.to === "/" || item.to === "/courses" }}
                       className="flex items-center justify-between rounded-xl px-3.5 py-3 font-sans text-base font-semibold text-[#001C3C] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3] data-[status=active]:border-l-4 data-[status=active]:border-[#2EC4CC] data-[status=active]:bg-[#D6F5F6]/70 data-[status=active]:text-[#0056B3]"
                     >
                       <span>{item.label}</span>

@@ -84,7 +84,19 @@ class CourseDetailView(APIView):
                 "bookmarked_lesson_ids": bookmarked_ids,
             },
         )
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = serializer.data
+        is_enrolled = False
+        if request.user and request.user.is_authenticated:
+            if _is_admin(request.user):
+                is_enrolled = True
+            else:
+                is_enrolled = Enrollment.objects.filter(
+                    user=request.user,
+                    course_id=course.slug,
+                    access_status=Enrollment.AccessStatus.ACTIVE,
+                ).exists()
+        data["is_enrolled"] = is_enrolled
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class MarkLessonCompleteView(APIView):

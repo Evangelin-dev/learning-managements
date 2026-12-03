@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import {
   BookOpen,
   CreditCard,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
   Mail,
@@ -35,6 +36,7 @@ const nav: NavItem[] = [
   { to: "/admin/users", label: "Users", icon: Users },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { to: "/admin/payments", label: "Payments & Refunds", icon: CreditCard },
+  { to: "/admin/access-keys", label: "Access Keys", icon: KeyRound },
   { to: "/admin/support", label: "Support Tickets", icon: LifeBuoy },
   { to: "/admin/contacts", label: "Contacts", icon: Mail },
   { to: "/admin/settings", label: "Settings", icon: Settings },

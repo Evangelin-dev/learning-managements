@@ -137,3 +137,12 @@ export async function updateProfileRequest(payload: {
   }
   return updated;
 }
+
+export function redeemAccessKey(
+  code: string,
+): Promise<{ detail: string; course_id: string; course_title: string }> {
+  return authFetch("/api/learning/redeem-key/", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}

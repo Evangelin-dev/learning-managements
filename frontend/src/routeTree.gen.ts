@@ -24,6 +24,7 @@ import { Route as SitePrivacyRouteImport } from './routes/_site.privacy'
 import { Route as SiteRefundPolicyRouteImport } from './routes/_site.refund-policy'
 import { Route as SiteTermsRouteImport } from './routes/_site.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
+import { Route as AdminAccessKeysRouteImport } from './routes/admin.access-keys'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
 import { Route as AdminChatRouteImport } from './routes/admin.chat'
@@ -126,6 +127,11 @@ const SiteTermsRoute = SiteTermsRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAccessKeysRoute = AdminAccessKeysRouteImport.update({
+  id: '/access-keys',
+  path: '/access-keys',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminAnalyticsRoute = AdminAnalyticsRouteImport.update({
@@ -288,6 +294,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof SitePrivacyRoute
   '/refund-policy': typeof SiteRefundPolicyRoute
   '/terms': typeof SiteTermsRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
@@ -330,6 +337,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof SitePrivacyRoute
   '/refund-policy': typeof SiteRefundPolicyRoute
   '/terms': typeof SiteTermsRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
@@ -377,6 +385,7 @@ export interface FileRoutesById {
   '/_site/privacy': typeof SitePrivacyRoute
   '/_site/refund-policy': typeof SiteRefundPolicyRoute
   '/_site/terms': typeof SiteTermsRoute
+  '/admin/access-keys': typeof AdminAccessKeysRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
   '/admin/chat': typeof AdminChatRoute
@@ -425,6 +434,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund-policy'
     | '/terms'
+    | '/admin/access-keys'
     | '/admin/analytics'
     | '/admin/categories'
     | '/admin/chat'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refund-policy'
     | '/terms'
+    | '/admin/access-keys'
     | '/admin/analytics'
     | '/admin/categories'
     | '/admin/chat'
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/_site/privacy'
     | '/_site/refund-policy'
     | '/_site/terms'
+    | '/admin/access-keys'
     | '/admin/analytics'
     | '/admin/categories'
     | '/admin/chat'
@@ -659,6 +671,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/access-keys': {
+      id: '/admin/access-keys'
+      path: '/access-keys'
+      fullPath: '/admin/access-keys'
+      preLoaderRoute: typeof AdminAccessKeysRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/analytics': {
@@ -904,6 +923,7 @@ const SiteRouteChildren: SiteRouteChildren = {
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 interface AdminRouteChildren {
+  AdminAccessKeysRoute: typeof AdminAccessKeysRoute
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
   AdminChatRoute: typeof AdminChatRoute
@@ -925,6 +945,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminAccessKeysRoute: AdminAccessKeysRoute,
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
   AdminChatRoute: AdminChatRoute,
