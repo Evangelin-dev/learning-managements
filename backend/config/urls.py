@@ -27,7 +27,7 @@ urlpatterns = [
     path('api/users/', include('users.urls')),
     path('api/learning/', include('learning.urls')),
     path('api/courses/', include('courses.urls')),
-    path('api/chat/', include('chat.urls')),
+    path('api/contact/', include('contact.urls')),
 ]
 
 if settings.DEBUG:
