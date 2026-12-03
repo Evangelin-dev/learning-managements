@@ -1,6 +1,14 @@
 import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
-import { BookOpen, CreditCard, LayoutDashboard, LifeBuoy, PlayCircle, User } from "lucide-react";
-import { useEffect } from "react";
+import {
+  BookOpen,
+  CreditCard,
+  LayoutDashboard,
+  LifeBuoy,
+  MessageCircle,
+  PlayCircle,
+  User,
+} from "lucide-react";
+import { useEffect, useRef } from "react";
 import { AppShell, type NavItem } from "@/components/dashboard/AppShell";
 import { fetchMeRequest, useAuth } from "@/lib/auth";
 
@@ -21,23 +29,29 @@ const nav: NavItem[] = [
   { to: "/dashboard/learning", label: "My Learning", icon: PlayCircle },
   { to: "/dashboard/payments", label: "Payment History", icon: CreditCard },
   { to: "/dashboard/profile", label: "Profile", icon: User },
+  { to: "/dashboard/chat", label: "Live Chat", icon: MessageCircle },
   { to: "/dashboard/support", label: "Support", icon: LifeBuoy },
 ];
 
 function StudentLayout() {
   const navigate = useNavigate();
   const { user, hydrated } = useAuth();
+  const checkedRef = useRef(false);
+  const userId = user?.id;
 
   useEffect(() => {
     if (!hydrated) return;
-    if (!user) {
+    if (!userId) {
       navigate({ to: "/login", replace: true });
       return;
     }
-    void fetchMeRequest().then((fresh) => {
-      if (!fresh) navigate({ to: "/login", replace: true });
-    });
-  }, [hydrated, user, navigate]);
+    if (!checkedRef.current) {
+      checkedRef.current = true;
+      void fetchMeRequest().then((fresh) => {
+        if (!fresh) navigate({ to: "/login", replace: true });
+      });
+    }
+  }, [hydrated, userId, navigate]);
 
   if (!hydrated || !user) {
     return (

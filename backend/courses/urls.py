@@ -1,0 +1,37 @@
+from django.urls import path
+
+from courses.views import (
+    AdminCourseDetailView,
+    AdminCourseListCreateView,
+    AdminDoubtDetailView,
+    AdminDoubtListView,
+    AdminLessonCreateView,
+    AdminLessonDetailView,
+    AdminLessonReorderView,
+    AdminLessonVideoCreateView,
+    AdminLessonVideoDetailView,
+    CourseDetailView,
+    DoubtReplyCreateView,
+    LessonDoubtListCreateView,
+    MarkLessonCompleteView,
+    ToggleLessonBookmarkView,
+)
+
+app_name = "courses"
+
+urlpatterns = [
+    path("admin/courses/", AdminCourseListCreateView.as_view(), name="admin-course-list"),
+    path("admin/courses/<int:pk>/", AdminCourseDetailView.as_view(), name="admin-course-detail"),
+    path("admin/courses/<int:course_id>/lessons/", AdminLessonCreateView.as_view(), name="admin-lesson-create"),
+    path("admin/courses/<int:course_id>/lessons/reorder/", AdminLessonReorderView.as_view(), name="admin-lesson-reorder"),
+    path("admin/lessons/<int:pk>/", AdminLessonDetailView.as_view(), name="admin-lesson-detail"),
+    path("admin/lessons/<int:lesson_id>/videos/", AdminLessonVideoCreateView.as_view(), name="admin-video-create"),
+    path("admin/videos/<int:pk>/", AdminLessonVideoDetailView.as_view(), name="admin-video-detail"),
+    path("admin/doubts/", AdminDoubtListView.as_view(), name="admin-doubt-list"),
+    path("admin/doubts/<int:pk>/", AdminDoubtDetailView.as_view(), name="admin-doubt-detail"),
+    path("lessons/<int:lesson_id>/complete/", MarkLessonCompleteView.as_view(), name="lesson-complete"),
+    path("lessons/<int:lesson_id>/bookmark/", ToggleLessonBookmarkView.as_view(), name="lesson-bookmark"),
+    path("lessons/<int:lesson_id>/doubts/", LessonDoubtListCreateView.as_view(), name="lesson-doubts"),
+    path("doubts/<int:thread_id>/reply/", DoubtReplyCreateView.as_view(), name="doubt-reply"),
+    path("<slug:slug>/", CourseDetailView.as_view(), name="course-detail"),
+]

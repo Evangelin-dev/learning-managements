@@ -1,135 +1,160 @@
-import { Maximize, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
-
-const SAMPLE_SRC = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4";
-const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
-
-const fmt = (s: number) => {
-  if (!Number.isFinite(s)) return "0:00";
-  const m = Math.floor(s / 60);
-  return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-};
+import { Maximize, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 type Props = {
-  poster?: string;
-  resumeKey?: string;
-  onProgress?: (pct: number) => void;
+  title: string;
+  src?: string;
+  captionsVtt?: string;
   onEnded?: () => void;
-  className?: string;
 };
 
-export function VideoPlayer({ poster, resumeKey, onProgress, onEnded, className }: Props) {
+const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.15, 1.25, 1.5, 1.75, 2] as const;
+
+export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
-  const wrap = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
+  const [speed, setSpeed] = useState<number>(1);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
-  const [speed, setSpeed] = useState(1);
-  const [muted, setMuted] = useState(false);
-  const [resumed, setResumed] = useState<number | null>(null);
+
+  const trackUrl = useMemo(() => {
+    if (!captionsVtt || typeof window === "undefined") return "";
+    const blob = new Blob([captionsVtt], { type: "text/vtt" });
+    return URL.createObjectURL(blob);
+  }, [captionsVtt]);
 
   useEffect(() => {
-    setPlaying(false);
-    setTime(0);
-    setResumed(null);
-  }, [resumeKey]);
+    return () => {
+      if (trackUrl) URL.revokeObjectURL(trackUrl);
+    };
+  }, [trackUrl]);
 
-  const onLoaded = () => {
+  useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    setDur(v.duration);
     v.playbackRate = speed;
-    if (resumeKey) {
-      const saved = Number(localStorage.getItem(`resume:${resumeKey}`) || 0);
-      if (saved > 2 && saved < v.duration - 2) {
-        v.currentTime = saved;
-        setResumed(saved);
-      }
+    // Keep captions always ON (no captions-off option).
+    if (v.textTracks && v.textTracks.length > 0) {
+      v.textTracks[0].mode = "showing";
     }
-  };
+  }, [speed, src, trackUrl]);
 
   const toggle = () => {
     const v = ref.current;
     if (!v) return;
-    if (v.paused) v.play().catch(() => {});
-    else v.pause();
+    if (v.paused) {
+      void v.play();
+      setPlaying(true);
+    } else {
+      v.pause();
+      setPlaying(false);
+    }
   };
 
-  const changeSpeed = (s: number) => {
-    setSpeed(s);
-    if (ref.current) ref.current.playbackRate = s;
-  };
-
-  const fullscreen = () => {
-    const el = wrap.current;
-    if (!el) return;
-    if (document.fullscreenElement) document.exitFullscreen();
-    else el.requestFullscreen?.();
-  };
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
   return (
-    <div ref={wrap} className={cn("group relative overflow-hidden rounded-xl bg-ink", className)}>
-      <video
-        ref={ref}
-        src={SAMPLE_SRC}
-        poster={poster}
-        className="aspect-video w-full bg-ink object-contain"
-        onClick={toggle}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onLoadedMetadata={onLoaded}
-        onTimeUpdate={(e) => {
-          const v = e.currentTarget;
-          setTime(v.currentTime);
-          if (resumeKey) localStorage.setItem(`resume:${resumeKey}`, String(v.currentTime));
-          if (v.duration) onProgress?.((v.currentTime / v.duration) * 100);
-        }}
-        onEnded={() => {
-          if (resumeKey) localStorage.removeItem(`resume:${resumeKey}`);
-          onEnded?.();
-        }}
-        playsInline
-        controlsList="nodownload"
-        onContextMenu={(e) => e.preventDefault()}
-      />
-      {!playing && (
-        <button onClick={toggle} className="absolute inset-0 grid place-items-center bg-ink/30" aria-label="Play">
-          <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-lift">
-            <Play className="ml-1 h-7 w-7" />
-          </span>
-        </button>
-      )}
-      {resumed !== null && !playing && (
-        <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-ink/80 px-3 py-1 text-xs text-ink-foreground">
-          <RotateCcw className="h-3 w-3" /> Resuming from {fmt(resumed)}
-        </div>
-      )}
-      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/90 to-transparent px-3 pb-2 pt-8 text-ink-foreground">
+    <div className="overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card">
+      <div className="relative aspect-video bg-ink">
+        <video
+          ref={ref}
+          src={src || "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"}
+          crossOrigin="anonymous"
+          className="h-full w-full object-cover"
+          onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
+          onLoadedMetadata={() => {
+            setDur(ref.current?.duration ?? 0);
+            if (ref.current) {
+              ref.current.playbackRate = speed;
+              if (ref.current.textTracks && ref.current.textTracks.length > 0) {
+                ref.current.textTracks[0].mode = "showing";
+              }
+            }
+          }}
+          onEnded={() => {
+            setPlaying(false);
+            onEnded?.();
+          }}
+        >
+          {trackUrl && (
+            <track kind="captions" src={trackUrl} srcLang="en" label="Captions" default />
+          )}
+        </video>
+        {!playing && (
+          <button
+            type="button"
+            onClick={toggle}
+            className="absolute inset-0 grid place-items-center bg-ink/30"
+            aria-label="Play"
+          >
+            <span className="grid h-16 w-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-card">
+              <Play className="ml-0.5 h-7 w-7" />
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="space-y-2 bg-ink px-4 py-3 text-xs">
         <input
           type="range"
           min={0}
-          max={dur || 0}
-          step={0.1}
+          max={dur || 100}
           value={time}
-          onChange={(e) => ref.current && (ref.current.currentTime = Number(e.target.value))}
-          className="h-1 w-full cursor-pointer accent-teal"
+          onChange={(e) => {
+            const t = Number(e.target.value);
+            if (ref.current) ref.current.currentTime = t;
+            setTime(t);
+          }}
+          className="h-1 w-full accent-teal"
           aria-label="Seek"
         />
-        <div className="mt-1 flex items-center gap-3 text-xs">
-          <button onClick={toggle} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</button>
-          <button onClick={() => { setMuted(!muted); if (ref.current) ref.current.muted = !muted; }} aria-label="Mute">{muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</button>
-          <span className="tabular-nums">{fmt(time)} / {fmt(dur)}</span>
-          <div className="ml-auto flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
+              {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMuted(!muted);
+                if (ref.current) ref.current.muted = !muted;
+              }}
+              aria-label="Mute"
+            >
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+            <span>
+              {fmt(time)} / {fmt(dur)}
+            </span>
+            <span className="hidden text-primary-foreground/70 sm:inline">· {title}</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium text-teal">
+              CC ON
+            </span>
             <select
               value={speed}
-              onChange={(e) => changeSpeed(Number(e.target.value))}
-              className="rounded bg-ink-foreground/15 px-1.5 py-0.5 text-xs text-ink-foreground outline-none"
+              onChange={(e) => {
+                const s = Number(e.target.value);
+                setSpeed(s);
+                if (ref.current) ref.current.playbackRate = s;
+              }}
+              className="rounded bg-transparent text-xs outline-none"
               aria-label="Playback speed"
             >
-              {SPEEDS.map((s) => <option key={s} value={s} className="text-foreground">{s}x</option>)}
+              {PLAYBACK_SPEEDS.map((s) => (
+                <option key={s} value={s} className="text-foreground">
+                  {s}x
+                </option>
+              ))}
             </select>
-            <button onClick={fullscreen} aria-label="Fullscreen"><Maximize className="h-4 w-4" /></button>
+            <button
+              type="button"
+              onClick={() => ref.current?.requestFullscreen?.()}
+              aria-label="Fullscreen"
+            >
+              <Maximize className="h-4 w-4" />
+            </button>
           </div>
         </div>
       </div>

@@ -26,11 +26,21 @@ import { Route as SiteTermsRouteImport } from './routes/_site.terms'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminAnalyticsRouteImport } from './routes/admin.analytics'
 import { Route as AdminCategoriesRouteImport } from './routes/admin.categories'
+import { Route as AdminChatRouteImport } from './routes/admin.chat'
+import { Route as AdminContactsRouteImport } from './routes/admin.contacts'
+import { Route as AdminDoubtsRouteImport } from './routes/admin.doubts'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
 import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as AdminSettingsRouteImport } from './routes/admin.settings'
+import { Route as AdminSupportRouteImport } from './routes/admin.support'
 import { Route as AdminVideosRouteImport } from './routes/admin.videos'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard.index'
+import { Route as DashboardChatRouteImport } from './routes/dashboard.chat'
+import { Route as DashboardCoursesRouteImport } from './routes/dashboard.courses'
+import { Route as DashboardLearningRouteImport } from './routes/dashboard.learning'
+import { Route as DashboardPaymentsRouteImport } from './routes/dashboard.payments'
+import { Route as DashboardProfileRouteImport } from './routes/dashboard.profile'
+import { Route as DashboardSupportRouteImport } from './routes/dashboard.support'
 import { Route as LearnCourseIdRouteImport } from './routes/learn.$courseId'
 import { Route as SiteCheckoutCourseIdRouteImport } from './routes/_site.checkout.$courseId'
 import { Route as SiteCoursesIndexRouteImport } from './routes/_site.courses.index'
@@ -128,6 +138,21 @@ const AdminCategoriesRoute = AdminCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminChatRoute = AdminChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminContactsRoute = AdminContactsRouteImport.update({
+  id: '/contacts',
+  path: '/contacts',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDoubtsRoute = AdminDoubtsRouteImport.update({
+  id: '/doubts',
+  path: '/doubts',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
@@ -143,6 +168,11 @@ const AdminSettingsRoute = AdminSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminSupportRoute = AdminSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminVideosRoute = AdminVideosRouteImport.update({
   id: '/videos',
   path: '/videos',
@@ -151,6 +181,36 @@ const AdminVideosRoute = AdminVideosRouteImport.update({
 const DashboardIndexRoute = DashboardIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardChatRoute = DashboardChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardCoursesRoute = DashboardCoursesRouteImport.update({
+  id: '/courses',
+  path: '/courses',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardLearningRoute = DashboardLearningRouteImport.update({
+  id: '/learning',
+  path: '/learning',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardPaymentsRoute = DashboardPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardProfileRoute = DashboardProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => DashboardRoute,
+} as any)
+const DashboardSupportRoute = DashboardSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => DashboardRoute,
 } as any)
 const LearnCourseIdRoute = LearnCourseIdRouteImport.update({
@@ -230,10 +290,20 @@ export interface FileRoutesByFullPath {
   '/terms': typeof SiteTermsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/courses': typeof DashboardCoursesRoute
+  '/dashboard/learning': typeof DashboardLearningRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/learn/$courseId': typeof LearnCourseIdRoute
   '/admin/': typeof AdminIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
@@ -262,10 +332,20 @@ export interface FileRoutesByTo {
   '/terms': typeof SiteTermsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/courses': typeof DashboardCoursesRoute
+  '/dashboard/learning': typeof DashboardLearningRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/learn/$courseId': typeof LearnCourseIdRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -299,10 +379,20 @@ export interface FileRoutesById {
   '/_site/terms': typeof SiteTermsRoute
   '/admin/analytics': typeof AdminAnalyticsRoute
   '/admin/categories': typeof AdminCategoriesRoute
+  '/admin/chat': typeof AdminChatRoute
+  '/admin/contacts': typeof AdminContactsRoute
+  '/admin/doubts': typeof AdminDoubtsRoute
   '/admin/payments': typeof AdminPaymentsRoute
   '/admin/reports': typeof AdminReportsRoute
   '/admin/settings': typeof AdminSettingsRoute
+  '/admin/support': typeof AdminSupportRoute
   '/admin/videos': typeof AdminVideosRoute
+  '/dashboard/chat': typeof DashboardChatRoute
+  '/dashboard/courses': typeof DashboardCoursesRoute
+  '/dashboard/learning': typeof DashboardLearningRoute
+  '/dashboard/payments': typeof DashboardPaymentsRoute
+  '/dashboard/profile': typeof DashboardProfileRoute
+  '/dashboard/support': typeof DashboardSupportRoute
   '/learn/$courseId': typeof LearnCourseIdRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -337,10 +427,20 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/analytics'
     | '/admin/categories'
+    | '/admin/chat'
+    | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/videos'
+    | '/dashboard/chat'
+    | '/dashboard/courses'
+    | '/dashboard/learning'
+    | '/dashboard/payments'
+    | '/dashboard/profile'
+    | '/dashboard/support'
     | '/learn/$courseId'
     | '/admin/'
     | '/dashboard/'
@@ -369,10 +469,20 @@ export interface FileRouteTypes {
     | '/terms'
     | '/admin/analytics'
     | '/admin/categories'
+    | '/admin/chat'
+    | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/videos'
+    | '/dashboard/chat'
+    | '/dashboard/courses'
+    | '/dashboard/learning'
+    | '/dashboard/payments'
+    | '/dashboard/profile'
+    | '/dashboard/support'
     | '/learn/$courseId'
     | '/'
     | '/admin'
@@ -405,10 +515,20 @@ export interface FileRouteTypes {
     | '/_site/terms'
     | '/admin/analytics'
     | '/admin/categories'
+    | '/admin/chat'
+    | '/admin/contacts'
+    | '/admin/doubts'
     | '/admin/payments'
     | '/admin/reports'
     | '/admin/settings'
+    | '/admin/support'
     | '/admin/videos'
+    | '/dashboard/chat'
+    | '/dashboard/courses'
+    | '/dashboard/learning'
+    | '/dashboard/payments'
+    | '/dashboard/profile'
+    | '/dashboard/support'
     | '/learn/$courseId'
     | '/_site/'
     | '/admin/'
@@ -555,6 +675,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCategoriesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/chat': {
+      id: '/admin/chat'
+      path: '/chat'
+      fullPath: '/admin/chat'
+      preLoaderRoute: typeof AdminChatRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/contacts': {
+      id: '/admin/contacts'
+      path: '/contacts'
+      fullPath: '/admin/contacts'
+      preLoaderRoute: typeof AdminContactsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/doubts': {
+      id: '/admin/doubts'
+      path: '/doubts'
+      fullPath: '/admin/doubts'
+      preLoaderRoute: typeof AdminDoubtsRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/payments': {
       id: '/admin/payments'
       path: '/payments'
@@ -576,6 +717,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSettingsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/support': {
+      id: '/admin/support'
+      path: '/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AdminSupportRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/videos': {
       id: '/admin/videos'
       path: '/videos'
@@ -588,6 +736,48 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/dashboard/'
       preLoaderRoute: typeof DashboardIndexRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/chat': {
+      id: '/dashboard/chat'
+      path: '/chat'
+      fullPath: '/dashboard/chat'
+      preLoaderRoute: typeof DashboardChatRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/courses': {
+      id: '/dashboard/courses'
+      path: '/courses'
+      fullPath: '/dashboard/courses'
+      preLoaderRoute: typeof DashboardCoursesRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/learning': {
+      id: '/dashboard/learning'
+      path: '/learning'
+      fullPath: '/dashboard/learning'
+      preLoaderRoute: typeof DashboardLearningRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/payments': {
+      id: '/dashboard/payments'
+      path: '/payments'
+      fullPath: '/dashboard/payments'
+      preLoaderRoute: typeof DashboardPaymentsRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/profile': {
+      id: '/dashboard/profile'
+      path: '/profile'
+      fullPath: '/dashboard/profile'
+      preLoaderRoute: typeof DashboardProfileRouteImport
+      parentRoute: typeof DashboardRoute
+    }
+    '/dashboard/support': {
+      id: '/dashboard/support'
+      path: '/support'
+      fullPath: '/dashboard/support'
+      preLoaderRoute: typeof DashboardSupportRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/learn/$courseId': {
@@ -716,9 +906,13 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 interface AdminRouteChildren {
   AdminAnalyticsRoute: typeof AdminAnalyticsRoute
   AdminCategoriesRoute: typeof AdminCategoriesRoute
+  AdminChatRoute: typeof AdminChatRoute
+  AdminContactsRoute: typeof AdminContactsRoute
+  AdminDoubtsRoute: typeof AdminDoubtsRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
   AdminReportsRoute: typeof AdminReportsRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminSupportRoute: typeof AdminSupportRoute
   AdminVideosRoute: typeof AdminVideosRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminCoursesCourseIdRoute: typeof AdminCoursesCourseIdRoute
@@ -733,9 +927,13 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAnalyticsRoute: AdminAnalyticsRoute,
   AdminCategoriesRoute: AdminCategoriesRoute,
+  AdminChatRoute: AdminChatRoute,
+  AdminContactsRoute: AdminContactsRoute,
+  AdminDoubtsRoute: AdminDoubtsRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
   AdminReportsRoute: AdminReportsRoute,
   AdminSettingsRoute: AdminSettingsRoute,
+  AdminSupportRoute: AdminSupportRoute,
   AdminVideosRoute: AdminVideosRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminCoursesCourseIdRoute: AdminCoursesCourseIdRoute,
@@ -750,10 +948,22 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface DashboardRouteChildren {
+  DashboardChatRoute: typeof DashboardChatRoute
+  DashboardCoursesRoute: typeof DashboardCoursesRoute
+  DashboardLearningRoute: typeof DashboardLearningRoute
+  DashboardPaymentsRoute: typeof DashboardPaymentsRoute
+  DashboardProfileRoute: typeof DashboardProfileRoute
+  DashboardSupportRoute: typeof DashboardSupportRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
+  DashboardChatRoute: DashboardChatRoute,
+  DashboardCoursesRoute: DashboardCoursesRoute,
+  DashboardLearningRoute: DashboardLearningRoute,
+  DashboardPaymentsRoute: DashboardPaymentsRoute,
+  DashboardProfileRoute: DashboardProfileRoute,
+  DashboardSupportRoute: DashboardSupportRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
 

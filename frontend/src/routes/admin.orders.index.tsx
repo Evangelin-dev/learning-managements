@@ -1,45 +1,116 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, Search } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Search, ShoppingCart } from "lucide-react";
+import { useEffect, useState } from "react";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
-import { formatDate, formatPrice, getCourse, getUser, orders } from "@/lib/data";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { fetchAdminOrders, type AdminOrderItem } from "@/lib/admin";
+import { formatDate, formatPrice } from "@/lib/data";
 
 export const Route = createFileRoute("/admin/orders/")({
-  head: () => ({ meta: [{ title: "Orders — Admin" }, { name: "description", content: "All course orders." }] }),
-  component: Orders,
+  head: () => ({ meta: [{ title: "Orders — Admin" }] }),
+  component: AdminOrdersPage,
 });
 
-function Orders() {
-  const [tab, setTab] = useState("all");
+function AdminOrdersPage() {
   const [q, setQ] = useState("");
-  const list = orders.filter((o) => (tab === "all" || o.status === tab) && (o.id + getUser(o.userId)?.name + getUser(o.userId)?.email).toLowerCase().includes(q.toLowerCase()));
+  const [status, setStatus] = useState("all");
+  const [orders, setOrders] = useState<AdminOrderItem[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    fetchAdminOrders({ q: q.trim(), status })
+      .then(setOrders)
+      .catch(() => setOrders([]))
+      .finally(() => setLoading(false));
+  }, [q, status]);
+
   return (
     <div>
-      <PageHeader title="Orders" description={`${orders.length} orders`} actions={<Button variant="outline" onClick={() => toast.success("Orders exported to CSV (demo)")}><Download />Export</Button>} />
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <Tabs value={tab} onValueChange={setTab}><TabsList className="flex-wrap">{["all", "paid", "pending", "failed", "refunded"].map((t) => <TabsTrigger key={t} value={t} className="capitalize">{t}</TabsTrigger>)}</TabsList></Tabs>
-        <div className="relative md:w-72"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search orders" className="bg-surface pl-9" /></div>
+      <PageHeader title="Orders" description={`${orders.length} course orders`} />
+      <div className="mb-4 grid gap-2 sm:grid-cols-[1fr_auto]">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by order ID, student name, or email"
+            className="bg-surface pl-9"
+          />
+        </div>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="bg-surface sm:w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="paid">Paid</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="failed">Failed</SelectItem>
+            <SelectItem value="refunded">Refunded</SelectItem>
+            <SelectItem value="cancelled">Cancelled</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
-      {list.length === 0 ? <EmptyState title="No orders found" /> : (
+
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Loading orders...</p>
+      ) : orders.length === 0 ? (
+        <EmptyState icon={ShoppingCart} title="No orders found" />
+      ) : (
         <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
           <Table>
-            <TableHeader><TableRow><TableHead className="pl-5">Order ID</TableHead><TableHead>Customer</TableHead><TableHead>Course</TableHead><TableHead>Amount</TableHead><TableHead>Method</TableHead><TableHead>Date</TableHead><TableHead className="pr-5">Status</TableHead></TableRow></TableHeader>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="pl-5">Order ID</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Course</TableHead>
+                <TableHead>Amount</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead className="pr-5">Status</TableHead>
+              </TableRow>
+            </TableHeader>
             <TableBody>
-              {list.map((o) => { const u = getUser(o.userId); return (
+              {orders.map((o) => (
                 <TableRow key={o.id}>
-                  <TableCell className="pl-5"><Link to="/admin/orders/$orderId" params={{ orderId: o.id }} className="font-medium text-primary hover:underline">{o.id}</Link></TableCell>
-                  <TableCell><p className="whitespace-nowrap">{u?.name}</p><p className="text-xs text-muted-foreground">{u?.email}</p></TableCell>
-                  <TableCell className="max-w-52 truncate">{getCourse(o.courseId)?.title}</TableCell>
+                  <TableCell className="pl-5 font-mono text-xs font-semibold">
+                    <Link
+                      to="/admin/orders/$orderId"
+                      params={{ orderId: o.order_id }}
+                      className="text-primary hover:underline"
+                    >
+                      {o.order_id}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <span className="block font-medium">{o.user_name}</span>
+                    <span className="block text-xs text-muted-foreground">{o.user_email}</span>
+                  </TableCell>
+                  <TableCell>{o.course_title}</TableCell>
                   <TableCell>{formatPrice(o.amount)}</TableCell>
                   <TableCell>{o.method}</TableCell>
-                  <TableCell className="whitespace-nowrap">{formatDate(o.date)}</TableCell>
-                  <TableCell className="pr-5"><StatusBadge status={o.status} /></TableCell>
-                </TableRow>); })}
+                  <TableCell className="whitespace-nowrap">{formatDate(o.created_at)}</TableCell>
+                  <TableCell className="pr-5">
+                    <StatusBadge status={o.status} />
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </div>

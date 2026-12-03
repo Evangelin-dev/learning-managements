@@ -179,7 +179,7 @@ export async function verifySignupOtpRequest(payload: VerifyOtpPayload): Promise
   return session;
 }
 
-async function refreshAccessToken(refreshToken: string): Promise<string | null> {
+export async function refreshAccessToken(refreshToken: string): Promise<string | null> {
   const res = await fetch(`${API_BASE_URL}/api/users/token/refresh/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

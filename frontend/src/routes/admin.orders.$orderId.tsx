@@ -1,40 +1,95 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, PageHeader, Panel, StatusBadge } from "@/components/dashboard/common";
-import { formatDate, formatPrice, getCourse, getOrder, getUser } from "@/lib/data";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { fetchAdminOrder, updateAdminOrder, type AdminOrderItem } from "@/lib/admin";
+import { formatDate, formatPrice } from "@/lib/data";
 
 export const Route = createFileRoute("/admin/orders/$orderId")({
-  loader: ({ params }) => { const order = getOrder(params.orderId); if (!order) throw notFound(); return { order }; },
-  head: () => ({ meta: [{ title: "Order Details — Admin" }, { name: "description", content: "Order and transaction details." }] }),
-  notFoundComponent: () => <p className="py-20 text-center">Order not found</p>,
-  component: OrderDetail,
+  head: () => ({ meta: [{ title: "Order Detail — Admin" }] }),
+  component: AdminOrderDetailPage,
 });
 
-function OrderDetail() {
-  const { order } = Route.useLoaderData();
-  const [status, setStatus] = useState(order.status);
-  const [refund, setRefund] = useState(order.refundStatus);
-  const u = getUser(order.userId); const c = getCourse(order.courseId);
-  const rows: [string, React.ReactNode][] = [["Order ID", order.id], ["Date", formatDate(order.date)], ["Payment method", order.method], ["Transaction ID", order.transactionId], ["Payment status", <StatusBadge key="s" status={status} />], ["Refund status", <StatusBadge key="r" status={refund} />]];
+function AdminOrderDetailPage() {
+  const { orderId } = Route.useParams();
+  const [order, setOrder] = useState<AdminOrderItem | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAdminOrder(orderId)
+      .then(setOrder)
+      .catch(() => setOrder(null))
+      .finally(() => setLoading(false));
+  }, [orderId]);
+
+  const handleStatusChange = async (next: AdminOrderItem["status"]) => {
+    if (!order) return;
+    try {
+      const updated = await updateAdminOrder(order.order_id, { status: next });
+      setOrder(updated);
+      toast.success(`Order updated to ${updated.status}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update order.");
+    }
+  };
+
+  if (loading) return <p className="text-sm text-muted-foreground">Loading order...</p>;
+  if (!order) return <p className="text-sm text-destructive">Order not found.</p>;
+
   return (
-    <div>
-      <PageHeader title={`Order ${order.id}`} actions={<>
-        <Button asChild variant="outline"><Link to="/admin/orders">Back</Link></Button>
-        {refund === "requested" && <Button variant="outline" onClick={() => { setRefund("rejected"); toast.success("Refund rejected"); }}>Reject refund</Button>}
-        {status === "paid" && <ConfirmDialog title="Refund this order?" description={`${formatPrice(order.amount)} will be returned and course access removed.`} confirmLabel="Refund" onConfirm={() => { setStatus("refunded"); setRefund("approved"); toast.success("Refund issued"); }} trigger={<Button variant="destructive">Issue refund</Button>} />}
-      </>} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Transaction"><dl className="space-y-3 text-sm">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-3"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}</dl></Panel>
-        <Panel title="Customer & course">
-          <p className="font-semibold">{u?.name}</p><p className="text-sm text-muted-foreground">{u?.email} · {u?.phone}</p>
-          <div className="mt-4 flex gap-3 rounded-lg border border-border p-3"><img src={c?.image} alt="" className="h-14 w-20 rounded object-cover" /><div><p className="text-sm font-medium">{c?.title}</p><p className="text-xs text-muted-foreground">List {formatPrice(c?.price ?? 0)}</p></div></div>
-          <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-muted-foreground">Discount</dt><dd>− {formatPrice(order.discount)}</dd></div>
-            <div className="flex justify-between font-bold"><dt>Total paid</dt><dd>{formatPrice(order.amount)}</dd></div>
-          </dl>
-        </Panel>
+    <div className="space-y-6">
+      <Button asChild variant="ghost" size="sm">
+        <Link to="/admin/orders">
+          <ArrowLeft className="mr-1.5 h-4 w-4" />
+          Back to orders
+        </Link>
+      </Button>
+
+      <PageHeader title={order.order_id} description={`${order.user_name} · ${order.user_email}`} />
+
+      <div className="max-w-xl space-y-4 rounded-xl border border-border bg-card p-6 shadow-soft">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">Status</span>
+          <StatusBadge status={order.status} />
+        </div>
+        <div className="grid gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+          <div>
+            <span className="text-muted-foreground">Course:</span> {order.course_title}
+          </div>
+          <div>
+            <span className="text-muted-foreground">Amount:</span> {formatPrice(order.amount)}
+          </div>
+          <div>
+            <span className="text-muted-foreground">Method:</span> {order.method}
+          </div>
+          <div>
+            <span className="text-muted-foreground">Date:</span> {formatDate(order.created_at)}
+          </div>
+        </div>
+        <div className="border-t border-border pt-4">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">Update Order Status</p>
+          <Select value={order.status} onValueChange={handleStatusChange}>
+            <SelectTrigger className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="paid">Paid</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="failed">Failed</SelectItem>
+              <SelectItem value="refunded">Refunded</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
     </div>
   );

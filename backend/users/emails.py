@@ -106,3 +106,60 @@ def send_signup_otp_email(*, to_email: str, full_name: str, otp_code: str, expir
     )
     msg.attach_alternative(html_body, "text/html")
     msg.send(fail_silently=False)
+
+
+def send_doubt_reply_email(
+    *,
+    to_email: str,
+    student_name: str,
+    lesson_title: str,
+    reply_text: str,
+    link_url: str = "",
+) -> None:
+    """Notify a student by email when Vilaiyosai replies to their lesson doubt."""
+    first_name = (student_name.strip().split() or ["Learner"])[0]
+    subject = f"Vilaiyosai has replied to your doubt — {lesson_title}"
+
+    link_line = f"\nReference link: {link_url}\n" if link_url else ""
+    text_body = (
+        f"Hi {first_name},\n\n"
+        f"Vilaiyosai has replied to your doubt on \"{lesson_title}\":\n\n"
+        f"{reply_text or '(Audio message attached)'}\n"
+        f"{link_line}\n"
+        "Log in to your course player to view the full conversation.\n\n"
+        "— Vilaiyosai"
+    )
+
+    link_html = (
+        f'<p style="margin:12px 0 0;"><a href="{link_url}" style="color:#0056B3;font-weight:600;">{link_url}</a></p>'
+        if link_url
+        else ""
+    )
+    html_body = f"""<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#F2F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #DCE8EF;">
+    <div style="background:linear-gradient(135deg,#001C3C 0%,#0056B3 65%,#2EC4CC 100%);padding:22px 28px;color:#FFFFFF;">
+      <p style="margin:0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#D6F5F6;font-weight:700;">Doubt Reply</p>
+      <h2 style="margin:6px 0 0;font-size:20px;">Vilaiyosai has replied to your doubt</h2>
+    </div>
+    <div style="padding:24px 28px;color:#001C3C;">
+      <p style="margin:0 0 10px;font-size:15px;font-weight:600;">Hi {first_name},</p>
+      <p style="margin:0 0 16px;font-size:14px;color:#4A5B6E;">Lesson: <strong>{lesson_title}</strong></p>
+      <div style="background:#F8FBFD;border-left:4px solid #2EC4CC;padding:14px 16px;border-radius:8px;font-size:14px;color:#001C3C;">
+        {reply_text or "An instructor audio reply has been posted."}
+        {link_html}
+      </div>
+    </div>
+  </div>
+</body>
+</html>"""
+
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send(fail_silently=True)
