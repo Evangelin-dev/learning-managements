@@ -1,3 +1,4 @@
+/* eslint-disable prettier/prettier */
 import { createFileRoute } from "@tanstack/react-router";
 import {
   Clock,
@@ -28,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHero } from "@/components/site/PageHero";
+import { API_BASE_URL } from "@/lib/auth";
 import { BRAND, faqs } from "@/lib/data";
 
 export const Route = createFileRoute("/_site/contact")({
@@ -67,7 +69,7 @@ function Contact() {
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!topic) {
@@ -75,18 +77,32 @@ function Contact() {
     }
 
     setSending(true);
-
-    setTimeout(() => {
-      setSending(false);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/contact/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          message: message.trim(),
+        }),
+      });
+      if (!res.ok) {
+        throw new Error("Could not send your message. Please try again.");
+      }
       setName("");
       setEmail("");
       setPhone("");
       setMessage("");
       setTopic("Course enquiry");
-      toast.success(
-        "Message received! Our team will reply within one working day.",
-      );
-    }, 900);
+      toast.success("Message received! Our team will reply within one working day.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send message.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -110,7 +126,8 @@ function Contact() {
           </h1>
 
           <p className="mt-3 text-base text-muted-foreground sm:text-lg animate-[slideInUp_0.7s_ease_both]">
-            Have questions regarding courses, payments, or enrollment? Our dedicated support team is ready to assist you.
+            Have questions regarding courses, payments, or enrollment? Our dedicated support team is
+            ready to assist you.
           </p>
         </div>
       </div>
@@ -119,9 +136,7 @@ function Contact() {
         {/* Left: Contact Form Card */}
         <div className="h-fit rounded-3xl border border-border/80 bg-white p-6 shadow-soft transition-all duration-300 hover:shadow-xl md:p-8 animate-[slideInLeft_0.6s_ease_both]">
           <div className="mb-6 border-b border-border/60 pb-5">
-            <h2 className="text-xl font-bold text-foreground sm:text-2xl">
-              Send us a message
-            </h2>
+            <h2 className="text-xl font-bold text-foreground sm:text-2xl">Send us a message</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Fill out the form below and our team will get back to you promptly.
             </p>
@@ -142,13 +157,14 @@ function Contact() {
                       key={opt.id}
                       type="button"
                       onClick={() => setTopic(opt.id)}
-                      className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-95 ${
-                        isSelected
-                          ? "border-[#007C89] bg-[#E8F8F9] text-[#007C89] shadow-sm ring-1 ring-[#007C89]"
-                          : "border-border/80 bg-surface/60 text-foreground/80 hover:border-[#2EC4CC] hover:bg-surface"
-                      }`}
+                      className={`flex items-center gap-2 rounded-xl border p-2.5 text-left text-xs font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-95 ${isSelected
+                        ? "border-[#007C89] bg-[#E8F8F9] text-[#007C89] shadow-sm ring-1 ring-[#007C89]"
+                        : "border-border/80 bg-surface/60 text-foreground/80 hover:border-[#2EC4CC] hover:bg-surface"
+                        }`}
                     >
-                      <Icon className={`h-4 w-4 shrink-0 ${isSelected ? "text-[#007C89]" : "text-muted-foreground"}`} />
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${isSelected ? "text-[#007C89]" : "text-muted-foreground"}`}
+                      />
                       <span className="truncate">{opt.label}</span>
                     </button>
                   );
@@ -306,9 +322,8 @@ function Contact() {
                 target={href?.startsWith("http") ? "_blank" : undefined}
                 rel={href?.startsWith("http") ? "noreferrer" : undefined}
                 style={{ animationDelay: `${index * 80}ms` }}
-                className={`group flex items-start gap-3.5 rounded-2xl border border-border/80 bg-white p-4 transition-all duration-300 hover:-translate-y-1.5 hover:scale-[1.02] hover:border-[#2EC4CC] hover:shadow-lg ${
-                  href ? "cursor-pointer" : "cursor-default"
-                }`}
+                className={`group flex items-start gap-3.5 rounded-2xl border border-border/80 bg-white p-4 transition-all duration-300 hover:-translate-y-1.5 hover:scale-[1.02] hover:border-[#2EC4CC] hover:shadow-lg ${href ? "cursor-pointer" : "cursor-default"
+                  }`}
               >
                 <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#E8F8F9] text-[#007C89] shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-[#007C89] group-hover:text-white">
                   <Icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" />
@@ -340,7 +355,9 @@ function Contact() {
               <span>Payment or Access Issue?</span>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-              If you have completed your payment and notice any delay in course access, please include your <strong>Order ID</strong> (e.g. ORD-10482) in your message for immediate verification.
+              If you have completed your payment and notice any delay in course access, please
+              include your <strong>Order ID</strong> (e.g. ORD-10482) in your message for immediate
+              verification.
             </p>
           </div>
         </div>
