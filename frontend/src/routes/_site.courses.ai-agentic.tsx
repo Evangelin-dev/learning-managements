@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PaymentModal } from "@/components/site/PaymentModal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
@@ -36,6 +36,15 @@ import {
   testimonials,
 } from "@/lib/data";
 
+import { API_BASE_URL } from "@/lib/auth";
+
+type ApiCourse = {
+  id: number;
+  slug: string;
+  title: string;
+  status: string;
+};
+
 export const Route = createFileRoute("/_site/courses/ai-agentic")({
   head: () => ({
     meta: [
@@ -65,21 +74,59 @@ const cardClass =
 
 function Home() {
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [databaseCourseId, setDatabaseCourseId] = useState<number | undefined>();
+  const [courseLoading, setCourseLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadCourseId() {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/courses/ai-agentic/`
+        );
+
+        if (!response.ok) {
+          throw new Error("Unable to fetch course details.");
+        }
+
+        const data: ApiCourse = await response.json();
+
+        if (active && data.id && data.slug === "ai-agentic") {
+          setDatabaseCourseId(data.id);
+        }
+      } catch (error) {
+        console.error("Course ID fetch failed:", error);
+
+        if (active) {
+          setDatabaseCourseId(undefined);
+        }
+      } finally {
+        if (active) {
+          setCourseLoading(false);
+        }
+      }
+    }
+
+    loadCourseId();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const openPayment = () => setPaymentOpen(true);
 
   return (
     <main className="bg-[#FDFEED]">
       {/* HERO SECTION */}
-      
+
       <section className="relative isolate overflow-hidden bg-[#FDFEED] text-[#001C3C]">
-        {/* Soft background decorations */}
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#2EC4CC]/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-[#0056B3]/10 blur-3xl" />
 
         <div className="container-page relative py-10 sm:py-14 lg:py-20">
           <div className="max-w-4xl">
-
             <Badge className="border border-[#2EC4CC]/40 bg-[#D6F5F6] px-3 py-1.5 font-sans text-xs font-semibold text-[#007C89] hover:bg-[#D6F5F6]">
               Bestseller · Share Market Course
             </Badge>
@@ -93,7 +140,6 @@ function Home() {
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-sans text-sm">
-
               <span className="flex items-center gap-1.5 font-semibold text-[#001C3C]">
                 {COURSE.rating}
                 <Star className="h-4 w-4 fill-[#F5B942] text-[#F5B942]" />
@@ -116,7 +162,6 @@ function Home() {
                 <BarChart3 className="h-4 w-4 text-[#007C89]" />
                 {COURSE.level}
               </span>
-
             </div>
 
             <p className="mt-6 font-sans text-sm text-[#4A5B6E]">
@@ -135,26 +180,25 @@ function Home() {
                 {COURSE.language}
               </span>
             </div>
-
           </div>
         </div>
       </section>
 
-
       {/* MOBILE PURCHASE CARD */}
+
       <div className="container-page py-6 sm:py-8 lg:hidden">
         <BuyCard onBuyNow={openPayment} />
       </div>
 
       {/* COURSE CONTENT + STICKY PURCHASE CARD */}
+
       <div
         id="course-content"
         className="container-page grid scroll-mt-24 gap-8 py-8 sm:gap-12 sm:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 lg:py-16"
       >
-        {/* LEFT SIDE: SCROLLABLE COURSE DETAILS */}
         <div className="min-w-0 space-y-10 sm:space-y-14">
-
           {/* WHAT YOU WILL LEARN */}
+
           <section className={`${cardClass} p-4 sm:p-8`}>
             <SectionHeading
               eyebrow="YOUR LEARNING JOURNEY"
@@ -177,6 +221,7 @@ function Home() {
           </section>
 
           {/* COURSE INCLUDES */}
+
           <section>
             <SectionHeading
               eyebrow="COURSE BENEFITS"
@@ -212,6 +257,7 @@ function Home() {
           </section>
 
           {/* CURRICULUM */}
+
           <section>
             <SectionHeading
               eyebrow="LEARNING MODULES"
@@ -287,6 +333,7 @@ function Home() {
           </section>
 
           {/* INSTRUCTOR */}
+
           <section className={`${cardClass} p-4 sm:p-8`}>
             <SectionHeading
               eyebrow="MEET YOUR MENTOR"
@@ -313,9 +360,7 @@ function Home() {
                     {COURSE.rating} instructor rating
                   </span>
 
-                  <span>
-                    {formatNumber(COURSE.students)} students
-                  </span>
+                  <span>{formatNumber(COURSE.students)} students</span>
                 </div>
 
                 <p className="mt-4 font-sans text-sm leading-7 text-[#4A5B6E]">
@@ -326,6 +371,7 @@ function Home() {
           </section>
 
           {/* TESTIMONIALS */}
+
           <section>
             <SectionHeading
               eyebrow="STUDENT EXPERIENCES"
@@ -373,6 +419,7 @@ function Home() {
           </section>
 
           {/* FAQ */}
+
           <section>
             <SectionHeading
               eyebrow="NEED HELP?"
@@ -404,6 +451,7 @@ function Home() {
         </div>
 
         {/* RIGHT SIDE: STICKY PAYMENT CARD */}
+
         <aside className="hidden lg:block">
           <div className="sticky top-24 -mt-[560px] self-start">
             <BuyCard onBuyNow={openPayment} />
@@ -412,6 +460,7 @@ function Home() {
       </div>
 
       {/* FINAL CTA */}
+
       <section className="container-page pb-12 pt-2 sm:pb-20 sm:pt-4">
         <div className="relative overflow-hidden rounded-3xl border border-[#B8E9EB] bg-[#D6F5F6] p-5 sm:p-10 lg:p-12">
           <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#2EC4CC]/20 blur-3xl" />
@@ -489,20 +538,27 @@ function Home() {
       </section>
 
       {/* DEMO PAYMENT MODAL */}
+
       <PaymentModal
         open={paymentOpen}
         onClose={() => setPaymentOpen(false)}
         amount={COURSE.discountPrice}
         courseName={COURSE.title}
+        courseId={databaseCourseId}
         onSuccess={() => {
           console.log("Demo payment successful");
         }}
       />
+
+      {courseLoading && (
+        <span className="sr-only">Loading course information...</span>
+      )}
     </main>
   );
 }
 
 /* REUSABLE SECTION HEADING */
+
 function SectionHeading({
   eyebrow,
   title,
@@ -524,6 +580,7 @@ function SectionHeading({
 }
 
 /* PURCHASE CARD */
+
 function BuyCard({ onBuyNow }: { onBuyNow: () => void }) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[#E1E8ED] bg-white text-[#001C3C] shadow-[0_8px_30px_rgba(0,28,60,0.12)]">
