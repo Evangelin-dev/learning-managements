@@ -11,6 +11,7 @@ from courses.views import (
     AdminLessonVideoCreateView,
     AdminLessonVideoDetailView,
     CourseDetailView,
+    CourseListView,
     DoubtReplyCreateView,
     LessonDoubtListCreateView,
     MarkLessonCompleteView,
@@ -20,6 +21,7 @@ from courses.views import (
 app_name = "courses"
 
 urlpatterns = [
+    path("", CourseListView.as_view(), name="course-list"),
     path("admin/courses/", AdminCourseListCreateView.as_view(), name="admin-course-list"),
     path("admin/courses/<int:pk>/", AdminCourseDetailView.as_view(), name="admin-course-detail"),
     path("admin/courses/<int:course_id>/lessons/", AdminLessonCreateView.as_view(), name="admin-lesson-create"),

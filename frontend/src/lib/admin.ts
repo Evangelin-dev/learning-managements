@@ -145,6 +145,7 @@ export type LessonVideoItem = {
   video_file: string | null;
   video_url: string;
   video_src: string;
+  thumbnail_src?: string;
   duration_seconds: number;
   order: number;
   captions_vtt: string;
@@ -182,12 +183,31 @@ export function createAdminCourse(payload: {
   slug: string;
   title: string;
   subtitle?: string;
+  description?: string;
   price?: number;
   discount_price?: number;
 }): Promise<CourseItem> {
   return adminFetch<CourseItem>("/api/courses/admin/courses/", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminCourse(
+  courseId: number,
+  payload: Partial<
+    Pick<CourseItem, "title" | "slug" | "subtitle" | "price" | "discount_price" | "status">
+  >,
+): Promise<CourseItem> {
+  return adminFetch<CourseItem>(`/api/courses/admin/courses/${courseId}/`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminCourse(courseId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/admin/courses/${courseId}/`, {
+    method: "DELETE",
   });
 }
 

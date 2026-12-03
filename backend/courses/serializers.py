@@ -11,6 +11,7 @@ from courses.models import (
 
 class LessonVideoSerializer(serializers.ModelSerializer):
     video_src = serializers.SerializerMethodField()
+    thumbnail_src = serializers.SerializerMethodField()
 
     class Meta:
         model = LessonVideo
@@ -21,6 +22,8 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "video_file",
             "video_url",
             "video_src",
+            "thumbnail",
+            "thumbnail_src",
             "duration_seconds",
             "order",
             "captions_vtt",
@@ -28,7 +31,7 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "lesson", "video_src", "created_at", "updated_at"]
+        read_only_fields = ["id", "lesson", "video_src", "thumbnail_src", "created_at", "updated_at"]
 
     def get_video_src(self, obj: LessonVideo) -> str:
         if obj.video_file:
@@ -36,6 +39,13 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             url = obj.video_file.url
             return request.build_absolute_uri(url) if request else url
         return obj.video_url or ""
+
+    def get_thumbnail_src(self, obj: LessonVideo) -> str:
+        if obj.thumbnail:
+            request = self.context.get("request")
+            url = obj.thumbnail.url
+            return request.build_absolute_uri(url) if request else url
+        return ""
 
 
 class LessonSerializer(serializers.ModelSerializer):

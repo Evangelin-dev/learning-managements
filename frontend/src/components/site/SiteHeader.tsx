@@ -29,6 +29,7 @@ import { Logo } from "./Logo";
 
 const nav = [
   { to: "/", label: "Home" },
+  { to: "/courses", label: "Courses" },
   { to: "/courses/ai-agentic", label: "Flagship Course" },
   { to: "/about", label: "About Us" },
   { to: "/contact", label: "Contact" },
