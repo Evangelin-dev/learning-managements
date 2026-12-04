@@ -229,6 +229,7 @@ class DoubtReplyCreateView(APIView):
             audio_file=audio_file,
             is_instructor_reply=is_instructor,
         )
+        thread.save(update_fields=["updated_at"])
 
         if is_instructor and thread.student.email:
             send_doubt_reply_email(

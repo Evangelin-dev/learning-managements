@@ -9,9 +9,15 @@ import {
   Square,
   Trash2,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { EmptyState, PageHeader, StatusBadge, UserAvatar } from "@/components/dashboard/common";
+import {
+  ConfirmDialog,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+  UserAvatar,
+} from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -40,21 +46,49 @@ export const Route = createFileRoute("/admin/doubts")({
 function AdminDoubtsPage() {
   const [q, setQ] = useState("");
   const [resolved, setResolved] = useState("all");
+  const [lessonFilter, setLessonFilter] = useState("all");
   const [doubts, setDoubts] = useState<DoubtThreadItem[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [replyText, setReplyText] = useState<Record<number, string>>({});
-  const [replyLink, setReplyLink] = useState<Record<number, string>>({});
-  const [replyAudio, setReplyAudio] = useState<Record<number, File | null>>({});
-  const [audioPreviewUrl, setAudioPreviewUrl] = useState<Record<number, string>>({});
-  const [sendingId, setSendingId] = useState<number | null>(null);
-  const [recordingId, setRecordingId] = useState<number | null>(null);
+  const [replyText, setReplyText] = useState("");
+  const [replyLink, setReplyLink] = useState("");
+  const [replyAudio, setReplyAudio] = useState<File | null>(null);
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState("");
+  const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<
+    { type: "thread"; id: number } | { type: "reply"; threadId: number; id: number } | null
+  >(null);
 
-  const toggleRecord = async (threadId: number) => {
-    if (recordingId === threadId && recorderRef.current) {
+  useEffect(() => {
+    setLoading(true);
+    fetchAdminDoubts({ q: q.trim(), resolved })
+      .then((list) => {
+        setDoubts(list);
+        if (list.length > 0 && !list.some((d) => d.id === selectedId)) {
+          setSelectedId(list[0].id);
+        }
+      })
+      .catch(() => setDoubts([]))
+      .finally(() => setLoading(false));
+  }, [q, resolved]);
+
+  const lessons = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const d of doubts) map.set(d.lesson, d.lesson_title);
+    return Array.from(map.entries());
+  }, [doubts]);
+
+  const filtered =
+    lessonFilter === "all" ? doubts : doubts.filter((d) => String(d.lesson) === lessonFilter);
+  const activeThread = filtered.find((d) => d.id === selectedId) ?? filtered[0] ?? null;
+
+  const toggleRecord = async () => {
+    if (recording && recorderRef.current) {
       recorderRef.current.stop();
-      setRecordingId(null);
+      setRecording(false);
       return;
     }
     try {
@@ -67,57 +101,50 @@ function AdminDoubtsPage() {
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: "audio/webm" });
-        const file = new File([blob], `reply-${threadId}.webm`, { type: "audio/webm" });
-        setReplyAudio((p) => ({ ...p, [threadId]: file }));
-        setAudioPreviewUrl((p) => ({ ...p, [threadId]: URL.createObjectURL(blob) }));
+        setReplyAudio(new File([blob], `reply-${Date.now()}.webm`, { type: "audio/webm" }));
+        setAudioPreviewUrl(URL.createObjectURL(blob));
         toast.success("Audio recorded! Preview it below before sending.");
       };
       recorderRef.current = recorder;
       recorder.start();
-      setRecordingId(threadId);
+      setRecording(true);
     } catch {
       toast.error("Microphone permission denied or unavailable.");
     }
   };
 
-  useEffect(() => {
-    setLoading(true);
-    fetchAdminDoubts({ q: q.trim(), resolved })
-      .then(setDoubts)
-      .catch(() => setDoubts([]))
-      .finally(() => setLoading(false));
-  }, [q, resolved]);
-
-  const handleReply = async (e: FormEvent, threadId: number) => {
+  const handleReply = async (e: FormEvent) => {
     e.preventDefault();
-    const message = (replyText[threadId] || "").trim();
-    const linkUrl = (replyLink[threadId] || "").trim();
-    const audio = replyAudio[threadId] || null;
-    if (!message && !linkUrl && !audio) {
-      toast.error("Enter a reply message, link, or audio file.");
+    if (!activeThread) return;
+    const message = replyText.trim();
+    const linkUrl = replyLink.trim();
+    if (!message && !linkUrl && !replyAudio) {
+      toast.error("Enter a reply message, link, or audio.");
       return;
     }
 
     const fd = new FormData();
     if (message) fd.append("message", message);
     if (linkUrl) fd.append("link_url", linkUrl);
-    if (audio) fd.append("audio_file", audio);
+    if (replyAudio) fd.append("audio_file", replyAudio);
 
-    setSendingId(threadId);
+    setSending(true);
     try {
-      const created = await replyToDoubt(threadId, fd);
+      const created = await replyToDoubt(activeThread.id, fd);
       setDoubts((prev) =>
-        prev.map((d) => (d.id === threadId ? { ...d, replies: [...d.replies, created] } : d)),
+        prev.map((d) =>
+          d.id === activeThread.id ? { ...d, replies: [...d.replies, created] } : d,
+        ),
       );
-      setReplyText((p) => ({ ...p, [threadId]: "" }));
-      setReplyLink((p) => ({ ...p, [threadId]: "" }));
-      setReplyAudio((p) => ({ ...p, [threadId]: null }));
-      setAudioPreviewUrl((p) => ({ ...p, [threadId]: "" }));
+      setReplyText("");
+      setReplyLink("");
+      setReplyAudio(null);
+      setAudioPreviewUrl("");
       toast.success("Reply sent & student notified by email.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send reply.");
     } finally {
-      setSendingId(null);
+      setSending(false);
     }
   };
 
@@ -132,13 +159,13 @@ function AdminDoubtsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader
         title="Doubt Management"
-        description="Reply to student doubts with text, links, or audio messages."
+        description="Filter by lesson and reply to student doubt threads."
       />
 
-      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -148,8 +175,21 @@ function AdminDoubtsPage() {
             className="bg-surface pl-9"
           />
         </div>
+        <Select value={lessonFilter} onValueChange={setLessonFilter}>
+          <SelectTrigger className="bg-surface sm:w-48">
+            <SelectValue placeholder="All lessons" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All lessons</SelectItem>
+            {lessons.map(([id, title]) => (
+              <SelectItem key={id} value={String(id)}>
+                {title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={resolved} onValueChange={setResolved}>
-          <SelectTrigger className="bg-surface sm:w-44">
+          <SelectTrigger className="bg-surface sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -162,81 +202,136 @@ function AdminDoubtsPage() {
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading doubts...</p>
-      ) : doubts.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState icon={MessageCircle} title="No doubts found" />
       ) : (
-        <div className="space-y-4">
-          {doubts.map((thread) => (
-            <div
-              key={thread.id}
-              className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <UserAvatar initials={thread.student_initials} size="sm" />
-                  <div>
-                    <p className="font-semibold">{thread.student_name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {thread.lesson_title} · {formatDate(thread.created_at)}
-                    </p>
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+          <aside className="max-h-[600px] space-y-2 overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-soft">
+            {filtered.map((thread) => {
+              const lastReply = thread.replies[thread.replies.length - 1];
+              const needsReply =
+                !thread.is_resolved && (!lastReply || !lastReply.is_instructor_reply);
+              return (
+                <button
+                  key={thread.id}
+                  type="button"
+                  onClick={() => setSelectedId(thread.id)}
+                  className={`w-full rounded-lg p-3 text-left transition-colors ${activeThread?.id === thread.id
+                    ? "bg-primary/10 ring-1 ring-primary/30"
+                    : "hover:bg-muted/50"
+                    }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-semibold">{thread.student_name}</span>
+                    <div className="flex items-center gap-1.5">
+                      {needsReply && (
+                        <span className="rounded-full bg-warning/20 px-2 py-0.5 text-[10px] font-semibold text-warning">
+                          Needs reply
+                        </span>
+                      )}
+                      <StatusBadge status={thread.is_resolved ? "resolved" : "open"} />
+                    </div>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] font-medium text-primary">
+                    {thread.lesson_title}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                    {thread.question}
+                  </p>
+                  <p className="mt-1.5 text-[10px] text-muted-foreground">
+                    {thread.replies.length} repl{thread.replies.length === 1 ? "y" : "ies"} ·{" "}
+                    {formatDate(thread.created_at)}
+                  </p>
+                </button>
+              );
+            })}
+          </aside>
+
+          {activeThread && (
+            <div className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-soft">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+                  <div className="flex items-center gap-3">
+                    <UserAvatar initials={activeThread.student_initials} size="sm" />
+                    <div>
+                      <p className="font-semibold">{activeThread.student_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        Lesson: <strong>{activeThread.lesson_title}</strong> ·{" "}
+                        {formatDate(activeThread.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {activeThread.course_slug && (
+                      <Button asChild variant="outline" size="sm">
+                        <Link to="/learn/$courseId" params={{ courseId: activeThread.course_slug }}>
+                          Open Lesson
+                        </Link>
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleResolved(activeThread)}
+                    >
+                      <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                      {activeThread.is_resolved ? "Reopen" : "Mark resolved"}
+                    </Button>
+                    <ConfirmDialog
+                      trigger={
+                        <Button variant="ghost" size="icon" aria-label="Delete discussion">
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      }
+                      title="Delete discussion?"
+                      description="This will permanently delete this doubt thread and all its replies."
+                      confirmLabel="Delete"
+                      onConfirm={async () => {
+                        await deleteDoubtThread(activeThread.id);
+                        setDoubts((prev) => prev.filter((d) => d.id !== activeThread.id));
+                        toast.success("Discussion deleted.");
+                      }}
+                    />
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <StatusBadge status={thread.is_resolved ? "resolved" : "open"} />
-                  {thread.course_slug && (
-                    <Button asChild variant="outline" size="sm">
-                      <Link to="/learn/$courseId" params={{ courseId: thread.course_slug }}>
-                        Open Lesson
-                      </Link>
-                    </Button>
-                  )}
-                  <Button variant="outline" size="sm" onClick={() => toggleResolved(thread)}>
-                    <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
-                    {thread.is_resolved ? "Reopen" : "Mark resolved"}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={async () => {
-                      await deleteDoubtThread(thread.id);
-                      setDoubts((prev) => prev.filter((d) => d.id !== thread.id));
-                      toast.success("Discussion deleted.");
-                    }}
-                    aria-label="Delete discussion"
-                  >
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
 
-              <p className="rounded-lg bg-muted/40 p-3 text-sm">{thread.question}</p>
+                <div className="rounded-lg bg-muted/40 p-3.5 text-sm">{activeThread.question}</div>
 
-              {thread.replies.length > 0 && (
-                <div className="space-y-2 border-l-2 border-primary/30 pl-4">
-                  {thread.replies.map((r) => (
-                    <div key={r.id} className="rounded-lg bg-background p-3 text-sm">
+                <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
+                  {activeThread.replies.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-lg border border-border bg-background p-3 text-sm"
+                    >
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold text-primary">
                           {r.author_name} {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
                         </p>
-                        <button
-                          type="button"
-                          onClick={async () => {
+                        <ConfirmDialog
+                          trigger={
+                            <button
+                              type="button"
+                              className="text-destructive cursor-pointer hover:opacity-80 "
+                              aria-label="Delete reply"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          }
+                          title="Delete reply?"
+                          description="This action cannot be undone."
+                          confirmLabel="Delete"
+                          onConfirm={async () => {
                             await deleteDoubtReply(r.id);
                             setDoubts((prev) =>
                               prev.map((d) =>
-                                d.id === thread.id
+                                d.id === activeThread.id
                                   ? { ...d, replies: d.replies.filter((x) => x.id !== r.id) }
                                   : d,
                               ),
                             );
                             toast.success("Reply deleted.");
                           }}
-                          className="text-destructive hover:opacity-80"
-                          aria-label="Delete reply"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        />
                       </div>
                       {r.message && <p className="mt-1">{r.message}</p>}
                       {r.link_url && (
@@ -256,30 +351,30 @@ function AdminDoubtsPage() {
                     </div>
                   ))}
                 </div>
-              )}
+              </div>
 
-              <form onSubmit={(e) => handleReply(e, thread.id)} className="space-y-2 border-t pt-3">
+              <form onSubmit={handleReply} className="mt-4 space-y-2 border-t border-border pt-4">
                 <Textarea
                   rows={2}
-                  value={replyText[thread.id] || ""}
-                  onChange={(e) => setReplyText((p) => ({ ...p, [thread.id]: e.target.value }))}
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
                   placeholder="Write an instructor reply..."
                 />
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Input
                     type="url"
-                    value={replyLink[thread.id] || ""}
-                    onChange={(e) => setReplyLink((p) => ({ ...p, [thread.id]: e.target.value }))}
+                    value={replyLink}
+                    onChange={(e) => setReplyLink(e.target.value)}
                     placeholder="Optional YouTube / reference link"
                   />
                   <div className="flex items-center gap-2">
                     <Button
                       type="button"
                       size="sm"
-                      variant={recordingId === thread.id ? "destructive" : "outline"}
-                      onClick={() => toggleRecord(thread.id)}
+                      variant={recording ? "destructive" : "outline"}
+                      onClick={toggleRecord}
                     >
-                      {recordingId === thread.id ? (
+                      {recording ? (
                         <>
                           <Square className="mr-1.5 h-3.5 w-3.5" />
                           Stop
@@ -287,45 +382,40 @@ function AdminDoubtsPage() {
                       ) : (
                         <>
                           <Mic className="mr-1.5 h-3.5 w-3.5" />
-                          Record Audio
+                          Record
                         </>
                       )}
                     </Button>
                     <Input
                       type="file"
                       accept="audio/*"
-                      onChange={(e) =>
-                        setReplyAudio((p) => ({
-                          ...p,
-                          [thread.id]: e.target.files?.[0] || null,
-                        }))
-                      }
+                      onChange={(e) => setReplyAudio(e.target.files?.[0] || null)}
                     />
                   </div>
                 </div>
-                {audioPreviewUrl[thread.id] && (
+                {audioPreviewUrl && (
                   <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-2">
-                    <audio controls src={audioPreviewUrl[thread.id]} className="h-8 flex-1" />
+                    <audio controls src={audioPreviewUrl} className="h-8 flex-1" />
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
                       onClick={() => {
-                        setReplyAudio((p) => ({ ...p, [thread.id]: null }));
-                        setAudioPreviewUrl((p) => ({ ...p, [thread.id]: "" }));
+                        setReplyAudio(null);
+                        setAudioPreviewUrl("");
                       }}
                     >
                       Clear
                     </Button>
                   </div>
                 )}
-                <Button type="submit" size="sm" disabled={sendingId === thread.id}>
+                <Button type="submit" size="sm" disabled={sending}>
                   <Send className="mr-1.5 h-3.5 w-3.5" />
-                  {sendingId === thread.id ? "Sending..." : "Send reply"}
+                  {sending ? "Sending..." : "Send reply"}
                 </Button>
               </form>
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>

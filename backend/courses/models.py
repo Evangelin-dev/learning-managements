@@ -25,7 +25,7 @@ class Course(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-updated_at"]
 
     def __str__(self) -> str:
         return self.title
@@ -141,7 +141,7 @@ class DoubtThread(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-updated_at"]
 
     def __str__(self) -> str:
         return f"Doubt #{self.id} by {self.student.email}"

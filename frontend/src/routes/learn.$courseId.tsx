@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmDialog } from "@/components/dashboard/common";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,9 @@ function CoursePlayerPage() {
   const [question, setQuestion] = useState("");
   const [replyText, setReplyText] = useState<Record<number, string>>({});
   const [replyLink, setReplyLink] = useState<Record<number, string>>({});
+  const [confirmDelete, setConfirmDelete] = useState<
+    { type: "thread"; id: number } | { type: "reply"; threadId: number; id: number } | null
+  >(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -87,11 +91,11 @@ function CoursePlayerPage() {
         setCourse((prev) =>
           prev
             ? {
-                ...prev,
-                lessons: prev.lessons.map((l) =>
-                  l.id === activeLesson.id ? { ...l, is_completed: true } : l,
-                ),
-              }
+              ...prev,
+              lessons: prev.lessons.map((l) =>
+                l.id === activeLesson.id ? { ...l, is_completed: true } : l,
+              ),
+            }
             : prev,
         );
         toast.success("Lesson marked as completed!");
@@ -117,11 +121,11 @@ function CoursePlayerPage() {
       setCourse((prev) =>
         prev
           ? {
-              ...prev,
-              lessons: prev.lessons.map((l) =>
-                l.id === activeLesson.id ? { ...l, is_bookmarked: data.bookmarked } : l,
-              ),
-            }
+            ...prev,
+            lessons: prev.lessons.map((l) =>
+              l.id === activeLesson.id ? { ...l, is_bookmarked: data.bookmarked } : l,
+            ),
+          }
           : prev,
       );
       toast.success(data.bookmarked ? "Lesson bookmarked" : "Bookmark removed");
@@ -303,9 +307,20 @@ function CoursePlayerPage() {
                           <div className="flex items-center gap-2">
                             <span>{thread.is_resolved ? "Resolved" : "Open"}</span>
                             {canReply && (
-                              <button
-                                type="button"
-                                onClick={async () => {
+                              <ConfirmDialog
+                                trigger={
+                                  <button
+                                    type="button"
+                                    className="text-destructive hover:opacity-80"
+                                    aria-label="Delete discussion"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                }
+                                title="Delete discussion?"
+                                description="This will permanently delete this doubt thread and all its replies."
+                                confirmLabel="Delete"
+                                onConfirm={async () => {
                                   try {
                                     await deleteDoubtThread(thread.id);
                                     setDoubts((prev) => prev.filter((d) => d.id !== thread.id));
@@ -314,11 +329,7 @@ function CoursePlayerPage() {
                                     toast.error("Could not delete discussion.");
                                   }
                                 }}
-                                className="text-destructive hover:opacity-80"
-                                aria-label="Delete discussion"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
+                              />
                             )}
                           </div>
                         </div>
@@ -334,18 +345,29 @@ function CoursePlayerPage() {
                                     {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
                                   </p>
                                   {user && (user.role === "admin" || user.id === r.author) && (
-                                    <button
-                                      type="button"
-                                      onClick={async () => {
+                                    <ConfirmDialog
+                                      trigger={
+                                        <button
+                                          type="button"
+                                          className="text-destructive hover:opacity-80 cursor-pointer"
+                                          aria-label="Delete reply"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </button>
+                                      }
+                                      title="Delete reply?"
+                                      description="This action cannot be undone."
+                                      confirmLabel="Delete"
+                                      onConfirm={async () => {
                                         try {
                                           await deleteDoubtReply(r.id);
                                           setDoubts((prev) =>
                                             prev.map((d) =>
                                               d.id === thread.id
                                                 ? {
-                                                    ...d,
-                                                    replies: d.replies.filter((x) => x.id !== r.id),
-                                                  }
+                                                  ...d,
+                                                  replies: d.replies.filter((x) => x.id !== r.id),
+                                                }
                                                 : d,
                                             ),
                                           );
@@ -354,11 +376,7 @@ function CoursePlayerPage() {
                                           toast.error("Could not delete reply.");
                                         }
                                       }}
-                                      className="text-destructive hover:opacity-80"
-                                      aria-label="Delete reply"
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </button>
+                                    />
                                   )}
                                 </div>
                                 {r.message && <p className="mt-1">{r.message}</p>}
@@ -433,11 +451,10 @@ function CoursePlayerPage() {
                     setActiveLessonId(l.id);
                     setActiveVideoIndex(0);
                   }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${
-                    l.id === activeLessonId
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${l.id === activeLessonId
                       ? "bg-primary/10 font-semibold text-primary"
                       : "hover:bg-muted/60"
-                  }`}
+                    }`}
                 >
                   <span className="truncate">
                     {idx + 1}. {l.title}
