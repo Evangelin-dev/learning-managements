@@ -5,12 +5,13 @@ type Props = {
   title: string;
   src?: string;
   captionsVtt?: string;
+  watermarkEmail?: string;
   onEnded?: () => void;
 };
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.15, 1.25, 1.5, 1.75, 2] as const;
 
-export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
+export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -93,6 +94,11 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-white/70">
             No video uploaded for this lesson yet.
+          </div>
+        )}
+        {src && watermarkEmail && (
+          <div className="pointer-events-none absolute right-3 top-3 select-none rounded bg-black/40 px-2 py-0.5 text-[11px] font-medium text-white/60">
+            {watermarkEmail}
           </div>
         )}
         {src && !playing && (

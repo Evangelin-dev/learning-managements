@@ -389,3 +389,29 @@ class AdminDoubtDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = DoubtThreadSerializer
     queryset = DoubtThread.objects.all()
+
+
+class DoubtThreadDeleteView(APIView):
+    """Allow the thread creator or an admin to delete a doubt thread."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, thread_id: int):
+        thread = get_object_or_404(DoubtThread, pk=thread_id)
+        if not _is_admin(request.user) and thread.student_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        thread.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DoubtReplyDeleteView(APIView):
+    """Allow the reply author or an admin to delete a doubt reply."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, reply_id: int):
+        reply = get_object_or_404(DoubtReply, pk=reply_id)
+        if not _is_admin(request.user) and reply.author_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        reply.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

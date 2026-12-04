@@ -290,6 +290,7 @@ export type DoubtThreadItem = {
   id: number;
   lesson: number;
   lesson_title: string;
+  course_slug?: string;
   student: number;
   student_name: string;
   student_email: string;
@@ -325,6 +326,18 @@ export function updateAdminDoubt(
   return adminFetch<DoubtThreadItem>(`/api/courses/admin/doubts/${threadId}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export function deleteDoubtThread(threadId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/doubts/${threadId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function deleteDoubtReply(replyId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/doubt-replies/${replyId}/`, {
+    method: "DELETE",
   });
 }
 

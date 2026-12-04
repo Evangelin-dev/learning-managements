@@ -1,6 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CheckCircle2, ExternalLink, MessageCircle, Search, Send } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  CheckCircle2,
+  ExternalLink,
+  MessageCircle,
+  Mic,
+  Search,
+  Send,
+  Square,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, StatusBadge, UserAvatar } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
@@ -14,6 +23,8 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  deleteDoubtReply,
+  deleteDoubtThread,
   fetchAdminDoubts,
   replyToDoubt,
   updateAdminDoubt,
@@ -35,7 +46,39 @@ function AdminDoubtsPage() {
   const [replyText, setReplyText] = useState<Record<number, string>>({});
   const [replyLink, setReplyLink] = useState<Record<number, string>>({});
   const [replyAudio, setReplyAudio] = useState<Record<number, File | null>>({});
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<Record<number, string>>({});
   const [sendingId, setSendingId] = useState<number | null>(null);
+  const [recordingId, setRecordingId] = useState<number | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+
+  const toggleRecord = async (threadId: number) => {
+    if (recordingId === threadId && recorderRef.current) {
+      recorderRef.current.stop();
+      setRecordingId(null);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks, { type: "audio/webm" });
+        const file = new File([blob], `reply-${threadId}.webm`, { type: "audio/webm" });
+        setReplyAudio((p) => ({ ...p, [threadId]: file }));
+        setAudioPreviewUrl((p) => ({ ...p, [threadId]: URL.createObjectURL(blob) }));
+        toast.success("Audio recorded! Preview it below before sending.");
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecordingId(threadId);
+    } catch {
+      toast.error("Microphone permission denied or unavailable.");
+    }
+  };
 
   useEffect(() => {
     setLoading(true);
@@ -69,6 +112,7 @@ function AdminDoubtsPage() {
       setReplyText((p) => ({ ...p, [threadId]: "" }));
       setReplyLink((p) => ({ ...p, [threadId]: "" }));
       setReplyAudio((p) => ({ ...p, [threadId]: null }));
+      setAudioPreviewUrl((p) => ({ ...p, [threadId]: "" }));
       toast.success("Reply sent & student notified by email.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not send reply.");
@@ -139,9 +183,28 @@ function AdminDoubtsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge status={thread.is_resolved ? "resolved" : "open"} />
+                  {thread.course_slug && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link to="/learn/$courseId" params={{ courseId: thread.course_slug }}>
+                        Open Lesson
+                      </Link>
+                    </Button>
+                  )}
                   <Button variant="outline" size="sm" onClick={() => toggleResolved(thread)}>
                     <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
                     {thread.is_resolved ? "Reopen" : "Mark resolved"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={async () => {
+                      await deleteDoubtThread(thread.id);
+                      setDoubts((prev) => prev.filter((d) => d.id !== thread.id));
+                      toast.success("Discussion deleted.");
+                    }}
+                    aria-label="Delete discussion"
+                  >
+                    <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
               </div>
@@ -152,9 +215,29 @@ function AdminDoubtsPage() {
                 <div className="space-y-2 border-l-2 border-primary/30 pl-4">
                   {thread.replies.map((r) => (
                     <div key={r.id} className="rounded-lg bg-background p-3 text-sm">
-                      <p className="text-xs font-semibold text-primary">
-                        {r.author_name} {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
-                      </p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-xs font-semibold text-primary">
+                          {r.author_name} {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await deleteDoubtReply(r.id);
+                            setDoubts((prev) =>
+                              prev.map((d) =>
+                                d.id === thread.id
+                                  ? { ...d, replies: d.replies.filter((x) => x.id !== r.id) }
+                                  : d,
+                              ),
+                            );
+                            toast.success("Reply deleted.");
+                          }}
+                          className="text-destructive hover:opacity-80"
+                          aria-label="Delete reply"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                       {r.message && <p className="mt-1">{r.message}</p>}
                       {r.link_url && (
                         <a
@@ -189,17 +272,53 @@ function AdminDoubtsPage() {
                     onChange={(e) => setReplyLink((p) => ({ ...p, [thread.id]: e.target.value }))}
                     placeholder="Optional YouTube / reference link"
                   />
-                  <Input
-                    type="file"
-                    accept="audio/*"
-                    onChange={(e) =>
-                      setReplyAudio((p) => ({
-                        ...p,
-                        [thread.id]: e.target.files?.[0] || null,
-                      }))
-                    }
-                  />
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={recordingId === thread.id ? "destructive" : "outline"}
+                      onClick={() => toggleRecord(thread.id)}
+                    >
+                      {recordingId === thread.id ? (
+                        <>
+                          <Square className="mr-1.5 h-3.5 w-3.5" />
+                          Stop
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="mr-1.5 h-3.5 w-3.5" />
+                          Record Audio
+                        </>
+                      )}
+                    </Button>
+                    <Input
+                      type="file"
+                      accept="audio/*"
+                      onChange={(e) =>
+                        setReplyAudio((p) => ({
+                          ...p,
+                          [thread.id]: e.target.files?.[0] || null,
+                        }))
+                      }
+                    />
+                  </div>
                 </div>
+                {audioPreviewUrl[thread.id] && (
+                  <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-2">
+                    <audio controls src={audioPreviewUrl[thread.id]} className="h-8 flex-1" />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setReplyAudio((p) => ({ ...p, [thread.id]: null }));
+                        setAudioPreviewUrl((p) => ({ ...p, [thread.id]: "" }));
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                )}
                 <Button type="submit" size="sm" disabled={sendingId === thread.id}>
                   <Send className="mr-1.5 h-3.5 w-3.5" />
                   {sendingId === thread.id ? "Sending..." : "Send reply"}

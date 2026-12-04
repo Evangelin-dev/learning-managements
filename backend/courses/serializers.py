@@ -156,6 +156,7 @@ class DoubtThreadSerializer(serializers.ModelSerializer):
     student_email = serializers.CharField(source="student.email", read_only=True)
     student_initials = serializers.CharField(source="student.initials", read_only=True)
     lesson_title = serializers.CharField(source="lesson.title", read_only=True)
+    course_slug = serializers.CharField(source="lesson.course.slug", read_only=True)
     replies = DoubtReplySerializer(many=True, read_only=True)
 
     class Meta:
@@ -164,6 +165,7 @@ class DoubtThreadSerializer(serializers.ModelSerializer):
             "id",
             "lesson",
             "lesson_title",
+            "course_slug",
             "student",
             "student_name",
             "student_email",

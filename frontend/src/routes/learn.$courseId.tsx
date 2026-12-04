@@ -7,6 +7,7 @@ import {
   MessageSquarePlus,
   PlayCircle,
   Send,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -14,7 +15,13 @@ import { VideoPlayer } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import type { CourseItem, DoubtThreadItem, LessonItem } from "@/lib/admin";
+import {
+  deleteDoubtReply,
+  deleteDoubtThread,
+  type CourseItem,
+  type DoubtThreadItem,
+  type LessonItem,
+} from "@/lib/admin";
 import { API_BASE_URL, getStoredSession, useAuth } from "@/lib/auth";
 import { COURSE } from "@/lib/data";
 
@@ -230,9 +237,11 @@ function CoursePlayerPage() {
       <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">
           <VideoPlayer
+            key={`${activeLesson?.id ?? 0}-${activeVideo?.id ?? 0}`}
             title={activeVideo?.title ?? activeLesson?.title ?? displayTitle}
             src={activeVideo?.video_src}
             captionsVtt={activeVideo?.captions_vtt}
+            watermarkEmail={user?.email}
             onEnded={handleCompleteLesson}
           />
 
@@ -291,7 +300,27 @@ function CoursePlayerPage() {
                           <span className="font-semibold text-foreground">
                             {thread.student_name}
                           </span>
-                          <span>{thread.is_resolved ? "Resolved" : "Open"}</span>
+                          <div className="flex items-center gap-2">
+                            <span>{thread.is_resolved ? "Resolved" : "Open"}</span>
+                            {canReply && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await deleteDoubtThread(thread.id);
+                                    setDoubts((prev) => prev.filter((d) => d.id !== thread.id));
+                                    toast.success("Discussion deleted.");
+                                  } catch {
+                                    toast.error("Could not delete discussion.");
+                                  }
+                                }}
+                                className="text-destructive hover:opacity-80"
+                                aria-label="Delete discussion"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
                         <p className="text-sm">{thread.question}</p>
 
@@ -299,10 +328,39 @@ function CoursePlayerPage() {
                           <div className="space-y-2 border-l-2 border-primary/30 pl-3">
                             {thread.replies.map((r) => (
                               <div key={r.id} className="rounded bg-muted/40 p-2.5 text-sm">
-                                <p className="text-xs font-semibold text-primary">
-                                  {r.author_name}{" "}
-                                  {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
-                                </p>
+                                <div className="flex items-center justify-between">
+                                  <p className="text-xs font-semibold text-primary">
+                                    {r.author_name}{" "}
+                                    {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
+                                  </p>
+                                  {user && (user.role === "admin" || user.id === r.author) && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await deleteDoubtReply(r.id);
+                                          setDoubts((prev) =>
+                                            prev.map((d) =>
+                                              d.id === thread.id
+                                                ? {
+                                                    ...d,
+                                                    replies: d.replies.filter((x) => x.id !== r.id),
+                                                  }
+                                                : d,
+                                            ),
+                                          );
+                                          toast.success("Reply deleted.");
+                                        } catch {
+                                          toast.error("Could not delete reply.");
+                                        }
+                                      }}
+                                      className="text-destructive hover:opacity-80"
+                                      aria-label="Delete reply"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                </div>
                                 {r.message && <p className="mt-1">{r.message}</p>}
                                 {r.link_url && (
                                   <a

@@ -13,6 +13,8 @@ from courses.views import (
     CourseDetailView,
     CourseListView,
     DoubtReplyCreateView,
+    DoubtReplyDeleteView,
+    DoubtThreadDeleteView,
     LessonDoubtListCreateView,
     MarkLessonCompleteView,
     ToggleLessonBookmarkView,
@@ -34,6 +36,8 @@ urlpatterns = [
     path("lessons/<int:lesson_id>/complete/", MarkLessonCompleteView.as_view(), name="lesson-complete"),
     path("lessons/<int:lesson_id>/bookmark/", ToggleLessonBookmarkView.as_view(), name="lesson-bookmark"),
     path("lessons/<int:lesson_id>/doubts/", LessonDoubtListCreateView.as_view(), name="lesson-doubts"),
+    path("doubts/<int:thread_id>/", DoubtThreadDeleteView.as_view(), name="doubt-delete"),
     path("doubts/<int:thread_id>/reply/", DoubtReplyCreateView.as_view(), name="doubt-reply"),
+    path("doubt-replies/<int:reply_id>/", DoubtReplyDeleteView.as_view(), name="doubt-reply-delete"),
     path("<slug:slug>/", CourseDetailView.as_view(), name="course-detail"),
 ]

@@ -11,7 +11,7 @@ import {
   Star,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -22,8 +22,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CourseItem } from "@/lib/admin";
-import { API_BASE_URL } from "@/lib/auth";
+import { API_BASE_URL, useAuth } from "@/lib/auth";
 import { COURSE, formatNumber, formatPrice, getCourse, lessonCount, type Course } from "@/lib/data";
+import { fetchEnrollments } from "@/lib/learning";
 import { VideoPlayer } from "@/components/VideoPlayer";
 
 export const Route = createFileRoute("/_site/courses/$courseId")({
@@ -90,7 +91,25 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
 
 function CourseDetail() {
   const { course } = Route.useLoaderData();
+  const { user } = useAuth();
   const [preview, setPreview] = useState(false);
+  const [purchased, setPurchased] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      setPurchased(false);
+      return;
+    }
+    if (user.role === "admin") {
+      setPurchased(true);
+      return;
+    }
+    fetchEnrollments()
+      .then((list) =>
+        setPurchased(list.some((e) => e.course_id === course.id && e.access_status === "active")),
+      )
+      .catch(() => setPurchased(false));
+  }, [user, course.id]);
   const price = course.discountPrice ?? course.price;
   const off = course.discountPrice
     ? Math.round((1 - course.discountPrice / course.price) * 100)
@@ -125,18 +144,6 @@ function CourseDetail() {
 
       <div className="container-page grid gap-10 py-10 lg:grid-cols-[1fr_380px]">
         <div className="order-2 space-y-10 lg:order-1">
-          <section className="rounded-xl border border-border bg-card p-6 shadow-soft">
-            <h2 className="text-xl font-semibold">What you'll learn</h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {course.outcomes.map((o) => (
-                <li key={o} className="flex gap-2 text-sm">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  {o}
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <section>
             <h2 className="text-xl font-semibold">About this course</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">{course.description}</p>
@@ -249,11 +256,19 @@ function CourseDetail() {
                 </span>
                 <Badge variant="success">{off}% off</Badge>
               </div>
-              <Button asChild size="lg" className="mt-4 w-full">
-                <Link to="/checkout/$courseId" params={{ courseId: course.id }}>
-                  Buy Now
-                </Link>
-              </Button>
+              {purchased ? (
+                <Button asChild size="lg" className="mt-4 w-full bg-success hover:bg-success/90">
+                  <Link to="/learn/$courseId" params={{ courseId: course.id }}>
+                    Purchased · Open Course
+                  </Link>
+                </Button>
+              ) : (
+                <Button asChild size="lg" className="mt-4 w-full">
+                  <Link to="/checkout/$courseId" params={{ courseId: course.id }}>
+                    Buy Now
+                  </Link>
+                </Button>
+              )}
               <ul className="mt-5 space-y-2.5 text-sm">
                 <li className="flex items-center gap-2">
                   <PlayCircle className="h-4 w-4 text-primary" />
