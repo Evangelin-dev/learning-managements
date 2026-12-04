@@ -39,26 +39,26 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
           ...COURSE,
           id: apiCourse.slug,
           title: apiCourse.title,
-          subtitle: apiCourse.subtitle || COURSE.subtitle,
-          description: apiCourse.description || COURSE.description,
+          subtitle: apiCourse.subtitle || "",
+          description: apiCourse.description || "",
           price: apiCourse.price,
           discountPrice: apiCourse.discount_price,
           sections:
             apiCourse.lessons.length > 0
               ? [
-                {
-                  id: "lessons",
-                  title: "Course Lessons",
-                  lessons: apiCourse.lessons.map((l) => ({
-                    id: String(l.id),
-                    title: l.title,
-                    duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
-                    seconds: l.videos[0]?.duration_seconds ?? 0,
-                    preview: true,
-                  })),
-                },
-              ]
-              : COURSE.sections,
+                  {
+                    id: "lessons",
+                    title: "Course Lessons",
+                    lessons: apiCourse.lessons.map((l) => ({
+                      id: String(l.id),
+                      title: l.title,
+                      duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
+                      seconds: l.videos[0]?.duration_seconds ?? 0,
+                      preview: true,
+                    })),
+                  },
+                ]
+              : [],
         };
         return { course: mapped, dbId: apiCourse.id };
       }
@@ -76,12 +76,12 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-        { title: `${loaderData.course.title} — Vilaiyosai` },
-        { name: "description", content: loaderData.course.subtitle },
-        { property: "og:title", content: loaderData.course.title },
-        { property: "og:description", content: loaderData.course.subtitle },
-        { property: "og:type", content: "website" },
-      ]
+          { title: `${loaderData.course.title} — Vilaiyosai` },
+          { name: "description", content: loaderData.course.subtitle },
+          { property: "og:title", content: loaderData.course.title },
+          { property: "og:description", content: loaderData.course.subtitle },
+          { property: "og:type", content: "website" },
+        ]
       : [{ title: "Course not found — Vilaiyosai" }, { name: "robots", content: "noindex" }],
   }),
   notFoundComponent: () => (
@@ -164,7 +164,7 @@ function CourseDetail() {
             </div>
             <Accordion
               type="multiple"
-              defaultValue={[course.sections[0].id]}
+              defaultValue={course.sections[0] ? [course.sections[0].id] : []}
               className="mt-4 overflow-hidden rounded-xl border border-border bg-card"
             >
               {course.sections.map((s, i) => (
@@ -280,7 +280,6 @@ function CourseDetail() {
                 className="mt-3 w-full"
                 item={{
                   id: course.id,
-                  dbId,
                   title: course.title,
                   subtitle: course.subtitle,
                   price,
@@ -315,10 +314,12 @@ function CourseDetail() {
       <Dialog open={preview} onOpenChange={setPreview}>
         <DialogContent className="max-w-3xl p-0 sm:rounded-xl">
           <DialogHeader className="px-6 pt-6">
-            <DialogTitle>Preview: {course.sections[0].lessons[0].title}</DialogTitle>
+            <DialogTitle>
+              Preview: {course.sections[0]?.lessons[0]?.title ?? course.title}
+            </DialogTitle>
           </DialogHeader>
           <div className="px-6 pb-6">
-            <VideoPlayer poster={course.image} />
+            <VideoPlayer title={course.sections[0]?.lessons[0]?.title ?? course.title} />
           </div>
         </DialogContent>
       </Dialog>
