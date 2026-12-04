@@ -82,6 +82,7 @@ INSTALLED_APPS = [
     'learning',
     'courses',
     'contact',
+     'cart',
 ]
 
 MIDDLEWARE = [

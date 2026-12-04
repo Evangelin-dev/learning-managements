@@ -26,6 +26,8 @@ import { API_BASE_URL, useAuth } from "@/lib/auth";
 import { COURSE, formatNumber, formatPrice, getCourse, lessonCount, type Course } from "@/lib/data";
 import { fetchEnrollments } from "@/lib/learning";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { AddToCartButton } from "@/components/site/AddToCartButton";
+import { removeFromCart } from "@/lib/cart";
 
 export const Route = createFileRoute("/_site/courses/$courseId")({
   loader: async ({ params }) => {
@@ -44,38 +46,42 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
           sections:
             apiCourse.lessons.length > 0
               ? [
-                  {
-                    id: "lessons",
-                    title: "Course Lessons",
-                    lessons: apiCourse.lessons.map((l) => ({
-                      id: String(l.id),
-                      title: l.title,
-                      duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
-                      seconds: l.videos[0]?.duration_seconds ?? 0,
-                      preview: true,
-                    })),
-                  },
-                ]
+                {
+                  id: "lessons",
+                  title: "Course Lessons",
+                  lessons: apiCourse.lessons.map((l) => ({
+                    id: String(l.id),
+                    title: l.title,
+                    duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
+                    seconds: l.videos[0]?.duration_seconds ?? 0,
+                    preview: true,
+                  })),
+                },
+              ]
               : COURSE.sections,
         };
-        return { course: mapped };
+        return { course: mapped, dbId: apiCourse.id };
+      }
+      if (res.status === 404) {
+        // course was deleted in the backend → also drop it from the cart
+        removeFromCart(params.courseId);
       }
     } catch {
       // fall back to static course
     }
     const course = getCourse(params.courseId);
     if (!course) throw notFound();
-    return { course };
+    return { course, dbId: undefined as number | undefined };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.course.title} — Vilaiyosai` },
-          { name: "description", content: loaderData.course.subtitle },
-          { property: "og:title", content: loaderData.course.title },
-          { property: "og:description", content: loaderData.course.subtitle },
-          { property: "og:type", content: "website" },
-        ]
+        { title: `${loaderData.course.title} — Vilaiyosai` },
+        { name: "description", content: loaderData.course.subtitle },
+        { property: "og:title", content: loaderData.course.title },
+        { property: "og:description", content: loaderData.course.subtitle },
+        { property: "og:type", content: "website" },
+      ]
       : [{ title: "Course not found — Vilaiyosai" }, { name: "robots", content: "noindex" }],
   }),
   notFoundComponent: () => (
@@ -269,6 +275,20 @@ function CourseDetail() {
                   </Link>
                 </Button>
               )}
+              <AddToCartButton
+                size="lg"
+                className="mt-3 w-full"
+                item={{
+                  id: course.id,
+                  dbId,
+                  title: course.title,
+                  subtitle: course.subtitle,
+                  price,
+                  originalPrice: course.discountPrice ? course.price : undefined,
+                  image: course.image,
+                  lessons: lessonCount(course),
+                }}
+              />
               <ul className="mt-5 space-y-2.5 text-sm">
                 <li className="flex items-center gap-2">
                   <PlayCircle className="h-4 w-4 text-primary" />

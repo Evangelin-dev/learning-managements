@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL } from "@/lib/auth";
 import { COURSE, formatPrice } from "@/lib/data";
+import { AddToCartButton } from "@/components/site/AddToCartButton";
+import { cartItemFromApi, syncCartWithCourses } from "@/lib/cart";
 
 export const Route = createFileRoute("/_site/courses/")({
   head: () => ({
@@ -36,7 +38,12 @@ function CoursesCatalogPage() {
   useEffect(() => {
     fetch(`${API_BASE_URL}/api/courses/`)
       .then((r) => (r.ok ? r.json() : []))
-      .then((data: CourseItem[]) => setCourses(Array.isArray(data) ? data : []))
+      .then((data: CourseItem[]) => {
+        const list = Array.isArray(data) ? data : [];
+        setCourses(list);
+        // remove deleted / unpublished courses from the cart
+        syncCartWithCourses(list as never);
+      })
       .catch(() => setCourses([]))
       .finally(() => setLoading(false));
   }, []);
@@ -91,7 +98,7 @@ function CoursesCatalogPage() {
                   {c.subtitle && (
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.subtitle}</p>
                   )}
-                  <div className="mt-auto flex items-center justify-between pt-5">
+                  <div className="mt-auto pt-5">
                     <div>
                       <span className="text-lg font-bold text-foreground">
                         {formatPrice(c.discount_price || c.price)}
@@ -102,11 +109,17 @@ function CoursesCatalogPage() {
                         </span>
                       )}
                     </div>
-                    <Button asChild size="sm">
-                      <Link to="/courses/$courseId" params={{ courseId: c.slug }}>
-                        View Course
-                      </Link>
-                    </Button>
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <Button asChild size="sm" className="rounded-full">
+                        <Link
+                          to={c.slug === "ai-agentic" ? "/courses/ai-agentic" : "/courses/$courseId"}
+                          params={{ courseId: c.slug }}
+                        >
+                          View Course
+                        </Link>
+                      </Button>
+                      <AddToCartButton size="sm" item={cartItemFromApi(c as never, COURSE.image)} />
+                    </div>
                   </div>
                 </div>
               </article>
