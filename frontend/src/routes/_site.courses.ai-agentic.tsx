@@ -37,6 +37,8 @@ import {
 } from "@/lib/data";
 
 import { API_BASE_URL } from "@/lib/auth";
+import { AddToCartButton } from "@/components/site/AddToCartButton";
+import type { CartItem } from "@/lib/cart";
 
 type ApiCourse = {
   id: number;
@@ -117,6 +119,17 @@ function Home() {
 
   const openPayment = () => setPaymentOpen(true);
 
+  const cartItem: Omit<CartItem, "quantity"> = {
+    id: "ai-agentic",
+    dbId: databaseCourseId,
+    title: COURSE.title,
+    subtitle: COURSE.subtitle,
+    price: COURSE.discountPrice,
+    originalPrice: COURSE.price,
+    image: COURSE.image,
+    lessons: lessonCount(),
+  };
+
   return (
     <main className="bg-[#FDFEED]">
       {/* HERO SECTION */}
@@ -187,7 +200,7 @@ function Home() {
       {/* MOBILE PURCHASE CARD */}
 
       <div className="container-page py-6 sm:py-8 lg:hidden">
-        <BuyCard onBuyNow={openPayment} />
+        <BuyCard onBuyNow={openPayment} cartItem={cartItem} />
       </div>
 
       {/* COURSE CONTENT + STICKY PURCHASE CARD */}
@@ -454,7 +467,7 @@ function Home() {
 
         <aside className="hidden lg:block">
           <div className="sticky top-24 -mt-[560px] self-start">
-            <BuyCard onBuyNow={openPayment} />
+            <BuyCard onBuyNow={openPayment} cartItem={cartItem} />
           </div>
         </aside>
       </div>
@@ -520,6 +533,8 @@ function Home() {
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
 
+              <AddToCartButton size="lg" item={cartItem} className="mt-3 h-12 w-full" />
+
               <Button
                 asChild
                 size="lg"
@@ -581,7 +596,13 @@ function SectionHeading({
 
 /* PURCHASE CARD */
 
-function BuyCard({ onBuyNow }: { onBuyNow: () => void }) {
+function BuyCard({
+  onBuyNow,
+  cartItem,
+}: {
+  onBuyNow: () => void;
+  cartItem: Omit<CartItem, "quantity">;
+}) {
   return (
     <div className="overflow-hidden rounded-2xl border border-[#E1E8ED] bg-white text-[#001C3C] shadow-[0_8px_30px_rgba(0,28,60,0.12)]">
       <Link
@@ -628,6 +649,8 @@ function BuyCard({ onBuyNow }: { onBuyNow: () => void }) {
           Buy Now
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
+
+        <AddToCartButton size="lg" item={cartItem} className="mt-3 h-12 w-full" />
 
         <Button
           asChild

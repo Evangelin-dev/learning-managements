@@ -25,6 +25,8 @@ import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL } from "@/lib/auth";
 import { COURSE, formatNumber, formatPrice, getCourse, lessonCount, type Course } from "@/lib/data";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { AddToCartButton } from "@/components/site/AddToCartButton";
+import { removeFromCart } from "@/lib/cart";
 
 export const Route = createFileRoute("/_site/courses/$courseId")({
   loader: async ({ params }) => {
@@ -57,14 +59,18 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
                 ]
               : COURSE.sections,
         };
-        return { course: mapped };
+        return { course: mapped, dbId: apiCourse.id };
+      }
+      if (res.status === 404) {
+        // course was deleted in the backend → also drop it from the cart
+        removeFromCart(params.courseId);
       }
     } catch {
       // fall back to static course
     }
     const course = getCourse(params.courseId);
     if (!course) throw notFound();
-    return { course };
+    return { course, dbId: undefined as number | undefined };
   },
   head: ({ loaderData }) => ({
     meta: loaderData
@@ -89,7 +95,7 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
 });
 
 function CourseDetail() {
-  const { course } = Route.useLoaderData();
+  const { course, dbId } = Route.useLoaderData();
   const [preview, setPreview] = useState(false);
   const price = course.discountPrice ?? course.price;
   const off = course.discountPrice
@@ -254,6 +260,20 @@ function CourseDetail() {
                   Buy Now
                 </Link>
               </Button>
+              <AddToCartButton
+                size="lg"
+                className="mt-3 w-full"
+                item={{
+                  id: course.id,
+                  dbId,
+                  title: course.title,
+                  subtitle: course.subtitle,
+                  price,
+                  originalPrice: course.discountPrice ? course.price : undefined,
+                  image: course.image,
+                  lessons: lessonCount(course),
+                }}
+              />
               <ul className="mt-5 space-y-2.5 text-sm">
                 <li className="flex items-center gap-2">
                   <PlayCircle className="h-4 w-4 text-primary" />
