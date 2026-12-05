@@ -43,12 +43,6 @@ export function AddToCartButton({
     try {
       setAdding(true);
       const added = await add(item);
-
-      if (added) {
-        toast.success(`"${item.title}" added to cart`);
-      } else {
-        toast.info("This course is already in your cart.");
-      }
     } catch (error) {
       toast.error(
         error instanceof Error

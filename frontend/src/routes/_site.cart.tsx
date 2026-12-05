@@ -112,7 +112,6 @@ function CartPage() {
                     <button
                       onClick={() => {
                         remove(item.id);
-                        toast.success("Removed from cart");
                       }}
                       className="flex items-center gap-1.5 text-sm font-medium text-[#DC2626] hover:underline"
                     >

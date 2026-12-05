@@ -35,27 +35,27 @@ const paymentMethods: {
   icon: typeof Smartphone;
   description: string;
 }[] = [
-  {
-    name: "UPI",
-    icon: Smartphone,
-    description: "Google Pay, PhonePe, Paytm",
-  },
-  {
-    name: "Card",
-    icon: CreditCard,
-    description: "Credit / Debit Card",
-  },
-  {
-    name: "Net Banking",
-    icon: Landmark,
-    description: "Pay using your bank account",
-  },
-  {
-    name: "Wallet",
-    icon: Wallet,
-    description: "Demo wallet payment",
-  },
-];
+    {
+      name: "UPI",
+      icon: Smartphone,
+      description: "Google Pay, PhonePe, Paytm",
+    },
+    {
+      name: "Card",
+      icon: CreditCard,
+      description: "Credit / Debit Card",
+    },
+    {
+      name: "Net Banking",
+      icon: Landmark,
+      description: "Pay using your bank account",
+    },
+    {
+      name: "Wallet",
+      icon: Wallet,
+      description: "Demo wallet payment",
+    },
+  ];
 
 export function PaymentModal({
   open,
@@ -300,11 +300,10 @@ export function PaymentModal({
                   cartAdded ||
                   !courseId
                 }
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${
-                  cartAdded
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${cartAdded
                     ? "border-emerald-500 bg-emerald-50 text-emerald-700"
                     : "border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-                }`}
+                  }`}
               >
                 {addingToCart ? (
                   <>
@@ -360,18 +359,16 @@ export function PaymentModal({
                         setMethod(item.name);
                         setError("");
                       }}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                        active
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${active
                           ? "border-indigo-600 bg-indigo-50"
                           : "border-slate-200 hover:border-indigo-300"
-                      }`}
+                        }`}
                     >
                       <div
-                        className={`rounded-lg p-2 ${
-                          active
+                        className={`rounded-lg p-2 ${active
                             ? "bg-indigo-600 text-white"
                             : "bg-slate-100 text-slate-600"
-                        }`}
+                          }`}
                       >
                         <Icon size={18} />
                       </div>
@@ -389,11 +386,10 @@ export function PaymentModal({
                       </div>
 
                       <div
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                          active
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active
                             ? "border-indigo-600"
                             : "border-slate-300"
-                        }`}
+                          }`}
                       >
                         {active && (
                           <div className="h-2 w-2 rounded-full bg-indigo-600" />
