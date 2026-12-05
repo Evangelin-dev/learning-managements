@@ -1,22 +1,27 @@
-
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowRight,
   ChevronDown,
   LayoutDashboard,
+  Loader2,
   LogIn,
   LogOut,
   Menu,
+  PlayCircle,
   Search,
   ShoppingCart,
   Sparkles,
   User,
   UserPlus,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 
-import { getDashboardPathForRole, useAuth } from "@/lib/auth";
+import type { CourseItem } from "@/lib/admin";
+import { API_BASE_URL, getDashboardPathForRole, useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { formatPrice } from "@/lib/data";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -49,6 +54,331 @@ const navLinkClass =
 
 const activeNavClass =
   "data-[status=active]:text-[#001C3C] data-[status=active]:after:absolute data-[status=active]:after:inset-x-0 data-[status=active]:after:-bottom-0.5 data-[status=active]:after:h-0.5 data-[status=active]:after:rounded-full data-[status=active]:after:bg-[#2EC4CC]";
+
+/* -------------------------------------------------------------------------- */
+/*  Course search                                                              */
+/* -------------------------------------------------------------------------- */
+
+const SEARCH_DEBOUNCE_MS = 250;
+const MAX_VISIBLE_RESULTS = 6;
+const COURSES_CACHE_MS = 60_000;
+
+// The course list is shared by the desktop and mobile search boxes, and cached
+// briefly, so opening the dropdown never hits the API on every keystroke.
+let coursesCache: CourseItem[] | null = null;
+let coursesCachedAt = 0;
+let coursesRequest: Promise<CourseItem[]> | null = null;
+
+function loadCourses(): Promise<CourseItem[]> {
+  if (coursesCache && Date.now() - coursesCachedAt < COURSES_CACHE_MS) {
+    return Promise.resolve(coursesCache);
+  }
+  if (!coursesRequest) {
+    coursesRequest = fetch(`${API_BASE_URL}/api/courses/`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list: unknown) => {
+        const courses = Array.isArray(list) ? (list as CourseItem[]) : [];
+        coursesCache = courses;
+        coursesCachedAt = Date.now();
+        return courses;
+      })
+      .catch(() => coursesCache ?? ([] as CourseItem[]))
+      .finally(() => {
+        coursesRequest = null;
+      });
+  }
+  return coursesRequest;
+}
+
+function Highlight({ text, query }: { text: string; query: string }) {
+  if (!query) return <>{text}</>;
+  const i = text.toLowerCase().indexOf(query.toLowerCase());
+  if (i === -1) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="rounded-sm bg-[#2EC4CC]/30 px-0.5 text-inherit">
+        {text.slice(i, i + query.length)}
+      </mark>
+      {text.slice(i + query.length)}
+    </>
+  );
+}
+
+function CourseSearch({
+  variant,
+  onNavigate,
+}: {
+  variant: "desktop" | "mobile";
+  onNavigate?: () => void;
+}) {
+  const navigate = useNavigate();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
+
+  const [value, setValue] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [courses, setCourses] = useState<CourseItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
+  // Debounce what the user types before filtering.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [value]);
+
+  // Close the dropdown when clicking outside of it.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [open]);
+
+  const hasQuery = debounced.length > 0;
+  const isTyping = value.trim() !== debounced;
+
+  const results = useMemo(() => {
+    const q = debounced.toLowerCase();
+    if (!q) return courses;
+    return courses.filter((c) => `${c.title} ${c.subtitle ?? ""}`.toLowerCase().includes(q));
+  }, [courses, debounced]);
+
+  const visible = results.slice(0, MAX_VISIBLE_RESULTS);
+
+  // Reset keyboard highlight whenever the list changes.
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [debounced, open]);
+
+  // Keep the highlighted row visible while arrowing through the list.
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, listId]);
+
+  const handleFocus = () => {
+    setOpen(true);
+    setLoading(true);
+    loadCourses()
+      .then(setCourses)
+      .finally(() => setLoading(false));
+  };
+
+  const resetSearch = () => {
+    setValue("");
+    setDebounced("");
+    setOpen(false);
+  };
+
+  const goToCourse = (course: CourseItem) => {
+    resetSearch();
+    inputRef.current?.blur();
+    onNavigate?.();
+    navigate({ to: "/courses/$courseId", params: { courseId: course.slug } });
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = value.trim();
+    setOpen(false);
+    inputRef.current?.blur();
+    onNavigate?.();
+    navigate({ to: "/courses", search: { q: q || undefined } });
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setOpen(false);
+      return;
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (visible.length === 0) return;
+      e.preventDefault();
+      setOpen(true);
+      setActiveIndex((i) => {
+        if (e.key === "ArrowDown") return i + 1 >= visible.length ? 0 : i + 1;
+        return i <= 0 ? visible.length - 1 : i - 1;
+      });
+      return;
+    }
+    if (e.key === "Enter" && open && activeIndex >= 0 && visible[activeIndex]) {
+      e.preventDefault();
+      goToCourse(visible[activeIndex]);
+    }
+  };
+
+  const headerText = isTyping
+    ? "Searching…"
+    : hasQuery
+      ? `${results.length} ${results.length === 1 ? "course" : "courses"} found`
+      : "All courses";
+
+  const formClass =
+    variant === "desktop"
+      ? "flex h-11 w-[220px] items-center rounded-full border border-[#DCE8EF] bg-[#F8FBFD] px-3.5 transition-all hover:border-[#2EC4CC] hover:bg-white focus-within:border-[#0056B3] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0056B3]/10 lg:w-[260px] xl:w-[300px]"
+      : "relative flex h-12 w-full items-center rounded-2xl border-2 border-[#DCE8EF] bg-[#F8FBFD] px-4 shadow-2xs transition-all focus-within:border-[#2EC4CC] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2EC4CC]/15";
+
+  const panelClass =
+    variant === "desktop"
+      ? "absolute right-0 top-[calc(100%+8px)] z-50 w-[380px] max-w-[90vw] overflow-hidden rounded-2xl border border-[#DCE8EF] bg-white shadow-[0_12px_32px_rgba(0,28,60,0.14)]"
+      : "mt-2 overflow-hidden rounded-2xl border border-[#DCE8EF] bg-white shadow-md";
+
+  return (
+    <div ref={rootRef} className="relative">
+      <form onSubmit={handleSubmit} role="search" className={formClass}>
+        <Search
+          className={`shrink-0 text-[#007C89] ${variant === "desktop" ? "h-4 w-4" : "h-4.5 w-4.5"}`}
+        />
+        <input
+          ref={inputRef}
+          type="text"
+          name="q"
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={handleFocus}
+          onKeyDown={handleKeyDown}
+          placeholder={variant === "desktop" ? "Search courses..." : "Search courses, topics..."}
+          aria-label="Search courses"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+          autoComplete="off"
+          enterKeyHint="search"
+          style={{ outline: "none", boxShadow: "none" }}
+          className={`min-w-0 w-full appearance-none border-0 bg-transparent font-sans text-sm text-[#001C3C] shadow-none outline-none ring-0 placeholder:text-[#8295A5] focus:outline-none focus:ring-0 focus-visible:outline-none ${variant === "desktop" ? "ml-2.5" : "ml-3"}`}
+        />
+        {loading ? (
+          <Loader2 className="ml-2 h-4 w-4 shrink-0 animate-spin text-[#007C89]" />
+        ) : value ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              resetSearch();
+              inputRef.current?.focus();
+            }}
+            className="ml-2 grid h-6 w-6 shrink-0 place-items-center rounded-full text-[#4A5B6E] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </form>
+
+      {open && (
+        <div className={panelClass}>
+          <div className="px-4 pb-1 pt-3 text-xs font-semibold text-[#4A5B6E]">{headerText}</div>
+
+          {loading && courses.length === 0 ? (
+            <div className="flex items-center gap-2 px-4 py-6 text-sm text-[#4A5B6E]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading courses…
+            </div>
+          ) : results.length === 0 ? (
+            <div className="px-4 py-6 text-sm text-[#4A5B6E]">
+              {hasQuery ? (
+                <>
+                  No courses match “{debounced}”.{" "}
+                  <Link
+                    to="/courses"
+                    onClick={() => {
+                      resetSearch();
+                      onNavigate?.();
+                    }}
+                    className="font-semibold text-[#0056B3] hover:underline"
+                  >
+                    Browse all courses
+                  </Link>
+                </>
+              ) : (
+                "No published courses yet."
+              )}
+            </div>
+          ) : (
+            <>
+              <ul
+                id={listId}
+                role="listbox"
+                aria-label="Course suggestions"
+                className="max-h-72 overflow-y-auto p-1.5"
+              >
+                {visible.map((c, idx) => (
+                  <li
+                    key={c.id}
+                    id={`${listId}-${idx}`}
+                    role="option"
+                    aria-selected={idx === activeIndex}
+                  >
+                    <Link
+                      to="/courses/$courseId"
+                      params={{ courseId: c.slug }}
+                      tabIndex={-1}
+                      onClick={() => {
+                        resetSearch();
+                        onNavigate?.();
+                      }}
+                      className={`flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition-colors hover:bg-[#D6F5F6]/60 ${idx === activeIndex ? "bg-[#D6F5F6]/60" : ""}`}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#D6F5F6] text-[#007C89]">
+                        <PlayCircle className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-[#001C3C]">
+                          <Highlight text={c.title} query={debounced} />
+                        </span>
+                        <span className="block truncate text-xs text-[#4A5B6E]">
+                          {c.subtitle
+                            ? c.subtitle
+                            : `${c.lessons.length} ${c.lessons.length === 1 ? "lesson" : "lessons"}`}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-bold text-[#001C3C]">
+                        {formatPrice(c.discount_price || c.price)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                to="/courses"
+                search={{ q: hasQuery ? debounced : undefined }}
+                onClick={() => {
+                  setOpen(false);
+                  onNavigate?.();
+                }}
+                className="flex items-center justify-between border-t border-[#E5EDF3] bg-[#F8FBFD] px-4 py-3 text-sm font-semibold text-[#0056B3] transition-colors hover:bg-[#D6F5F6]/50"
+              >
+                <span>
+                  {hasQuery
+                    ? `See all ${results.length} ${results.length === 1 ? "result" : "results"}`
+                    : `View all ${courses.length} ${courses.length === 1 ? "course" : "courses"}`}
+                </span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Header                                                                     */
+/* -------------------------------------------------------------------------- */
 
 export function SiteHeader() {
   const navigate = useNavigate();
@@ -103,25 +433,9 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
 
           {/* Desktop Search */}
-          <form
-            action="/courses"
-            method="get"
-            className="group relative hidden h-11 w-[200px] items-center rounded-full border border-[#DCE8EF] bg-[#F8FBFD] px-3.5 shadow-xs transition-all duration-300 hover:border-[#2EC4CC] hover:bg-white hover:shadow-sm focus-within:w-[260px] focus-within:border-[#2EC4CC] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2EC4CC]/20 focus-within:shadow-[0_4px_16px_rgba(46,196,204,0.15)] md:flex lg:w-[240px] lg:focus-within:w-[300px] xl:w-[280px] xl:focus-within:w-[340px] 2xl:w-[340px] 2xl:focus-within:w-[400px]"
-          >
-            <Search className="h-4 w-4 shrink-0 text-[#007C89] transition-transform duration-200 group-focus-within:scale-110 group-focus-within:text-[#0056B3]" />
-
-            <input
-              type="search"
-              name="q"
-              placeholder="Search courses, topics..."
-              aria-label="Search courses"
-              className="ml-2.5 min-w-0 w-full bg-transparent font-sans text-sm text-[#001C3C] outline-none placeholder:text-[#8295A5]"
-            />
-
-            <kbd className="pointer-events-none hidden rounded border border-[#DCE8EF] bg-white px-1.5 py-0.5 text-[10px] font-semibold text-[#8295A5] shadow-2xs group-focus-within:hidden 2xl:inline-block">
-              ↵
-            </kbd>
-          </form>
+          <div className="hidden md:block">
+            <CourseSearch variant="desktop" />
+          </div>
 
           {/* My Learning */}
           <Button
@@ -244,7 +558,7 @@ export function SiteHeader() {
 
             <SheetContent
               side="right"
-              className="flex w-full max-w-[340px] flex-col justify-between border-l border-[#E5EDF3] bg-white p-5 sm:p-6"
+              className="flex w-full max-w-[340px] flex-col justify-between overflow-y-auto border-l border-[#E5EDF3] bg-white p-5 sm:p-6"
             >
               <SheetTitle className="sr-only">
                 Navigation Menu
@@ -257,22 +571,7 @@ export function SiteHeader() {
                 </div>
 
                 {/* Mobile Search */}
-                <form
-                  action="/courses"
-                  method="get"
-                  onSubmit={() => setOpen(false)}
-                  className="relative flex h-12 w-full items-center rounded-2xl border-2 border-[#DCE8EF] bg-[#F8FBFD] px-4 shadow-2xs transition-all focus-within:border-[#2EC4CC] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2EC4CC]/15"
-                >
-                  <Search className="h-4.5 w-4.5 shrink-0 text-[#007C89]" />
-
-                  <input
-                    type="search"
-                    name="q"
-                    placeholder="Search courses, topics..."
-                    aria-label="Search courses"
-                    className="ml-3 w-full min-w-0 bg-transparent font-sans text-sm text-[#001C3C] outline-none placeholder:text-[#8295A5]"
-                  />
-                </form>
+                <CourseSearch variant="mobile" onNavigate={() => setOpen(false)} />
 
                 {/* Mobile Navigation */}
                 <nav className="flex flex-col gap-1 pt-1">

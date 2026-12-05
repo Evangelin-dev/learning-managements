@@ -46,18 +46,18 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
           sections:
             apiCourse.lessons.length > 0
               ? [
-                  {
-                    id: "lessons",
-                    title: "Course Lessons",
-                    lessons: apiCourse.lessons.map((l) => ({
-                      id: String(l.id),
-                      title: l.title,
-                      duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
-                      seconds: l.videos[0]?.duration_seconds ?? 0,
-                      preview: true,
-                    })),
-                  },
-                ]
+                {
+                  id: "lessons",
+                  title: "Course Lessons",
+                  lessons: apiCourse.lessons.map((l) => ({
+                    id: String(l.id),
+                    title: l.title,
+                    duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
+                    seconds: l.videos[0]?.duration_seconds ?? 0,
+                    preview: true,
+                  })),
+                },
+              ]
               : [],
         };
         return { course: mapped, dbId: apiCourse.id };
@@ -76,12 +76,12 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
   head: ({ loaderData }) => ({
     meta: loaderData
       ? [
-          { title: `${loaderData.course.title} — Vilaiyosai` },
-          { name: "description", content: loaderData.course.subtitle },
-          { property: "og:title", content: loaderData.course.title },
-          { property: "og:description", content: loaderData.course.subtitle },
-          { property: "og:type", content: "website" },
-        ]
+        { title: `${loaderData.course.title} — Vilaiyosai` },
+        { name: "description", content: loaderData.course.subtitle },
+        { property: "og:title", content: loaderData.course.title },
+        { property: "og:description", content: loaderData.course.subtitle },
+        { property: "og:type", content: "website" },
+      ]
       : [{ title: "Course not found — Vilaiyosai" }, { name: "robots", content: "noindex" }],
   }),
   notFoundComponent: () => (
@@ -96,26 +96,37 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
 });
 
 function CourseDetail() {
-  const { course } = Route.useLoaderData();
+  const { course, dbId } = Route.useLoaderData();
   const { user } = useAuth();
   const [preview, setPreview] = useState(false);
   const [purchased, setPurchased] = useState(false);
+  // Admins can open every course, but that is access, not a purchase.
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => {
-    if (!user) {
-      setPurchased(false);
-      return;
-    }
-    if (user.role === "admin") {
-      setPurchased(true);
-      return;
-    }
+    // Always start from "not purchased" so the result of a previously viewed
+    // course never leaks onto this page while the request is still running.
+    setPurchased(false);
+    if (!user || user.role === "admin") return;
+
+    let cancelled = false;
     fetchEnrollments()
-      .then((list) =>
-        setPurchased(list.some((e) => e.course_id === course.id && e.access_status === "active")),
-      )
-      .catch(() => setPurchased(false));
-  }, [user, course.id]);
+      .then((list) => {
+        if (cancelled) return;
+        // Match on the slug and on the database id, whichever the API returns.
+        const ids = new Set([String(course.id)]);
+        if (dbId != null) ids.add(String(dbId));
+        setPurchased(
+          list.some((e) => ids.has(String(e.course_id)) && e.access_status === "active"),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setPurchased(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, course.id, dbId]);
   const price = course.discountPrice ?? course.price;
   const off = course.discountPrice
     ? Math.round((1 - course.discountPrice / course.price) * 100)
@@ -262,7 +273,13 @@ function CourseDetail() {
                 </span>
                 <Badge variant="success">{off}% off</Badge>
               </div>
-              {purchased ? (
+              {isAdmin ? (
+                <Button asChild size="lg" className="mt-4 w-full bg-success hover:bg-success/90">
+                  <Link to="/learn/$courseId" params={{ courseId: course.id }}>
+                    Open Course · Admin access
+                  </Link>
+                </Button>
+              ) : purchased ? (
                 <Button asChild size="lg" className="mt-4 w-full bg-success hover:bg-success/90">
                   <Link to="/learn/$courseId" params={{ courseId: course.id }}>
                     Purchased · Open Course

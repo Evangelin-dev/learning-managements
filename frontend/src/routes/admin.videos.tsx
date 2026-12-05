@@ -107,20 +107,28 @@ function AdminVideosPage() {
         description="Filter by course, preview uploaded videos, upload thumbnails, and edit captions."
       />
 
-      <div className="max-w-xs">
-        <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
-          <SelectTrigger className="bg-surface">
-            <SelectValue placeholder="Filter by course" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All courses ({allVideos.length})</SelectItem>
-            {courses.map((c) => (
-              <SelectItem key={c.id} value={String(c.id)}>
-                {c.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Course
+          </span>
+          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+            <SelectTrigger className="w-64 bg-surface">
+              <SelectValue placeholder="Filter by course" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All courses ({allVideos.length})</SelectItem>
+              {courses.map((c) => (
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          Showing <strong>{videos.length}</strong> video{videos.length === 1 ? "" : "s"}
+        </span>
       </div>
 
       {loading ? (
@@ -137,17 +145,22 @@ function AdminVideosPage() {
             <div key={v.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  {v.thumbnail_src && (
+                  {v.thumbnail_src ? (
                     <img
                       src={v.thumbnail_src}
                       alt={v.title}
-                      className="h-12 w-20 rounded-md object-cover border border-border"
+                      className="h-14 w-24 rounded-lg border border-border object-cover"
                     />
+                  ) : (
+                    <div className="grid h-14 w-24 place-items-center rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground">
+                      <Video className="h-5 w-5" />
+                    </div>
                   )}
                   <div>
-                    <p className="font-semibold">{v.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {v.courseTitle} · Lesson: {v.lessonTitle}
+                    <p className="font-semibold text-foreground">{v.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <span className="font-medium text-primary">{v.courseTitle}</span> · Lesson:{" "}
+                      {v.lessonTitle}
                     </p>
                   </div>
                 </div>

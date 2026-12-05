@@ -2,14 +2,17 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Bookmark,
+  BookmarkCheck,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   MessageSquarePlus,
   PlayCircle,
   Send,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/dashboard/common";
 import { VideoPlayer } from "@/components/VideoPlayer";
@@ -38,15 +41,15 @@ function CoursePlayerPage() {
   const [course, setCourse] = useState<CourseItem | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<number | null>(null);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+  const [watchedVideoIds, setWatchedVideoIds] = useState<Set<number>>(new Set());
+  // Ref mirrors the state so the "video ended" handler never reads a stale value.
+  const watchedRef = useRef<Set<number>>(new Set());
   const [doubts, setDoubts] = useState<DoubtThreadItem[]>([]);
 
   const [askOpen, setAskOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [replyText, setReplyText] = useState<Record<number, string>>({});
   const [replyLink, setReplyLink] = useState<Record<number, string>>({});
-  const [confirmDelete, setConfirmDelete] = useState<
-    { type: "thread"; id: number } | { type: "reply"; threadId: number; id: number } | null
-  >(null);
 
   useEffect(() => {
     const session = getStoredSession();
@@ -69,6 +72,7 @@ function CoursePlayerPage() {
 
   const activeLesson: LessonItem | undefined = course?.lessons.find((l) => l.id === activeLessonId);
   const activeVideo = activeLesson?.videos[activeVideoIndex] ?? activeLesson?.videos[0];
+  const totalVideos = activeLesson?.videos.length ?? 0;
 
   useEffect(() => {
     if (!activeLesson) return;
@@ -78,8 +82,39 @@ function CoursePlayerPage() {
       .catch(() => setDoubts([]));
   }, [activeLesson?.id]);
 
-  const handleCompleteLesson = async () => {
+  const isVideoDone = (lesson: LessonItem, videoId: number) =>
+    lesson.is_completed || watchedVideoIds.has(videoId);
+
+  const watchedCount = (lesson: LessonItem) =>
+    lesson.videos.filter((v) => isVideoDone(lesson, v.id)).length;
+
+  const selectVideo = (lessonId: number, videoIndex: number) => {
+    setActiveLessonId(lessonId);
+    setActiveVideoIndex(videoIndex);
+  };
+
+  const handleVideoEnded = async () => {
     if (!activeLesson) return;
+
+    if (activeVideo) {
+      // Ignore a repeat "ended" event for a video we already counted.
+      if (watchedRef.current.has(activeVideo.id)) return;
+      watchedRef.current.add(activeVideo.id);
+      setWatchedVideoIds(new Set(watchedRef.current));
+
+      const remaining = activeLesson.videos.filter((v) => !watchedRef.current.has(v.id));
+      if (remaining.length > 0) {
+        const nextIdx = activeLesson.videos.findIndex((v) => !watchedRef.current.has(v.id));
+        if (nextIdx !== -1) setActiveVideoIndex(nextIdx);
+        toast.info(
+          `Video done. ${remaining.length} more ${remaining.length === 1 ? "video" : "videos"} left in this lesson.`,
+        );
+        return;
+      }
+    }
+
+    if (activeLesson.is_completed) return;
+
     const session = getStoredSession();
     if (!session?.tokens?.access) return;
     try {
@@ -98,7 +133,7 @@ function CoursePlayerPage() {
             }
             : prev,
         );
-        toast.success("Lesson marked as completed!");
+        toast.success("All videos watched. Lesson completed!");
       }
     } catch {
       // ignore
@@ -109,7 +144,7 @@ function CoursePlayerPage() {
     if (!activeLesson) return;
     const session = getStoredSession();
     if (!session?.tokens?.access) {
-      toast.error("Please log in to bookmark lessons.");
+      toast.error("Please log in to save lessons.");
       return;
     }
     const res = await fetch(`${API_BASE_URL}/api/courses/lessons/${activeLesson.id}/bookmark/`, {
@@ -128,7 +163,7 @@ function CoursePlayerPage() {
           }
           : prev,
       );
-      toast.success(data.bookmarked ? "Lesson bookmarked" : "Bookmark removed");
+      toast.success(data.bookmarked ? "Lesson saved for later" : "Removed from saved lessons");
     }
   };
 
@@ -214,11 +249,14 @@ function CoursePlayerPage() {
     );
   }
 
+  const activeLessonIndex = course?.lessons.findIndex((l) => l.id === activeLessonId) ?? -1;
+  const doneInActive = activeLesson ? watchedCount(activeLesson) : 0;
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-surface px-4 py-3 sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <Button asChild variant="ghost" size="sm">
               <Link to="/dashboard">
                 <ArrowLeft className="mr-1.5 h-4 w-4" />
@@ -228,11 +266,19 @@ function CoursePlayerPage() {
             <h1 className="truncate text-sm font-semibold sm:text-base">{displayTitle}</h1>
           </div>
           {activeLesson && (
-            <Button variant="outline" size="sm" onClick={handleToggleBookmark}>
-              <Bookmark
-                className={`mr-1.5 h-4 w-4 ${activeLesson.is_bookmarked ? "fill-primary text-primary" : ""}`}
-              />
-              {activeLesson.is_bookmarked ? "Bookmarked" : "Bookmark"}
+            <Button
+              variant={activeLesson.is_bookmarked ? "default" : "outline"}
+              size="sm"
+              onClick={handleToggleBookmark}
+              title="Save this lesson so you can find it quickly later"
+              aria-pressed={!!activeLesson.is_bookmarked}
+            >
+              {activeLesson.is_bookmarked ? (
+                <BookmarkCheck className="mr-1.5 h-4 w-4" />
+              ) : (
+                <Bookmark className="mr-1.5 h-4 w-4" />
+              )}
+              {activeLesson.is_bookmarked ? "Saved" : "Save lesson"}
             </Button>
           )}
         </div>
@@ -246,22 +292,97 @@ function CoursePlayerPage() {
             src={activeVideo?.video_src}
             captionsVtt={activeVideo?.captions_vtt}
             watermarkEmail={user?.email}
-            onEnded={handleCompleteLesson}
+            onEnded={handleVideoEnded}
           />
 
-          {activeLesson && activeLesson.videos.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              {activeLesson.videos.map((v, idx) => (
-                <Button
-                  key={v.id}
-                  size="sm"
-                  variant={idx === activeVideoIndex ? "default" : "outline"}
-                  onClick={() => setActiveVideoIndex(idx)}
-                >
-                  <PlayCircle className="mr-1.5 h-3.5 w-3.5" />
-                  {v.title}
-                </Button>
-              ))}
+          {activeLesson && (
+            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted-foreground">
+                    Lesson {activeLessonIndex + 1} of {course?.lessons.length ?? 0}
+                  </p>
+                  <h2 className="truncate text-lg font-semibold">{activeLesson.title}</h2>
+                  {totalVideos > 0 && (
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      Now playing video {Math.min(activeVideoIndex + 1, totalVideos)} of{" "}
+                      {totalVideos}
+                      {activeVideo ? `: ${activeVideo.title}` : ""}
+                    </p>
+                  )}
+                </div>
+                {totalVideos > 1 && (
+                  <div className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={activeVideoIndex === 0}
+                      onClick={() => setActiveVideoIndex((i) => Math.max(0, i - 1))}
+                    >
+                      <ChevronLeft className="mr-1 h-4 w-4" />
+                      Previous
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={activeVideoIndex >= totalVideos - 1}
+                      onClick={() => setActiveVideoIndex((i) => Math.min(totalVideos - 1, i + 1))}
+                    >
+                      Next
+                      <ChevronRight className="ml-1 h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              {totalVideos > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      {doneInActive} of {totalVideos} {totalVideos === 1 ? "video" : "videos"}{" "}
+                      watched
+                    </span>
+                    {activeLesson.is_completed && (
+                      <span className="flex items-center gap-1 font-medium text-success">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Lesson completed
+                      </span>
+                    )}
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-all"
+                      style={{ width: `${(doneInActive / totalVideos) * 100}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Watch every video in this lesson to complete it.
+                  </p>
+                </div>
+              )}
+
+              {totalVideos > 1 && (
+                <div className="flex flex-wrap gap-2">
+                  {activeLesson.videos.map((v, idx) => {
+                    const done = isVideoDone(activeLesson, v.id);
+                    return (
+                      <Button
+                        key={v.id}
+                        size="sm"
+                        variant={idx === activeVideoIndex ? "default" : "outline"}
+                        onClick={() => setActiveVideoIndex(idx)}
+                      >
+                        {done ? (
+                          <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                        ) : (
+                          <PlayCircle className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        {idx + 1}. {v.title}
+                      </Button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 
@@ -349,7 +470,7 @@ function CoursePlayerPage() {
                                       trigger={
                                         <button
                                           type="button"
-                                          className="text-destructive hover:opacity-80 cursor-pointer"
+                                          className="cursor-pointer text-destructive hover:opacity-80"
                                           aria-label="Delete reply"
                                         >
                                           <Trash2 className="h-3 w-3" />
@@ -436,34 +557,87 @@ function CoursePlayerPage() {
         </div>
 
         <aside className="h-fit rounded-xl border border-border bg-card p-4 shadow-soft">
-          <h2 className="mb-3 font-semibold">Lessons</h2>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-semibold">Lessons</h2>
+            {course && course.lessons.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {course.lessons.filter((l) => l.is_completed).length} of {course.lessons.length}{" "}
+                completed
+              </span>
+            )}
+          </div>
           {!course || course.lessons.length === 0 ? (
             <p className="text-xs text-muted-foreground">
               No published lessons yet. Add lessons in Admin → Courses &amp; Lessons.
             </p>
           ) : (
-            <div className="space-y-1.5">
-              {course.lessons.map((l, idx) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveLessonId(l.id);
-                    setActiveVideoIndex(0);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${l.id === activeLessonId
-                      ? "bg-primary/10 font-semibold text-primary"
-                      : "hover:bg-muted/60"
-                    }`}
-                >
-                  <span className="truncate">
-                    {idx + 1}. {l.title}
-                  </span>
-                  {l.is_completed && (
-                    <CheckCircle2 className="ml-2 h-4 w-4 shrink-0 text-success" />
-                  )}
-                </button>
-              ))}
+            <div className="space-y-2">
+              {course.lessons.map((l, idx) => {
+                const isActive = l.id === activeLessonId;
+                const count = l.videos.length;
+                const done = watchedCount(l);
+                return (
+                  <div
+                    key={l.id}
+                    className={`rounded-lg border transition-colors ${isActive ? "border-primary/40 bg-primary/5" : "border-transparent"
+                      }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectVideo(l.id, 0)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+                    >
+                      <span className="min-w-0">
+                        <span
+                          className={`block truncate text-sm ${isActive ? "font-semibold text-primary" : "font-medium"}`}
+                        >
+                          {idx + 1}. {l.title}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {count} {count === 1 ? "video" : "videos"}
+                          {count > 0 && ` · ${done}/${count} watched`}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {l.is_bookmarked && (
+                          <BookmarkCheck className="h-4 w-4 text-primary" aria-label="Saved" />
+                        )}
+                        {l.is_completed && (
+                          <CheckCircle2 className="h-4 w-4 text-success" aria-label="Completed" />
+                        )}
+                      </span>
+                    </button>
+
+                    {count > 0 && (
+                      <ul className="space-y-0.5 pb-2 pl-6 pr-2">
+                        {l.videos.map((v, vIdx) => {
+                          const playing = isActive && vIdx === activeVideoIndex;
+                          const watched = isVideoDone(l, v.id);
+                          return (
+                            <li key={v.id}>
+                              <button
+                                type="button"
+                                onClick={() => selectVideo(l.id, vIdx)}
+                                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${playing
+                                    ? "bg-primary/10 font-semibold text-primary"
+                                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                  }`}
+                              >
+                                {watched ? (
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
+                                ) : (
+                                  <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                                )}
+                                <span className="truncate">{v.title}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </aside>
