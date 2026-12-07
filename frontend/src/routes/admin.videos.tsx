@@ -16,6 +16,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import {
   fetchAdminCourses,
+  generateVideoCaptions,
   updateAdminLessonVideo,
   type CourseItem,
   type LessonVideoItem,
@@ -41,6 +42,7 @@ function AdminVideosPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editCaptions, setEditCaptions] = useState("");
+  const [generatingId, setGeneratingId] = useState<number | null>(null);
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
 
@@ -225,9 +227,29 @@ function AdminVideosPage() {
                       onChange={(e) => setEditCaptions(e.target.value)}
                     />
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" onClick={() => saveEdit(v.id)}>
                       Save Changes
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={generatingId === v.id}
+                      onClick={async () => {
+                        setGeneratingId(v.id);
+                        try {
+                          const updated = await generateVideoCaptions(v.id);
+                          setEditCaptions(updated.captions_vtt);
+                          await load();
+                          toast.success("Captions generated.");
+                        } catch (err) {
+                          toast.error(err instanceof Error ? err.message : "Failed to generate captions");
+                        } finally {
+                          setGeneratingId(null);
+                        }
+                      }}
+                    >
+                      {generatingId === v.id ? "Generating..." : "Generate Captions"}
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => setEditingId(null)}>
                       Cancel
