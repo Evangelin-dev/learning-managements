@@ -11,7 +11,10 @@ from courses.views import (
     AdminLessonVideoCreateView,
     AdminLessonVideoDetailView,
     CourseDetailView,
+    CourseListView,
     DoubtReplyCreateView,
+    DoubtReplyDeleteView,
+    DoubtThreadDeleteView,
     LessonDoubtListCreateView,
     MarkLessonCompleteView,
     ToggleLessonBookmarkView,
@@ -20,6 +23,7 @@ from courses.views import (
 app_name = "courses"
 
 urlpatterns = [
+    path("", CourseListView.as_view(), name="course-list"),
     path("admin/courses/", AdminCourseListCreateView.as_view(), name="admin-course-list"),
     path("admin/courses/<int:pk>/", AdminCourseDetailView.as_view(), name="admin-course-detail"),
     path("admin/courses/<int:course_id>/lessons/", AdminLessonCreateView.as_view(), name="admin-lesson-create"),
@@ -32,6 +36,8 @@ urlpatterns = [
     path("lessons/<int:lesson_id>/complete/", MarkLessonCompleteView.as_view(), name="lesson-complete"),
     path("lessons/<int:lesson_id>/bookmark/", ToggleLessonBookmarkView.as_view(), name="lesson-bookmark"),
     path("lessons/<int:lesson_id>/doubts/", LessonDoubtListCreateView.as_view(), name="lesson-doubts"),
+    path("doubts/<int:thread_id>/", DoubtThreadDeleteView.as_view(), name="doubt-delete"),
     path("doubts/<int:thread_id>/reply/", DoubtReplyCreateView.as_view(), name="doubt-reply"),
+    path("doubt-replies/<int:reply_id>/", DoubtReplyDeleteView.as_view(), name="doubt-reply-delete"),
     path("<slug:slug>/", CourseDetailView.as_view(), name="course-detail"),
 ]

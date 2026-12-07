@@ -15,6 +15,7 @@ import {
   ShoppingCart,
   Check,
 } from "lucide-react";
+import { addCourseToCart } from "@/lib/learning";
 
 type PaymentMethod = "UPI" | "Card" | "Net Banking" | "Wallet";
 
@@ -23,14 +24,8 @@ interface PaymentModalProps {
   onClose: () => void;
   amount?: number;
   courseName?: string;
+  courseId?: number;
   onSuccess?: () => void;
-}
-
-interface CartItem {
-  id: string;
-  title: string;
-  price: number;
-  quantity: number;
 }
 
 const DISCLAIMER_VERSION = "1.0";
@@ -40,33 +35,34 @@ const paymentMethods: {
   icon: typeof Smartphone;
   description: string;
 }[] = [
-  {
-    name: "UPI",
-    icon: Smartphone,
-    description: "Google Pay, PhonePe, Paytm",
-  },
-  {
-    name: "Card",
-    icon: CreditCard,
-    description: "Credit / Debit Card",
-  },
-  {
-    name: "Net Banking",
-    icon: Landmark,
-    description: "Pay using your bank account",
-  },
-  {
-    name: "Wallet",
-    icon: Wallet,
-    description: "Demo wallet payment",
-  },
-];
+    {
+      name: "UPI",
+      icon: Smartphone,
+      description: "Google Pay, PhonePe, Paytm",
+    },
+    {
+      name: "Card",
+      icon: CreditCard,
+      description: "Credit / Debit Card",
+    },
+    {
+      name: "Net Banking",
+      icon: Landmark,
+      description: "Pay using your bank account",
+    },
+    {
+      name: "Wallet",
+      icon: Wallet,
+      description: "Demo wallet payment",
+    },
+  ];
 
 export function PaymentModal({
   open,
   onClose,
   amount = 1999,
   courseName = "Stock Market Masterclass",
+  courseId,
   onSuccess,
 }: PaymentModalProps) {
   const [method, setMethod] = useState<PaymentMethod>("UPI");
@@ -84,57 +80,42 @@ export function PaymentModal({
   const [wallet, setWallet] = useState("Paytm");
   const [error, setError] = useState("");
   const [cartAdded, setCartAdded] = useState(false);
+  const [addingToCart, setAddingToCart] = useState(false);
+  const [cartMessage, setCartMessage] = useState("");
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   if (!open) return null;
 
-  // Add course to cart
-  const addToCart = () => {
+  // Add course to database cart
+  const addToCart = async () => {
+    if (!courseId || !Number.isInteger(courseId) || courseId <= 0) {
+      setError(
+        "This course is not available for cart. Please refresh the course page."
+      );
+      return;
+    }
+
+    if (addingToCart || cartAdded) return;
+
     try {
-      const existingCart: CartItem[] = JSON.parse(
-        localStorage.getItem("learning-cart") || "[]"
-      );
+      setAddingToCart(true);
+      setError("");
+      setCartMessage("");
 
-      const courseId = courseName
-        .toLowerCase()
-        .trim()
-        .replace(/\s+/g, "-");
-
-      const existingCourse = existingCart.find(
-        (item) => item.id === courseId
-      );
-
-      let updatedCart: CartItem[];
-
-      if (existingCourse) {
-        updatedCart = existingCart.map((item) =>
-          item.id === courseId
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      } else {
-        updatedCart = [
-          ...existingCart,
-          {
-            id: courseId,
-            title: courseName,
-            price: amount,
-            quantity: 1,
-          },
-        ];
-      }
-
-      localStorage.setItem(
-        "learning-cart",
-        JSON.stringify(updatedCart)
-      );
-
-      window.dispatchEvent(new Event("cart-updated"));
+      const response = await addCourseToCart(courseId);
 
       setCartAdded(true);
-      setError("");
-    } catch {
-      setError("Unable to add course to cart. Please try again.");
+      setCartMessage(response.message);
+
+      window.dispatchEvent(new Event("cart-updated"));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to add course to cart. Please try again."
+      );
+    } finally {
+      setAddingToCart(false);
     }
   };
 
@@ -151,6 +132,8 @@ export function PaymentModal({
     setBank("");
     setWallet("Paytm");
     setCartAdded(false);
+    setAddingToCart(false);
+    setCartMessage("");
     setDisclaimerAccepted(false);
   };
 
@@ -232,7 +215,6 @@ export function PaymentModal({
       }}
     >
       <div className="relative max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
-
         {/* Close Button */}
         <button
           onClick={closeModal}
@@ -276,7 +258,6 @@ export function PaymentModal({
         </div>
 
         <div className="p-4 sm:p-5">
-
           {/* Payment Selection */}
           {step === "select" && (
             <>
@@ -314,13 +295,22 @@ export function PaymentModal({
               {/* Add to Cart */}
               <button
                 onClick={addToCart}
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${
-                  cartAdded
+                disabled={
+                  addingToCart ||
+                  cartAdded ||
+                  !courseId
+                }
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${cartAdded
                     ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                    : "border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50"
-                }`}
+                    : "border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  }`}
               >
-                {cartAdded ? (
+                {addingToCart ? (
+                  <>
+                    <Loader2 size={17} className="animate-spin" />
+                    Adding to Cart...
+                  </>
+                ) : cartAdded ? (
                   <>
                     <Check size={17} />
                     Added to Cart
@@ -335,7 +325,16 @@ export function PaymentModal({
 
               {cartAdded && (
                 <p className="mt-1 text-center text-[11px] font-medium text-emerald-600">
-                  Course successfully added to your cart!
+                  {cartMessage}
+                </p>
+              )}
+
+              {error && (
+                <p
+                  role="alert"
+                  className="mt-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-600"
+                >
+                  {error}
                 </p>
               )}
 
@@ -360,18 +359,16 @@ export function PaymentModal({
                         setMethod(item.name);
                         setError("");
                       }}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${
-                        active
+                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${active
                           ? "border-indigo-600 bg-indigo-50"
                           : "border-slate-200 hover:border-indigo-300"
-                      }`}
+                        }`}
                     >
                       <div
-                        className={`rounded-lg p-2 ${
-                          active
+                        className={`rounded-lg p-2 ${active
                             ? "bg-indigo-600 text-white"
                             : "bg-slate-100 text-slate-600"
-                        }`}
+                          }`}
                       >
                         <Icon size={18} />
                       </div>
@@ -389,11 +386,10 @@ export function PaymentModal({
                       </div>
 
                       <div
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                          active
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active
                             ? "border-indigo-600"
                             : "border-slate-300"
-                        }`}
+                          }`}
                       >
                         {active && (
                           <div className="h-2 w-2 rounded-full bg-indigo-600" />

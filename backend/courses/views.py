@@ -6,6 +6,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from courses.captions import DEFAULT_VTT, generate_vtt_from_video_file
 from courses.models import (
     Course,
     DoubtReply,
@@ -34,6 +35,19 @@ def _is_admin(user) -> bool:
         and user.is_authenticated
         and (user.is_staff or user.is_superuser or user.role == User.Role.ADMIN)
     )
+
+
+class CourseListView(generics.ListAPIView):
+    """Public list of published prerecorded courses for SEO & catalog pages."""
+
+    permission_classes = [AllowAny]
+    serializer_class = CourseSerializer
+    queryset = Course.objects.filter(status=Course.Status.PUBLISHED)
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["include_unpublished"] = False
+        return ctx
 
 
 class CourseDetailView(APIView):
@@ -70,7 +84,19 @@ class CourseDetailView(APIView):
                 "bookmarked_lesson_ids": bookmarked_ids,
             },
         )
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = serializer.data
+        is_enrolled = False
+        if request.user and request.user.is_authenticated:
+            if _is_admin(request.user):
+                is_enrolled = True
+            else:
+                is_enrolled = Enrollment.objects.filter(
+                    user=request.user,
+                    course_id=course.slug,
+                    access_status=Enrollment.AccessStatus.ACTIVE,
+                ).exists()
+        data["is_enrolled"] = is_enrolled
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class MarkLessonCompleteView(APIView):
@@ -203,6 +229,7 @@ class DoubtReplyCreateView(APIView):
             audio_file=audio_file,
             is_instructor_reply=is_instructor,
         )
+        thread.save(update_fields=["updated_at"])
 
         if is_instructor and thread.student.email:
             send_doubt_reply_email(
@@ -306,13 +333,13 @@ class AdminLessonVideoCreateView(APIView):
         lesson = get_object_or_404(Lesson, pk=lesson_id)
         title = str(request.data.get("title", "")).strip() or f"{lesson.title} Video"
         video_file = request.FILES.get("video_file")
+        thumbnail = request.FILES.get("thumbnail")
         video_url = str(request.data.get("video_url", "")).strip()
-        captions_vtt = str(
-            request.data.get(
-                "captions_vtt",
-                "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nAuto-generated captions.",
-            )
-        )
+        captions_vtt = str(request.data.get("captions_vtt", "")).strip()
+        if video_file and (not captions_vtt or captions_vtt == DEFAULT_VTT):
+            captions_vtt = generate_vtt_from_video_file(video_file)
+        if not captions_vtt:
+            captions_vtt = DEFAULT_VTT
         duration_seconds = int(request.data.get("duration_seconds", 0) or 0)
         is_published = str(request.data.get("is_published", "true")).lower() in {"1", "true", "yes"}
 
@@ -320,6 +347,7 @@ class AdminLessonVideoCreateView(APIView):
             lesson=lesson,
             title=title,
             video_file=video_file,
+            thumbnail=thumbnail,
             video_url=video_url,
             duration_seconds=duration_seconds,
             order=lesson.videos.count() + 1,
@@ -362,3 +390,29 @@ class AdminDoubtDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = DoubtThreadSerializer
     queryset = DoubtThread.objects.all()
+
+
+class DoubtThreadDeleteView(APIView):
+    """Allow the thread creator or an admin to delete a doubt thread."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, thread_id: int):
+        thread = get_object_or_404(DoubtThread, pk=thread_id)
+        if not _is_admin(request.user) and thread.student_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        thread.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class DoubtReplyDeleteView(APIView):
+    """Allow the reply author or an admin to delete a doubt reply."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, reply_id: int):
+        reply = get_object_or_404(DoubtReply, pk=reply_id)
+        if not _is_admin(request.user) and reply.author_id != request.user.id:
+            return Response({"detail": "Not allowed."}, status=status.HTTP_403_FORBIDDEN)
+        reply.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

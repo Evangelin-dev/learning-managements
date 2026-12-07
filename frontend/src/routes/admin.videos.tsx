@@ -1,46 +1,78 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Video } from "lucide-react";
+import { Play, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { fetchAdminCourses, updateAdminLessonVideo, type LessonVideoItem } from "@/lib/admin";
+import {
+  fetchAdminCourses,
+  updateAdminLessonVideo,
+  type CourseItem,
+  type LessonVideoItem,
+} from "@/lib/admin";
 
 export const Route = createFileRoute("/admin/videos")({
   head: () => ({ meta: [{ title: "Video Management — Admin" }] }),
   component: AdminVideosPage,
 });
 
-type VideoWithLesson = LessonVideoItem & { lessonTitle: string };
+type VideoWithContext = LessonVideoItem & {
+  courseId: number;
+  courseTitle: string;
+  lessonTitle: string;
+};
 
 function AdminVideosPage() {
-  const [videos, setVideos] = useState<VideoWithLesson[]>([]);
+  const [courses, setCourses] = useState<CourseItem[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [previewId, setPreviewId] = useState<number | null>(null);
+
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editCaptions, setEditCaptions] = useState("");
   const [replaceFile, setReplaceFile] = useState<File | null>(null);
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
 
   useEffect(() => {
     fetchAdminCourses()
-      .then((courses) => {
-        const flat: VideoWithLesson[] = courses.flatMap((c) =>
-          c.lessons.flatMap((l) => l.videos.map((v) => ({ ...v, lessonTitle: l.title }))),
-        );
-        setVideos(flat);
-      })
-      .catch(() => setVideos([]))
+      .then(setCourses)
+      .catch(() => setCourses([]))
       .finally(() => setLoading(false));
   }, []);
 
-  const startEdit = (v: VideoWithLesson) => {
+  const allVideos: VideoWithContext[] = courses.flatMap((c) =>
+    c.lessons.flatMap((l) =>
+      l.videos.map((v) => ({
+        ...v,
+        courseId: c.id,
+        courseTitle: c.title,
+        lessonTitle: l.title,
+      })),
+    ),
+  );
+
+  const videos =
+    selectedCourseId === "all"
+      ? allVideos
+      : allVideos.filter((v) => String(v.courseId) === selectedCourseId);
+
+  const startEdit = (v: VideoWithContext) => {
     setEditingId(v.id);
     setEditTitle(v.title);
     setEditCaptions(v.captions_vtt);
     setReplaceFile(null);
+    setThumbnailFile(null);
   };
 
   const saveEdit = async (videoId: number) => {
@@ -48,12 +80,21 @@ function AdminVideosPage() {
     fd.append("title", editTitle.trim());
     fd.append("captions_vtt", editCaptions);
     if (replaceFile) fd.append("video_file", replaceFile);
+    if (thumbnailFile) fd.append("thumbnail", thumbnailFile);
 
     try {
       const updated = await updateAdminLessonVideo(videoId, fd);
-      setVideos((prev) => prev.map((v) => (v.id === videoId ? { ...v, ...updated } : v)));
+      setCourses((prev) =>
+        prev.map((c) => ({
+          ...c,
+          lessons: c.lessons.map((l) => ({
+            ...l,
+            videos: l.videos.map((v) => (v.id === videoId ? { ...v, ...updated } : v)),
+          })),
+        })),
+      );
       setEditingId(null);
-      toast.success("Video & captions updated.");
+      toast.success("Video, thumbnail & captions updated.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update video.");
     }
@@ -63,8 +104,32 @@ function AdminVideosPage() {
     <div className="space-y-6">
       <PageHeader
         title="Video Management"
-        description="Replace videos and edit auto-generated captions (WebVTT)."
+        description="Filter by course, preview uploaded videos, upload thumbnails, and edit captions."
       />
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 shadow-soft">
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Course
+          </span>
+          <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
+            <SelectTrigger className="w-64 bg-surface">
+              <SelectValue placeholder="Filter by course" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All courses ({allVideos.length})</SelectItem>
+              {courses.map((c) => (
+                <SelectItem key={c.id} value={String(c.id)}>
+                  {c.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          Showing <strong>{videos.length}</strong> video{videos.length === 1 ? "" : "s"}
+        </span>
+      </div>
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading videos...</p>
@@ -75,21 +140,58 @@ function AdminVideosPage() {
           description="Go to Courses & Lessons to add videos to a lesson."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {videos.map((v) => (
             <div key={v.id} className="rounded-xl border border-border bg-card p-4 shadow-soft">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-semibold">{v.title}</p>
-                  <p className="text-xs text-muted-foreground">Lesson: {v.lessonTitle}</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {v.thumbnail_src ? (
+                    <img
+                      src={v.thumbnail_src}
+                      alt={v.title}
+                      className="h-14 w-24 rounded-lg border border-border object-cover"
+                    />
+                  ) : (
+                    <div className="grid h-14 w-24 place-items-center rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground">
+                      <Video className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="font-semibold text-foreground">{v.title}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      <span className="font-medium text-primary">{v.courseTitle}</span> · Lesson:{" "}
+                      {v.lessonTitle}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge status={v.is_published ? "published" : "draft"} />
+                  {v.video_src && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setPreviewId(previewId === v.id ? null : v.id)}
+                    >
+                      <Play className="mr-1.5 h-3.5 w-3.5" />
+                      {previewId === v.id ? "Hide" : "Preview"}
+                    </Button>
+                  )}
                   <Button size="sm" variant="outline" onClick={() => startEdit(v)}>
                     Edit / Replace
                   </Button>
                 </div>
               </div>
+
+              {previewId === v.id && v.video_src && (
+                <div className="mt-4 overflow-hidden rounded-lg border border-border bg-black">
+                  <video
+                    controls
+                    src={v.video_src}
+                    poster={v.thumbnail_src || undefined}
+                    className="aspect-video w-full max-h-[360px]"
+                  />
+                </div>
+              )}
 
               {editingId === v.id && (
                 <div className="mt-4 space-y-3 border-t border-border pt-4">
@@ -97,13 +199,23 @@ function AdminVideosPage() {
                     <Label className="mb-1 block text-xs">Video Title</Label>
                     <Input value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
                   </div>
-                  <div>
-                    <Label className="mb-1 block text-xs">Replace Video File (optional)</Label>
-                    <Input
-                      type="file"
-                      accept="video/*"
-                      onChange={(e) => setReplaceFile(e.target.files?.[0] || null)}
-                    />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <Label className="mb-1 block text-xs">Replace Video File (optional)</Label>
+                      <Input
+                        type="file"
+                        accept="video/*"
+                        onChange={(e) => setReplaceFile(e.target.files?.[0] || null)}
+                      />
+                    </div>
+                    <div>
+                      <Label className="mb-1 block text-xs">Upload Thumbnail (optional)</Label>
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setThumbnailFile(e.target.files?.[0] || null)}
+                      />
+                    </div>
                   </div>
                   <div>
                     <Label className="mb-1 block text-xs">Captions (WebVTT)</Label>

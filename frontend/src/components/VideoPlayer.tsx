@@ -5,18 +5,20 @@ type Props = {
   title: string;
   src?: string;
   captionsVtt?: string;
+  watermarkEmail?: string;
   onEnded?: () => void;
 };
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.15, 1.25, 1.5, 1.75, 2] as const;
 
-export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
+export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }: Props) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
+  const [activeCue, setActiveCue] = useState("");
 
   const trackUrl = useMemo(() => {
     if (!captionsVtt || typeof window === "undefined") return "";
@@ -34,10 +36,15 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
     const v = ref.current;
     if (!v) return;
     v.playbackRate = speed;
-    // Keep captions always ON (no captions-off option).
-    if (v.textTracks && v.textTracks.length > 0) {
-      v.textTracks[0].mode = "showing";
-    }
+    const track = v.textTracks?.[0];
+    if (!track) return;
+    track.mode = "showing";
+    const onCueChange = () => {
+      const cue = track.activeCues?.[0] as VTTCue | undefined;
+      setActiveCue(cue?.text ?? "");
+    };
+    track.addEventListener("cuechange", onCueChange);
+    return () => track.removeEventListener("cuechange", onCueChange);
   }, [speed, src, trackUrl]);
 
   const toggle = () => {
@@ -57,31 +64,44 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card">
       <div className="relative aspect-video bg-ink">
-        <video
-          ref={ref}
-          src={src || "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"}
-          crossOrigin="anonymous"
-          className="h-full w-full object-cover"
-          onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
-          onLoadedMetadata={() => {
-            setDur(ref.current?.duration ?? 0);
-            if (ref.current) {
-              ref.current.playbackRate = speed;
-              if (ref.current.textTracks && ref.current.textTracks.length > 0) {
-                ref.current.textTracks[0].mode = "showing";
+        {src ? (
+          <video
+            ref={ref}
+            src={src}
+            controlsList="nodownload"
+            disablePictureInPicture
+            onContextMenu={(e) => e.preventDefault()}
+            className="h-full w-full object-cover"
+            onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
+            onLoadedMetadata={() => {
+              setDur(ref.current?.duration ?? 0);
+              if (ref.current) {
+                ref.current.playbackRate = speed;
+                if (ref.current.textTracks && ref.current.textTracks.length > 0) {
+                  ref.current.textTracks[0].mode = "showing";
+                }
               }
-            }
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            onEnded?.();
-          }}
-        >
-          {trackUrl && (
-            <track kind="captions" src={trackUrl} srcLang="en" label="Captions" default />
-          )}
-        </video>
-        {!playing && (
+            }}
+            onEnded={() => {
+              setPlaying(false);
+              onEnded?.();
+            }}
+          >
+            {trackUrl && (
+              <track kind="captions" src={trackUrl} srcLang="en" label="Captions" default />
+            )}
+          </video>
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-white/70">
+            No video uploaded for this lesson yet.
+          </div>
+        )}
+        {src && watermarkEmail && (
+          <div className="pointer-events-none absolute right-3 top-3 select-none rounded bg-black/40 px-2 py-0.5 text-[11px] font-medium text-white/60">
+            {watermarkEmail}
+          </div>
+        )}
+        {src && !playing && (
           <button
             type="button"
             onClick={toggle}

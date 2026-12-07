@@ -11,6 +11,7 @@ from courses.models import (
 
 class LessonVideoSerializer(serializers.ModelSerializer):
     video_src = serializers.SerializerMethodField()
+    thumbnail_src = serializers.SerializerMethodField()
 
     class Meta:
         model = LessonVideo
@@ -21,6 +22,8 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "video_file",
             "video_url",
             "video_src",
+            "thumbnail",
+            "thumbnail_src",
             "duration_seconds",
             "order",
             "captions_vtt",
@@ -28,7 +31,7 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "lesson", "video_src", "created_at", "updated_at"]
+        read_only_fields = ["id", "lesson", "video_src", "thumbnail_src", "created_at", "updated_at"]
 
     def get_video_src(self, obj: LessonVideo) -> str:
         if obj.video_file:
@@ -36,6 +39,13 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             url = obj.video_file.url
             return request.build_absolute_uri(url) if request else url
         return obj.video_url or ""
+
+    def get_thumbnail_src(self, obj: LessonVideo) -> str:
+        if obj.thumbnail:
+            request = self.context.get("request")
+            url = obj.thumbnail.url
+            return request.build_absolute_uri(url) if request else url
+        return ""
 
 
 class LessonSerializer(serializers.ModelSerializer):
@@ -146,6 +156,7 @@ class DoubtThreadSerializer(serializers.ModelSerializer):
     student_email = serializers.CharField(source="student.email", read_only=True)
     student_initials = serializers.CharField(source="student.initials", read_only=True)
     lesson_title = serializers.CharField(source="lesson.title", read_only=True)
+    course_slug = serializers.CharField(source="lesson.course.slug", read_only=True)
     replies = DoubtReplySerializer(many=True, read_only=True)
 
     class Meta:
@@ -154,6 +165,7 @@ class DoubtThreadSerializer(serializers.ModelSerializer):
             "id",
             "lesson",
             "lesson_title",
+            "course_slug",
             "student",
             "student_name",
             "student_email",

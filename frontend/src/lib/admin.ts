@@ -145,6 +145,7 @@ export type LessonVideoItem = {
   video_file: string | null;
   video_url: string;
   video_src: string;
+  thumbnail_src?: string;
   duration_seconds: number;
   order: number;
   captions_vtt: string;
@@ -182,12 +183,31 @@ export function createAdminCourse(payload: {
   slug: string;
   title: string;
   subtitle?: string;
+  description?: string;
   price?: number;
   discount_price?: number;
 }): Promise<CourseItem> {
   return adminFetch<CourseItem>("/api/courses/admin/courses/", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+export function updateAdminCourse(
+  courseId: number,
+  payload: Partial<
+    Pick<CourseItem, "title" | "slug" | "subtitle" | "price" | "discount_price" | "status">
+  >,
+): Promise<CourseItem> {
+  return adminFetch<CourseItem>(`/api/courses/admin/courses/${courseId}/`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAdminCourse(courseId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/admin/courses/${courseId}/`, {
+    method: "DELETE",
   });
 }
 
@@ -270,6 +290,7 @@ export type DoubtThreadItem = {
   id: number;
   lesson: number;
   lesson_title: string;
+  course_slug?: string;
   student: number;
   student_name: string;
   student_email: string;
@@ -305,5 +326,40 @@ export function updateAdminDoubt(
   return adminFetch<DoubtThreadItem>(`/api/courses/admin/doubts/${threadId}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export function deleteDoubtThread(threadId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/doubts/${threadId}/`, {
+    method: "DELETE",
+  });
+}
+
+export function deleteDoubtReply(replyId: number): Promise<void> {
+  return adminFetch<void>(`/api/courses/doubt-replies/${replyId}/`, {
+    method: "DELETE",
+  });
+}
+
+// Access Keys (temporary pre-Razorpay unlock)
+export type AccessKeyItem = {
+  id: number;
+  code: string;
+  course_id: string;
+  course_title: string;
+  is_used: boolean;
+  used_by_email: string;
+  used_at: string | null;
+  created_at: string;
+};
+
+export function fetchAdminAccessKeys(): Promise<AccessKeyItem[]> {
+  return adminFetch<AccessKeyItem[]>("/api/learning/admin/keys/");
+}
+
+export function generateAdminAccessKey(courseId: string): Promise<AccessKeyItem> {
+  return adminFetch<AccessKeyItem>("/api/learning/admin/keys/", {
+    method: "POST",
+    body: JSON.stringify({ course_id: courseId }),
   });
 }
