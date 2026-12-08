@@ -278,6 +278,13 @@ export function generateVideoCaptions(videoId: number): Promise<LessonVideoItem>
   });
 }
 
+export function generateCaptionsPreview(payload: FormData): Promise<{ captions_vtt: string }> {
+  return adminFetch<{ captions_vtt: string }>(`/api/courses/admin/generate-captions-preview/`, {
+    method: "POST",
+    body: payload,
+  });
+}
+
 // Doubts
 export type DoubtReplyItem = {
   id: number;

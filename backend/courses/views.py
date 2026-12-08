@@ -390,6 +390,27 @@ class AdminGenerateCaptionsView(APIView):
         return Response(LessonVideoSerializer(video, context={"request": request}).data)
 
 
+class AdminGenerateCaptionsPreviewView(APIView):
+    permission_classes = [IsAdminUserRole]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    def post(self, request):
+        video_file = request.FILES.get("video_file")
+        video_url = str(request.data.get("video_url", "")).strip()
+        if video_file:
+            vtt = generate_vtt_from_video_file(video_file)
+        elif video_url:
+            import urllib.request
+            from django.core.files.base import ContentFile
+
+            with urllib.request.urlopen(video_url, timeout=30) as resp:
+                data = resp.read()
+            vtt = generate_vtt_from_video_file(ContentFile(data, name="video.mp4"))
+        else:
+            return Response({"detail": "Select a video file or enter a video URL first."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"captions_vtt": vtt})
+
+
 class AdminDoubtListView(generics.ListAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = DoubtThreadSerializer

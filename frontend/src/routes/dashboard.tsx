@@ -44,6 +44,10 @@ function StudentLayout() {
       navigate({ to: "/login", replace: true });
       return;
     }
+    if (user?.role === "admin") {
+      navigate({ to: "/admin", replace: true });
+      return;
+    }
     if (!checkedRef.current) {
       checkedRef.current = true;
       void fetchMeRequest().then((fresh) => {

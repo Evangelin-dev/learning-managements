@@ -17,6 +17,7 @@ import {
   reorderAdminLessons,
   updateAdminCourse,
   updateAdminLesson,
+  generateCaptionsPreview,
   uploadAdminLessonVideo,
   type CourseItem,
   type LessonItem,
@@ -58,6 +59,7 @@ function AdminCoursesPage() {
     "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nAuto-generated captions.",
   );
   const [uploading, setUploading] = useState(false);
+  const [generatingCaptions, setGeneratingCaptions] = useState(false);
 
   const reload = () => {
     setLoading(true);
@@ -718,9 +720,34 @@ function AdminCoursesPage() {
                         onChange={(e) => setCaptionsVtt(e.target.value)}
                       />
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button type="submit" size="sm" disabled={uploading}>
                         {uploading ? "Uploading..." : "Save Video"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={generatingCaptions || (!videoFile && !videoUrl.trim())}
+                        onClick={async () => {
+                          const fd = new FormData();
+                          if (videoFile) fd.append("video_file", videoFile);
+                          if (videoUrl.trim()) fd.append("video_url", videoUrl.trim());
+                          setGeneratingCaptions(true);
+                          try {
+                            const res = await generateCaptionsPreview(fd);
+                            setCaptionsVtt(res.captions_vtt);
+                            toast.success("Captions generated.");
+                          } catch (err) {
+                            toast.error(
+                              err instanceof Error ? err.message : "Failed to generate captions",
+                            );
+                          } finally {
+                            setGeneratingCaptions(false);
+                          }
+                        }}
+                      >
+                        {generatingCaptions ? "Generating..." : "Generate Captions"}
                       </Button>
                       <Button
                         type="button"

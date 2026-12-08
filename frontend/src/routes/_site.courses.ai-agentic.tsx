@@ -39,6 +39,7 @@ import {
 import { API_BASE_URL } from "@/lib/auth";
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import type { CartItem } from "@/lib/cart";
+import { createPageMeta } from "@/lib/seo";
 
 type ApiCourse = {
   id: number;
@@ -49,14 +50,10 @@ type ApiCourse = {
 
 export const Route = createFileRoute("/_site/courses/ai-agentic")({
   head: () => ({
-    meta: [
-      { title: `${COURSE.title} — Vilaiyosai` },
-      { name: "description", content: COURSE.subtitle },
-      { property: "og:title", content: `${COURSE.title} — Vilaiyosai` },
-      { property: "og:description", content: COURSE.subtitle },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
+    meta: createPageMeta(
+      "Learn ETF Investing for Beginners in India | Vilaiyosai",
+      "New to ETFs? Learn what an ETF is, how it tracks an index like Nifty 50, and how it differs from a mutual fund. Taught in simple English.",
+    ),
   }),
   component: Home,
 });
@@ -141,11 +138,11 @@ function Home() {
         <div className="container-page relative py-10 sm:py-14 lg:py-20">
           <div className="max-w-4xl">
             <Badge className="border border-[#2EC4CC]/40 bg-[#D6F5F6] px-3 py-1.5 font-sans text-xs font-semibold text-[#007C89] hover:bg-[#D6F5F6]">
-              Bestseller · Share Market Course
+              ETF Investing · Beginner Course
             </Badge>
 
             <h1 className="mt-5 max-w-3xl font-display text-3xl font-bold leading-tight text-[#001C3C] sm:mt-6 sm:text-4xl lg:text-[44px]">
-              {COURSE.title}
+              ETF Investing Course for Beginners
             </h1>
 
             <p className="mt-5 max-w-2xl font-sans text-base leading-8 text-[#4A5B6E] sm:text-lg">
@@ -612,7 +609,7 @@ function BuyCard({
       >
         <img
           src={COURSE.image}
-          alt={COURSE.title}
+          alt="ETF Investing course cover for beginners"
           width={1024}
           height={640}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
