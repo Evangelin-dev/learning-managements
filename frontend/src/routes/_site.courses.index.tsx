@@ -9,23 +9,14 @@ import { API_BASE_URL } from "@/lib/auth";
 import { COURSE, formatPrice } from "@/lib/data";
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import { cartItemFromApi, syncCartWithCourses } from "@/lib/cart";
+import { createPageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_site/courses/")({
   head: () => ({
-    meta: [
-      { title: "Prerecorded Video Courses — Vilaiyosai" },
-      {
-        name: "description",
-        content:
-          "Explore self-paced prerecorded video courses at Vilaiyosai. Learn anytime with lifetime access, captions, and instructor doubt support.",
-      },
-      { property: "og:title", content: "Prerecorded Video Courses — Vilaiyosai" },
-      {
-        property: "og:description",
-        content:
-          "Self-paced prerecorded video courses with lifetime access and instructor doubt support.",
-      },
-    ],
+    meta: createPageMeta(
+      "ETF Courses Online for Indian Beginners | Vilaiyosai",
+      "Explore Vilaiyosai's online ETF course for Indian beginners. Learn how index, gold, silver, bond and international ETFs work, in plain English.",
+    ),
   }),
   component: CoursesCatalogPage,
 });
@@ -55,9 +46,9 @@ function CoursesCatalogPage() {
   return (
     <div>
       <PageHero
-        eyebrow="Prerecorded Video Courses"
-        title="Learn at your own pace"
-        description="Self-paced, prerecorded video courses with lifetime access, captions, and direct instructor doubt support."
+        eyebrow="ETF Investing for Beginners"
+        title="Online ETF courses for beginners"
+        subtitle="Explore Vilaiyosai's online ETF course for Indian beginners. Learn how index, gold, silver, bond and international ETFs work, in plain English."
       />
 
       <section className="container-page py-12">
@@ -86,7 +77,7 @@ function CoursesCatalogPage() {
               >
                 <img
                   src={COURSE.image}
-                  alt={c.title}
+                  alt="ETF Investing course cover for beginners"
                   className="aspect-video w-full object-cover"
                 />
                 <div className="flex flex-1 flex-col p-5">

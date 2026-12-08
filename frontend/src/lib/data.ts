@@ -14,7 +14,7 @@ export const BRAND = {
 };
 
 // ------------------------------------------------------------------
-// THE single course sold on this website (Share Market course)
+// The single course currently sold on this website.
 // ------------------------------------------------------------------
 
 export type Lesson = { id: string; title: string; duration: string; seconds: number; preview?: boolean };
@@ -59,7 +59,7 @@ export type Course = {
 
 export const COURSE: Course = {
   id: "ai-agentic",
-  title: "Share Market Mastery: Zero to Confident Trader",
+  title: "ETF Investing",
   categoryId: "share-market",
   instructorId: "priya",
   isFree: false,
@@ -68,9 +68,9 @@ export const COURSE: Course = {
   featured: true,
   createdAt: "2026-05-01",
   subtitle:
-    "Learn stock market investing and trading from scratch — demat accounts, technical analysis, risk management and real strategies, explained in simple language.",
+    "New to ETFs? Learn what an ETF is, how it tracks an index like Nifty 50, and how it differs from a mutual fund. Taught in simple English.",
   description:
-    "This complete pre-recorded course takes you from absolute beginner to a confident, disciplined market participant. You will learn how the Indian stock market works, how to open and use a demat account, how to read charts and candlesticks, how to analyse companies fundamentally, and how to manage risk so one bad trade never wipes you out. Every lesson is practical, recorded on real charts, and designed for people who have never invested before.",
+    "A beginner-friendly ETF investing course in simple English. Learn about Nifty 50 ETFs, diversification, ETF types, costs, tracking error, NAV and market risk.",
   instructorName: "Priya Nair",
   instructorTitle: "SEBI-registered Research Analyst & Trader",
   instructorBio:
@@ -84,18 +84,18 @@ export const COURSE: Course = {
   rating: 4.8,
   reviews: 3214,
   students: 11480,
-  language: "Hindi + English",
+  language: "Simple English",
   lastUpdated: "November 2026",
   accessDuration: "Lifetime",
   outcomes: [
-    "Understand how the Indian stock market actually works",
-    "Open and use a demat & trading account confidently",
-    "Read candlestick charts and key technical indicators",
-    "Analyse companies with fundamental analysis",
-    "Build a risk management plan for every trade",
-    "Avoid the common mistakes that lose beginners money",
-    "Create your first long-term investment portfolio",
-    "Understand F&O, IPOs and mutual funds basics",
+    "Explain what an Exchange Traded Fund is and how it trades",
+    "Understand how Nifty 50 and Sensex indexes represent groups of companies",
+    "Compare index, gold, silver, bond and international ETFs",
+    "Learn how ETFs can provide exposure to multiple holdings",
+    "Understand expense ratios, tracking error and differences between market price and NAV",
+    "Compare ETFs with mutual funds",
+    "Know that buying ETFs in India requires a demat and trading account",
+    "Recognise that ETFs carry market risk and do not guarantee returns",
   ],
   includes: [
     "22 hours of on-demand video",
@@ -315,36 +315,40 @@ export const videos: Video[] = COURSE.sections.flatMap((s) =>
 );
 
 export const testimonials = [
-  { name: "Ananya Krishnan", role: "Student, Chennai", quote: "Maine pehli baar demat account khola aur ab confidently invest karti hoon. Priya ma'am ke lessons bilkul simple hain.", initials: "AK" },
-  { name: "Rahul Menon", role: "IT Professional, Kochi", quote: "Technical analysis section ne meri trading poori badal di. Stop loss ab har trade mein lagata hoon.", initials: "RM" },
-  { name: "Divya Lakshmi", role: "Homemaker, Coimbatore", quote: "Pay once, learn forever. Maine course do baar dekha aur ab apna khud ka portfolio manage karti hoon.", initials: "DL" },
+  { name: "Ananya Krishnan", role: "Student, Chennai", quote: "I opened a demat account for the first time, and now I invest with confidence. Lessons are very simple.", initials: "AK" },
+  { name: "Rahul Menon", role: "IT Professional, Kochi", quote: "The technical analysis section completely changed how I trade. I now use a stop-loss on every trade.", initials: "RM" },
+  { name: "Divya Lakshmi", role: "Homemaker, Coimbatore", quote: "I paid once and can keep learning. I watched the course twice, and now I manage my own portfolio.", initials: "DL" },
 ];
 
 
 export const faqs = [
   {
-    q: "Is this course suitable for beginners?",
-    a: "Yes, absolutely! This course starts from the basics and covers everything step by step, from opening a Demat account to making your first trade."
+    q: "What is an ETF?",
+    a: "An Exchange Traded Fund (ETF) is a type of mutual fund that trades on a stock exchange. An index ETF aims to track an index such as the Nifty 50."
   },
   {
-    q: "How long will I have access to the course?",
-    a: "You will get lifetime access. Once you purchase the course, you can watch the lessons anytime and as many times as you like."
+    q: "Do I need a demat account to invest in ETFs?",
+    a: "Yes. Buying and selling ETF units in India requires a demat account and a trading account."
   },
   {
-    q: "When will I get access after payment?",
-    a: "You will get access immediately after your payment is successful. You will also receive the payment receipt and login details via email."
+    q: "What is a Nifty 50 ETF?",
+    a: "A Nifty 50 ETF aims to track the Nifty 50 index, which represents a group of large companies listed in India. Index weights are based mainly on free-float market capitalisation, not share price."
   },
   {
-    q: "Can I get a refund if I'm not satisfied?",
-    a: "Yes, you can request a full refund within 7 days if you are not satisfied with the course. No questions asked."
+    q: "Are ETFs risk free?",
+    a: "No. ETFs carry market risk. Their returns can differ from an index because of the expense ratio and tracking error, and an ETF's market price can differ from its NAV."
   },
   {
-    q: "Can I watch the course on my mobile phone?",
-    a: "Yes! You can access the course seamlessly on your mobile phone, tablet, or desktop."
+    q: "Is the ETF course taught in English?",
+    a: "Yes. The ETF Investing course is taught in simple English for beginners."
   },
   {
-    q: "Will I receive a certificate after completing the course?",
-    a: "Yes, you will receive a certificate of completion after successfully completing 100% of the course."
+    q: "Can I learn at my own pace?",
+    a: "Yes. The course is self-paced, so you can work through the ETF lessons in simple English at a pace that suits you."
+  },
+  {
+    q: "What types of ETFs does the course cover?",
+    a: "It introduces index ETFs, gold ETFs, silver ETFs, bond ETFs and international ETFs in simple English."
   },
 ];
 

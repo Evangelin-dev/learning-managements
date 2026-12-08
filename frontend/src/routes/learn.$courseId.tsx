@@ -30,7 +30,12 @@ import { API_BASE_URL, getStoredSession, useAuth } from "@/lib/auth";
 import { COURSE } from "@/lib/data";
 
 export const Route = createFileRoute("/learn/$courseId")({
-  head: () => ({ meta: [{ title: "Course Player â€” Vilaiyosai" }] }),
+  head: () => ({
+    meta: [
+      { title: "Course Player — Vilaiyosai" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: CoursePlayerPage,
 });
 

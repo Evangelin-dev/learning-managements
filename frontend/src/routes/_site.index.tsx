@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   Check,
   ChevronDown,
@@ -13,70 +11,16 @@ import {
   Clock3,
   Compass,
   GraduationCap,
-  Layers3,
   LineChart,
   Play,
   Quote,
   ShieldCheck,
-  Sparkles,
-  Sprout,
   Star,
-  Wallet,
 } from "lucide-react";
 
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import { COURSE, faqs, formatNumber, formatPrice, lessonCount, testimonials } from "@/lib/data";
-
-const learningTopics = [
-  {
-    icon: BookOpen,
-    number: "01",
-    title: "Mutual fund basics",
-    description: "Understand how a pooled investment works, who manages it, and what you own as an investor.",
-  },
-  {
-    icon: LineChart,
-    number: "02",
-    title: "Equity funds",
-    description: "Explore how equity-oriented funds invest in shares and why their value can move with markets.",
-  },
-  {
-    icon: ShieldCheck,
-    number: "03",
-    title: "Debt funds",
-    description: "Learn the role of bonds and money-market instruments, along with credit and interest-rate risks.",
-  },
-  {
-    icon: Layers3,
-    number: "04",
-    title: "Hybrid funds",
-    description: "See how funds may combine asset types, and why the mix and mandate matter.",
-  },
-  {
-    icon: Wallet,
-    number: "05",
-    title: "SIP and lumpsum",
-    description: "Compare regular investing with a one-time investment without assuming either will make a profit.",
-  },
-  {
-    icon: Compass,
-    number: "06",
-    title: "NAV and expense ratio",
-    description: "Decode a fund’s per-unit value and the costs that can affect the amount you keep.",
-  },
-  {
-    icon: ShieldCheck,
-    number: "07",
-    title: "Risk and volatility",
-    description: "Recognise that different funds carry different risks—and that market values can fall.",
-  },
-  {
-    icon: Sprout,
-    number: "08",
-    title: "Asset allocation",
-    description: "Understand how spreading investments across asset types can change a portfolio’s risk profile.",
-  },
-];
+import { createPageMeta } from "@/lib/seo";
 
 const courseCartItem = {
   id: COURSE.id,
@@ -91,14 +35,10 @@ const reportedLessonCount = courseCartItem.lessons;
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
-    meta: [
-      { title: "Vilaiyosai — Learn the markets with clarity" },
-      {
-        name: "description",
-        content:
-          "Build a practical foundation in the Indian markets with Vilaiyosai’s self-paced Share Market Mastery course.",
-      },
-    ],
+    meta: createPageMeta(
+      "ETF Investing Course in India (Simple English) | Vilaiyosai",
+      "Learn ETF investing in simple English. Understand Nifty 50 ETFs, gold ETFs and diversification with Vilaiyosai's beginner course for India.",
+    ),
   }),
   component: Home,
 });
@@ -160,6 +100,71 @@ function SectionIntro({
   );
 }
 
+function AnimatedNumber({
+  value,
+  decimals = 0,
+  grouped = false,
+}: {
+  value: number;
+  decimals?: number;
+  grouped?: boolean;
+}) {
+  const [count, setCount] = useState(0);
+  const numberRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const node = numberRef.current;
+    if (!node) return;
+
+    if (
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setCount(value);
+      return;
+    }
+
+    let frameId = 0;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+
+        const duration = 1400;
+        let startTime: number | null = null;
+        const animate = (time: number) => {
+          if (startTime === null) startTime = time;
+          const progress = Math.min((time - startTime) / duration, 1);
+          const easedProgress = 1 - (1 - progress) ** 3;
+          setCount(value * easedProgress);
+
+          if (progress < 1) {
+            frameId = window.requestAnimationFrame(animate);
+          }
+        };
+
+        frameId = window.requestAnimationFrame(animate);
+      },
+      { threshold: 0.35 },
+    );
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+      if (frameId) window.cancelAnimationFrame(frameId);
+    };
+  }, [value]);
+
+  const formattedCount =
+    decimals > 0
+      ? count.toFixed(decimals)
+      : grouped
+        ? formatNumber(Math.round(count))
+        : String(Math.round(count));
+
+  return <span ref={numberRef}>{formattedCount}</span>;
+}
+
 function Home() {
   const [openSection, setOpenSection] = useState<string | null>(COURSE.sections[0]?.id ?? null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -175,206 +180,178 @@ function Home() {
   };
 
   return (
-    <div className="overflow-hidden bg-[#FDFEED] text-[#001C3C]">
-      <section className="home-hero relative isolate overflow-hidden bg-[#001C3C] text-white">
-        <div className="home-hero-orb home-hero-orb-one" aria-hidden="true" />
-        <div className="home-hero-orb home-hero-orb-two" aria-hidden="true" />
-        <div className="home-hero-grid absolute inset-0 opacity-30" aria-hidden="true" />
-        <div className="relative mx-auto grid min-h-[690px] max-w-[1320px] items-center gap-8 px-5 pb-16 pt-12 sm:px-8 lg:min-h-[730px] lg:grid-cols-[0.92fr_1.08fr] lg:gap-4 lg:px-12 lg:py-16">
-          <div className="relative z-10 max-w-2xl">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-4 py-2 text-xs font-semibold tracking-wide text-white/85 backdrop-blur">
-              <span className="grid h-5 w-5 place-items-center rounded-full bg-[#2EC4CC]/20 text-[#D6F5F6]">
-                <Sparkles className="h-3 w-3" />
-              </span>
-              FINANCIAL LITERACY, MADE HUMAN
-            </div>
-            <h1 className="font-display max-w-[700px] text-[2.8rem] font-semibold leading-[1.07] tracking-[-0.055em] text-white sm:text-6xl lg:text-[4.45rem]">
-              Understand the markets.
-              <span className="mt-1 block bg-gradient-to-r from-[#D6F5F6] via-[#2EC4CC] to-[#FFFFFF] bg-clip-text text-transparent">
-                Invest with confidence.
-              </span>
+    <div className="overflow-x-clip bg-[#FDFEED] text-[#001C3C]">
+      <section className="home-hero relative isolate overflow-hidden text-[#001C3C]">
+        <div className="home-hero-accent" aria-hidden="true" />
+        <div className="relative mx-auto grid min-h-[520px] max-w-[1320px] items-center gap-8 px-5 pb-0 pt-10 sm:px-8 lg:min-h-[560px] lg:grid-cols-[0.95fr_1.05fr] lg:gap-10 lg:px-12 lg:py-10">
+          <div className="relative z-10 mx-auto w-full max-w-lg rounded-lg border border-[#E5EDF3] bg-white px-7 py-6 shadow-[0_20px_56px_rgba(0,28,60,0.12)] sm:px-8 sm:py-7">
+            <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-[#001C3C] sm:text-5xl">
+              Learn ETF investing with confidence
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">
-              Make sense of shares, mutual funds, risk and the decisions behind investing—one
-              clear idea at a time. Learn at your own pace, with no promises of quick wins.
+            <p className="mt-5 max-w-lg text-base leading-7 text-[#4A5B6E] sm:text-lg sm:leading-8">
+              Understand Exchange Traded Funds, from Nifty 50 ETFs to gold ETFs, through simple
+              English lessons you can follow at your own pace.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <a
                 href="#course"
-                className="premium-button inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#0056B3] px-6 py-3 text-sm font-bold text-white shadow-[0_12px_35px_rgba(0,86,179,0.28)] transition hover:-translate-y-0.5 hover:bg-[#004494] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2EC4CC]"
+                className="premium-button inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-[#0056B3] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_26px_rgba(0,86,179,0.22)] transition hover:-translate-y-0.5 hover:bg-[#004494] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2EC4CC]"
               >
                 Explore the course <ArrowRight className="h-4 w-4" />
               </a>
               <a
                 href="#course-preview"
-                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/[0.06] px-6 py-3 text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.11]"
+                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-[#D6E5E8] bg-white px-5 py-3 text-sm font-semibold text-[#001C3C] transition hover:border-[#0056B3] hover:bg-[#F3FAFB]"
               >
-                <Play className="h-4 w-4 fill-current" /> Watch course preview
+                <Play className="h-4 w-4 fill-current text-[#0056B3]" /> Watch preview
               </a>
             </div>
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-slate-300">
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#4A5B6E]">
               <span className="inline-flex items-center gap-2">
-                <Check className="h-4 w-4 text-[#2EC4CC]" /> Beginner friendly
+                <Check className="h-4 w-4 text-[#007C89]" /> Beginner friendly
               </span>
               <span className="inline-flex items-center gap-2">
-                <Check className="h-4 w-4 text-[#2EC4CC]" /> Learn on your schedule
+                <Check className="h-4 w-4 text-[#007C89]" /> Learn on your schedule
               </span>
             </div>
           </div>
-
-          <div className="relative mx-auto flex min-h-[370px] w-full max-w-[640px] items-center justify-center sm:min-h-[480px]">
-            <div className="absolute left-[12%] top-[12%] h-[72%] w-[74%] rounded-full border border-white/[0.08]" />
-            <div className="absolute left-[20%] top-[19%] h-[58%] w-[58%] rounded-full border border-dashed border-[#2EC4CC]/20" />
-            <div className="home-chart-panel relative w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#001C3C]/90 p-5 shadow-[0_28px_90px_rgba(0,0,0,0.34)] backdrop-blur-md sm:p-7">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                    A learning lens
-                  </p>
-                  <p className="mt-2 font-display text-xl font-semibold text-white sm:text-2xl">
-                    Follow the fundamentals
-                  </p>
+          <div className="relative mx-auto flex h-[280px] w-full max-w-[620px] items-center justify-center overflow-hidden sm:h-[360px] lg:h-[480px] lg:translate-y-10">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 620 480"
+              preserveAspectRatio="none"
+              className="home-hero-orbit pointer-events-none absolute inset-0 z-0 h-full w-full"
+            >
+              <ellipse cx="310" cy="240" rx="285" ry="215" className="home-hero-orbit-track" />
+              <ellipse
+                cx="310"
+                cy="240"
+                rx="285"
+                ry="215"
+                pathLength="1"
+                strokeDasharray="0.16 0.84"
+                className="home-hero-orbit-runner"
+              />
+            </svg>
+            <img
+              src="/images/hero-girl.png"
+              alt="Learner studying online with a laptop"
+              className="home-hero-image relative z-10 block h-full w-full object-contain object-bottom"
+            />
+            <div
+              aria-hidden="true"
+              className="home-hero-pop-card absolute right-0 top-0 z-20 hidden w-40 rounded-2xl border border-white/80 bg-white/95 p-4 shadow-[0_20px_50px_rgba(16,23,43,0.16)] backdrop-blur sm:block"
+            >
+              <div className="home-hero-pop-card-inner">
+                <div className="flex -space-x-2">
+                  <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-[#D6F5F6] text-[#007C89]">
+                    <GraduationCap className="h-4 w-4" />
+                  </span>
+                  <span className="grid h-9 w-9 place-items-center rounded-full border-2 border-white bg-[#0056B3] text-white">
+                    <BookOpen className="h-4 w-4" />
+                  </span>
                 </div>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#2EC4CC]/20 text-[#D6F5F6]">
-                  <LineChart className="h-5 w-5" />
-                </span>
-              </div>
-              <div className="mt-7 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#001C3C]/75 p-3 sm:p-4">
-                <svg
-                  viewBox="0 0 620 280"
-                  role="img"
-                  aria-label="Decorative illustration of a fluctuating market chart, not historical performance"
-                  className="h-auto w-full"
-                >
-                  <defs>
-                    <linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#2EC4CC" stopOpacity=".34" />
-                      <stop offset="100%" stopColor="#2EC4CC" stopOpacity="0" />
-                    </linearGradient>
-                    <linearGradient id="chartStroke" x1="0" x2="1" y1="0" y2="0">
-                      <stop offset="0%" stopColor="#2EC4CC" />
-                      <stop offset="100%" stopColor="#D6F5F6" />
-                    </linearGradient>
-                  </defs>
-                  {[48, 100, 152, 204].map((y) => (
-                    <line key={y} x1="22" x2="598" y1={y} y2={y} stroke="white" strokeOpacity=".08" />
-                  ))}
-                  {[95, 220, 345, 470].map((x) => (
-                    <line key={x} x1={x} x2={x} y1="24" y2="244" stroke="white" strokeOpacity=".06" />
-                  ))}
-                  <path
-                    d="M22 215 C58 204 66 197 94 204 S141 170 169 183 S213 194 238 160 S280 172 307 143 S350 152 378 115 S424 139 448 99 S497 114 525 72 S564 85 598 40 L598 244 L22 244 Z"
-                    fill="url(#chartFill)"
-                  />
-                  <path
-                    className="home-chart-line"
-                    d="M22 215 C58 204 66 197 94 204 S141 170 169 183 S213 194 238 160 S280 172 307 143 S350 152 378 115 S424 139 448 99 S497 114 525 72 S564 85 598 40"
-                    fill="none"
-                    stroke="url(#chartStroke)"
-                    strokeLinecap="round"
-                    strokeWidth="4"
-                  />
-                  <circle cx="598" cy="40" r="7" fill="#D6F5F6" />
-                  <circle cx="598" cy="40" r="15" fill="#D6F5F6" fillOpacity=".15" />
-                </svg>
-                <div className="mt-1 flex justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-slate-500">
-                  <span>Illustrative visual</span>
-                  <span>Not historical returns</span>
-                </div>
-              </div>
-              <div className="mt-4 grid grid-cols-3 gap-2">
-                {[
-                  ["SIP", "A way to invest regularly"],
-                  ["NAV", "A fund’s per-unit value"],
-                ].map(([label, sub]) => (
-                  <div key={label} className="rounded-xl border border-white/[0.07] bg-white/[0.035] p-3">
-                    <p className="text-xs font-bold text-[#D6F5F6]">{label}</p>
-                    <p className="mt-1 text-[10px] leading-4 text-slate-400 sm:text-[11px]">{sub}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="home-float-card home-float-one absolute -left-2 top-[18%] hidden rounded-xl border border-white/10 bg-[#003A7D] px-4 py-3 shadow-xl sm:block lg:-left-9">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-400/10 text-emerald-300">
-                  <ArrowUpRight className="h-4 w-4" />
-                </span>
-                <div><p className="text-xs font-semibold text-white">Equity funds</p><p className="text-[10px] text-slate-400">Market-linked investments</p></div>
-              </div>
-            </div>
-            <div className="home-float-card home-float-two absolute -right-1 bottom-[3%] hidden rounded-xl border border-white/10 bg-[#003A7D] px-4 py-3 shadow-xl sm:block lg:-right-5">
-              <div className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#2EC4CC]/15 text-[#D6F5F6]">
-                  <ArrowDownRight className="h-4 w-4" />
-                </span>
-                <div><p className="text-xs font-semibold text-white">Investment growth</p><p className="text-[10px] text-slate-400">Illustrations, not promises</p></div>
+                <p className="mt-4 font-display text-2xl font-bold leading-none text-[#0056B3]">
+                  {formatNumber(COURSE.students)}+
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[#001C3C]">Learners enrolled</p>
               </div>
             </div>
           </div>
         </div>
-        <div className="relative border-t border-white/10 bg-white/[0.025]">
-          <div className="mx-auto grid max-w-[1220px] grid-cols-2 divide-x divide-white/10 px-5 py-5 sm:px-8 lg:grid-cols-4 lg:px-12">
+        <div className="relative flex min-h-[311px] items-center bg-[#001C3C] px-5 py-7 sm:px-8 lg:px-12">
+          <div className="mx-auto grid max-w-[1320px] grid-cols-2 divide-x divide-white/15 lg:grid-cols-4">
             {[
-              [formatNumber(COURSE.students), "learners enrolled"],
-              [`${reportedLessonCount}`, "lessons"],
-              [`${COURSE.durationHours} hrs`, "on-demand learning"],
-              [`${COURSE.rating} / 5`, "course rating"],
-            ].map(([value, label], index) => (
-              <div key={label} className={`px-3 py-3 text-center sm:px-5 ${index > 1 ? "border-t border-white/10 lg:border-t-0" : ""}`}>
-                <p className="font-display text-xl font-bold text-white sm:text-2xl">{value}</p>
-                <p className="mt-1 text-[11px] text-slate-400 sm:text-xs">{label}</p>
+              {
+                value: COURSE.students,
+                label: "learners enrolled",
+                description: "A growing community learning the markets with clarity.",
+                grouped: true,
+                suffix: "",
+              },
+              {
+                value: reportedLessonCount,
+                label: "lessons",
+                description: "A guided curriculum covering core market concepts.",
+                suffix: "",
+              },
+              {
+                value: COURSE.durationHours,
+                label: "on-demand learning",
+                description: "Study when it suits you, at your own pace.",
+                suffix: "hrs",
+              },
+              {
+                value: COURSE.rating,
+                label: "course rating",
+                description: `Rated ${COURSE.rating.toFixed(1)} out of 5 by learners.`,
+                decimals: 1,
+                suffix: "/ 5",
+              },
+            ].map(({ value, label, description, grouped, decimals, suffix }, index) => (
+              <div
+                key={label}
+                className={`px-5 py-6 text-center sm:px-7 sm:py-7 lg:px-8 ${index > 1 ? "border-t border-white/15 lg:border-t-0" : ""}`}
+              >
+                <p className="font-display text-5xl font-bold leading-none text-white sm:text-6xl">
+                  <AnimatedNumber value={value} decimals={decimals} grouped={grouped} />
+                  {suffix && (
+                    <span className="ml-1 text-[0.68em] font-semibold text-[#D6F5F6]">
+                      {" "}{suffix}
+                    </span>
+                  )}
+                </p>
+                <p className="mt-4 text-sm font-semibold text-[#2EC4CC]">{label}</p>
+                <p className="mt-2 text-sm leading-6 text-[#D6E5E8]">{description}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="learn" className="home-topics scroll-mt-24 bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto max-w-[1220px]">
-          <Reveal>
-            <SectionIntro
-              eyebrow="The language of investing"
-              title="Clear concepts. Better questions."
-              description="Explore the ideas behind investing, from mutual fund structures to the trade-offs between potential returns and risk."
-            />
-          </Reveal>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {learningTopics.map((topic, index) => (
-              <Reveal key={topic.number} className={`h-full home-stagger-${(index % 4) + 1}`}>
-                <article className="premium-card group h-full rounded-2xl border border-slate-200/80 bg-[#F8F9FC] p-5 sm:p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89] transition group-hover:bg-[#0056B3] group-hover:text-white">
-                      <topic.icon className="h-5 w-5" />
-                    </span>
-                    <span className="font-display text-xs font-semibold tracking-widest text-slate-300">{topic.number}</span>
-                  </div>
-                  <h3 className="mt-6 font-display text-lg font-semibold text-[#001C3C]">{topic.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{topic.description}</p>
-                </article>
-              </Reveal>
-            ))}
+      <section id="learn" className="home-topics scroll-mt-24 bg-white px-5 py-20 pb-12 sm:px-8 lg:px-12 lg:py-28 lg:pb-16">
+        <div className="mx-auto max-w-[1320px]">
+          <div className="grid overflow-hidden rounded-[2rem] border border-slate-200 bg-white text-[#001C3C] shadow-[0_24px_70px_rgba(0,28,60,0.10)] lg:grid-cols-[0.95fr_1.05fr]">
+            <div className="flex flex-col items-start justify-center p-7 sm:p-10 lg:p-14">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2EC4CC]">
+                ETF investing, made clear
+              </p>
+              <h2 className="mt-4 max-w-xl font-display text-3xl font-bold leading-tight tracking-[-0.04em] text-[#001C3C] sm:text-4xl lg:text-5xl">
+                Understand ETFs, one concept at a time.
+              </h2>
+              <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+                Learn what ETFs are, how index ETFs work, and the risks and costs to understand
+                before investing.
+              </p>
+            </div>
+            <div className="relative min-h-[260px] overflow-hidden bg-[#0056B3] sm:min-h-[360px] lg:min-h-[440px]">
+              <img
+                src="/images/2.png"
+                alt="Learners collaborating around a table"
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/20 via-transparent to-transparent" />
+            </div>
           </div>
-          <p className="mt-7 text-center text-xs leading-5 text-slate-500">
-            Educational overview only. This is not a mutual-fund recommendation or investment advice.
-          </p>
         </div>
       </section>
 
-      <section id="course" className="scroll-mt-20 bg-[#FDFEED] px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
+      <section id="course" className="scroll-mt-20 bg-[#FDFEED] px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-16">
         <div className="mx-auto max-w-[1220px]">
           <Reveal>
             <SectionIntro
-              eyebrow="The Vilaiyosai course"
-              title="A practical foundation in the share market."
-              description="Follow a structured, self-paced path from market basics to long-term investing—with course details drawn from the existing curriculum."
+              eyebrow="The Vilaiyosai ETF course"
+              title="Learn ETF investing from the basics."
+              description="Understand Exchange Traded Funds and their risks through simple English lessons for beginners."
             />
           </Reveal>
-          <Reveal className="mt-12">
-            <div className="grid overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(16,23,43,0.08)] lg:grid-cols-[1.02fr_0.98fr]">
+          <Reveal className="mt-6">
+            <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(16,23,43,0.08)] lg:grid-cols-[1.02fr_0.98fr]">
               <Link
                 id="course-preview"
                 to="/courses/ai-agentic"
-                className="group relative min-h-[320px] overflow-hidden bg-[#001C3C] sm:min-h-[430px]"
+                className="group relative min-h-[280px] overflow-hidden bg-[#001C3C] sm:min-h-[360px]"
                 aria-label="Open the course page and preview"
               >
                 <img
@@ -384,41 +361,44 @@ function Home() {
                   className="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#001C3C]/90 via-[#001C3C]/10 to-[#001C3C]/10" />
-                <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full border border-white/20 bg-[#001C3C]/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/20 bg-[#001C3C]/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
                   <Play className="h-3.5 w-3.5 fill-current" /> Course preview
                 </div>
-                <div className="absolute bottom-6 left-6 right-6 flex items-end justify-between gap-4 text-white sm:bottom-8 sm:left-8 sm:right-8">
+                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3 text-white sm:bottom-6 sm:left-6 sm:right-6">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.17em] text-[#C5BCFF]">{COURSE.level} · self-paced</p>
-                    <p className="mt-2 font-display text-2xl font-semibold sm:text-3xl">{COURSE.title}</p>
+                    <p className="mt-2 font-display text-xl font-semibold sm:text-2xl">{COURSE.title}</p>
                   </div>
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white text-[#0056B3] shadow-lg transition group-hover:scale-105">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0056B3] shadow-lg transition group-hover:scale-105">
                     <Play className="ml-0.5 h-5 w-5 fill-current" />
                   </span>
                 </div>
               </Link>
-              <div className="flex flex-col p-6 sm:p-9 lg:p-10">
+              <div className="flex flex-col p-5 sm:p-7 lg:p-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-[#D6F5F6] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#007C89]">On-demand course</span>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
                     <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /> {COURSE.rating} · {formatNumber(COURSE.reviews)} reviews
                   </span>
                 </div>
-                <h3 className="mt-5 font-display text-2xl font-bold leading-tight tracking-tight text-[#001C3C] sm:text-3xl">{COURSE.title}</h3>
-                <p className="mt-4 text-sm leading-7 text-slate-600">{COURSE.description}</p>
-                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                <h3 className="mt-4 font-display text-xl font-bold leading-tight tracking-tight text-[#001C3C] sm:text-2xl">{COURSE.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  Learn what ETFs are, how index ETFs track indexes such as Nifty 50, and how ETF
+                  costs, tracking and market risk work.
+                </p>
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   {COURSE.outcomes.slice(0, 4).map((outcome) => (
                     <div key={outcome} className="flex gap-2 text-sm leading-5 text-slate-700">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#007C89]" /> {outcome}
                     </div>
                   ))}
                 </div>
-                <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 border-t border-slate-100 pt-5 text-xs font-medium text-slate-500">
+                <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500">
                   <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4 text-[#007C89]" /> {COURSE.includes[1]}</span>
                   <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4 text-[#007C89]" /> {COURSE.durationHours} hours</span>
                   <span className="inline-flex items-center gap-1.5"><GraduationCap className="h-4 w-4 text-[#007C89]" /> Lifetime access</span>
                 </div>
-                <div className="mt-auto flex flex-col gap-4 pt-7 sm:flex-row sm:items-end sm:justify-between">
+                <div className="mt-auto flex flex-col gap-3 pt-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <div className="flex items-baseline gap-2.5">
                       <span className="font-display text-3xl font-bold text-[#001C3C]">{formatPrice(currentPrice)}</span>
@@ -431,7 +411,7 @@ function Home() {
                     buttonLabel="Enroll Now"
                     variant="solid"
                     size="lg"
-                    className="h-12 w-full rounded-xl bg-[#0056B3] px-6 text-white hover:bg-[#004494] sm:w-auto"
+                    className="h-11 w-full rounded-xl bg-[#0056B3] px-5 text-white hover:bg-[#004494] sm:w-auto"
                   />
                 </div>
               </div>
@@ -442,8 +422,8 @@ function Home() {
 
       <section id="curriculum" className="scroll-mt-20 bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
         <div className="mx-auto grid max-w-[1220px] gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:gap-20">
-          <Reveal>
-            <div className="lg:sticky lg:top-32">
+          <Reveal className="lg:sticky lg:top-32 lg:self-start">
+            <div>
               <SectionIntro
                 align="left"
                 eyebrow="Course roadmap"
@@ -511,30 +491,79 @@ function Home() {
         </div>
       </section>
 
+      <div className="relative z-10 my-6 px-5 sm:px-8 md:-my-24 lg:px-12">
+        <div className="mx-auto max-w-[1520px] rounded-[2rem] bg-[#001C3C] px-3 py-2 shadow-[0_20px_50px_rgba(0,28,60,0.18)] sm:px-6 sm:py-3">
+          <div className="mx-auto grid max-w-[1440px] divide-y divide-white/15 md:grid-cols-3 md:divide-x md:divide-y-0">
+            <article className="flex min-h-[72px] items-center gap-4 px-4 py-4 md:px-6 md:py-3">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center text-[#2EC4CC]">
+                <BookOpen className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-white">Stock Market Basics</h3>
+                <p className="text-xs text-slate-300">Demat accounts, orders and market cycles</p>
+              </div>
+            </article>
+            <article className="flex min-h-[72px] items-center gap-4 px-4 py-4 md:px-6 md:py-3">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center text-[#2EC4CC]">
+                <LineChart className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-white">Company &amp; Chart Analysis</h3>
+                <p className="text-xs text-slate-300">Fundamentals, candlesticks and indicators</p>
+              </div>
+            </article>
+            <article className="flex min-h-[72px] items-center gap-4 px-4 py-4 md:px-6 md:py-3">
+              <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center text-[#2EC4CC]">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-sm font-bold text-white">Risk Management</h3>
+                <p className="text-xs text-slate-300">Position sizing, stop losses and psychology</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
       <section id="about" className="scroll-mt-20 bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-28">
-        <div className="mx-auto grid max-w-[1220px] items-center gap-12 lg:grid-cols-[0.86fr_1.14fr]">
-          <Reveal>
-            <div className="relative min-h-[340px] overflow-hidden rounded-[2rem] bg-[#D6F5F6] p-7 sm:min-h-[400px] sm:p-10">
-              <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-[#2EC4CC]/20 blur-2xl" />
-              <div className="absolute bottom-8 left-8 right-8 rounded-2xl border border-white/80 bg-white/80 p-5 shadow-[0_20px_50px_rgba(16,23,43,0.08)] backdrop-blur">
+        <div className="mx-auto grid max-w-[1220px] items-center gap-12 lg:grid-cols-[1.14fr_0.86fr]">
+          <Reveal className="lg:order-2">
+            <div className="relative min-h-[420px] sm:min-h-[480px]">
+              <div aria-hidden="true" className="absolute inset-x-6 top-8 bottom-4 rounded-[2rem] bg-[#D6F5F6]" />
+              <div className="absolute right-0 top-0 h-[78%] w-[88%] overflow-hidden rounded-[2rem] rounded-bl-[5rem] shadow-[0_24px_60px_rgba(0,28,60,0.16)]">
+                <img
+                  src="/images/2.png"
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#001C3C]/35 via-transparent to-transparent" />
+              </div>
+              <div
+                aria-hidden="true"
+                className="absolute left-0 top-[8%] z-10 h-16 w-16 rounded-full border-[8px] border-[#007C89]/75 bg-white/80 sm:h-20 sm:w-20"
+              />
+              <div className="absolute bottom-3 right-0 z-30 hidden h-28 w-28 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#D6F5F6] shadow-[0_16px_40px_rgba(0,28,60,0.18)] sm:grid sm:h-36 sm:w-36">
+                <img src="/images/1.png" alt="" className="h-full w-full object-contain object-bottom" />
+              </div>
+              <div className="absolute bottom-4 left-0 z-20 w-[calc(100%-5.5rem)] max-w-[390px] rounded-2xl border border-white/80 bg-white/95 p-5 shadow-[0_20px_50px_rgba(16,23,43,0.12)] backdrop-blur sm:p-6">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#007C89]">Learn with context</p>
                     <p className="mt-2 font-display text-xl font-semibold text-[#001C3C]">Markets aren’t magic.</p>
                   </div>
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-[#0056B3] text-white"><Compass className="h-6 w-6" /></span>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#0056B3] text-white"><Compass className="h-6 w-6" /></span>
                 </div>
                 <div className="mt-5 space-y-3">
                   {["Understand the idea", "Look at the risks", "Make your own informed choice"].map((item, index) => (
                     <div key={item} className="flex items-center gap-3 text-sm font-medium text-slate-700">
-                      <span className="grid h-6 w-6 place-items-center rounded-full bg-[#D6F5F6] text-[10px] font-bold text-[#007C89]">{index + 1}</span>{item}
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#D6F5F6] text-[10px] font-bold text-[#007C89]">{index + 1}</span>{item}
                     </div>
                   ))}
                 </div>
               </div>
             </div>
           </Reveal>
-          <Reveal>
+          <Reveal className="lg:order-1">
             <div>
               <SectionIntro
                 align="left"
@@ -556,6 +585,12 @@ function Home() {
                   </div>
                 ))}
               </div>
+              <a
+                href="#course"
+                className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[#007C89] px-5 py-3 text-sm font-bold text-white shadow-[0_8px_20px_rgba(0,124,137,0.2)] transition hover:-translate-y-0.5 hover:bg-[#006772] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2EC4CC]"
+              >
+                Explore the course <ArrowRight className="h-4 w-4" />
+              </a>
             </div>
           </Reveal>
         </div>
@@ -608,6 +643,35 @@ function Home() {
                 description="A few practical details about course access, pace and what you’ll receive."
               />
               <p className="mt-6 text-sm text-slate-500">Still wondering about something? <Link to="/contact" className="font-semibold text-[#0056B3] hover:underline">Contact our team <ArrowRight className="inline h-3.5 w-3.5" /></Link></p>
+              <div aria-hidden="true" className="relative mt-9 h-64 overflow-hidden rounded-[1.75rem] border border-[#D6E5E8] bg-gradient-to-br from-[#EAFBFC] via-[#F8FBFD] to-[#D6F5F6] sm:h-72">
+                <div className="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#2EC4CC]/20 blur-2xl" />
+                <div className="absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[#0056B3]/10 blur-2xl" />
+                <div className="absolute left-6 right-10 top-6 rounded-2xl border border-white/80 bg-white/95 p-5 shadow-[0_16px_40px_rgba(0,28,60,0.10)]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#D6F5F6] text-[#007C89]">
+                      <CircleHelp className="h-6 w-6" />
+                    </span>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#007C89]">Course guide</p>
+                      <p className="mt-1 font-display text-base font-semibold text-[#001C3C]">A clear place to start</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-[#D6F5F6] text-[#007C89]"><Check className="h-3.5 w-3.5" /></span>
+                      <span className="h-2 w-3/4 rounded-full bg-slate-100" />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-6 w-6 place-items-center rounded-full bg-[#D6F5F6] text-[#007C89]"><Check className="h-3.5 w-3.5" /></span>
+                      <span className="h-2 w-1/2 rounded-full bg-slate-100" />
+                    </div>
+                  </div>
+                </div>
+                <div className="absolute bottom-5 right-5 flex items-center gap-2 rounded-xl bg-[#0056B3] px-4 py-3 text-xs font-semibold text-white shadow-lg">
+                  <Check className="h-4 w-4" />
+                  Guidance when you need it
+                </div>
+              </div>
             </div>
           </Reveal>
           <div className="space-y-3">
@@ -634,18 +698,20 @@ function Home() {
         </div>
       </section>
 
-      <section className="relative isolate overflow-hidden bg-[#001C3C] px-5 py-16 text-white sm:px-8 lg:px-12 lg:py-20">
-        <div className="absolute -right-20 -top-36 h-96 w-96 rounded-full bg-[#0056B3]/25 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-48 left-1/4 h-96 w-96 rounded-full bg-[#2EC4CC]/10 blur-3xl" aria-hidden="true" />
-        <div className="relative mx-auto flex max-w-[1220px] flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2EC4CC]">Start learning</p>
-            <h2 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-[-0.04em] text-white sm:text-4xl lg:text-5xl">Build your market understanding, one lesson at a time.</h2>
-            <p className="mt-4 text-sm leading-7 text-slate-300 sm:text-base">Self-paced learning. Lifetime access. A more thoughtful way to get started.</p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.06] p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6">
-            <div><p className="text-xs text-slate-400">One-time payment</p><p className="mt-1 font-display text-3xl font-bold text-white">{formatPrice(currentPrice)}</p></div>
-            <AddToCartButton item={courseCartItem} buttonLabel="Enroll Now" variant="solid" size="lg" className="h-12 rounded-xl bg-[#0056B3] px-6 text-white hover:bg-[#004494]" />
+      <section className="bg-[#FDFEED] px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
+        <div className="relative isolate mx-auto max-w-[1160px] overflow-hidden rounded-[2rem] bg-[#001C3C] px-6 py-10 text-white shadow-[0_24px_70px_rgba(0,28,60,0.16)] sm:px-10 sm:py-12 lg:px-14 lg:py-14">
+          <div className="absolute -right-20 -top-36 h-96 w-96 rounded-full bg-[#0056B3]/25 blur-3xl" aria-hidden="true" />
+          <div className="absolute -bottom-48 left-1/4 h-96 w-96 rounded-full bg-[#2EC4CC]/10 blur-3xl" aria-hidden="true" />
+          <div className="relative mx-auto flex max-w-[1020px] flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2EC4CC]">Start learning</p>
+              <h2 className="mt-4 font-display text-3xl font-semibold leading-tight tracking-[-0.04em] text-white sm:text-4xl lg:text-5xl">Build your market understanding, one lesson at a time.</h2>
+              <p className="mt-4 text-sm leading-7 text-slate-300 sm:text-base">Self-paced learning. Lifetime access. A more thoughtful way to get started.</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.06] p-5 sm:flex-row sm:items-center sm:gap-7 sm:p-6">
+              <div><p className="text-xs text-slate-400">One-time payment</p><p className="mt-1 font-display text-3xl font-bold text-white">{formatPrice(currentPrice)}</p></div>
+              <AddToCartButton item={courseCartItem} buttonLabel="Enroll Now" variant="solid" size="lg" className="h-12 rounded-xl bg-[#0056B3] px-6 text-white hover:bg-[#004494]" />
+            </div>
           </div>
         </div>
       </section>

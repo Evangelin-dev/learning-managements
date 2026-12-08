@@ -44,13 +44,13 @@ import { Logo } from "./Logo";
 const nav = [
   { to: "/", label: "Home" },
   { to: "/courses", label: "Courses" },
-  { to: "/courses/ai-agentic", label: "Flagship Course" },
-  { to: "/about", label: "About Us" },
+  { to: "/courses/ai-agentic", label: "Flagship" },
+ 
   { to: "/contact", label: "Contact" },
 ] as const;
 
 const navLinkClass =
-  "relative whitespace-nowrap py-2 font-sans text-sm font-medium text-[#001C3C] transition-colors duration-200 hover:text-[#0056B3] hover:after:absolute hover:after:inset-x-0 hover:after:-bottom-0.5 hover:after:h-0.5 hover:after:rounded-full hover:after:bg-[#2EC4CC]";
+  "relative whitespace-nowrap py-2 font-sans text-xs font-medium text-[#001C3C] transition-colors duration-200 hover:text-[#0056B3] hover:after:absolute hover:after:inset-x-0 hover:after:-bottom-0.5 hover:after:h-0.5 hover:after:rounded-full hover:after:bg-[#2EC4CC] xl:text-sm";
 
 const activeNavClass =
   "data-[status=active]:text-[#001C3C] data-[status=active]:after:absolute data-[status=active]:after:inset-x-0 data-[status=active]:after:-bottom-0.5 data-[status=active]:after:h-0.5 data-[status=active]:after:rounded-full data-[status=active]:after:bg-[#2EC4CC]";
@@ -223,7 +223,7 @@ function CourseSearch({
 
   const formClass =
     variant === "desktop"
-      ? "flex h-11 w-[220px] items-center rounded-full border border-[#DCE8EF] bg-[#F8FBFD] px-3.5 transition-all hover:border-[#2EC4CC] hover:bg-white focus-within:border-[#0056B3] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0056B3]/10 lg:w-[260px] xl:w-[300px]"
+      ? "flex h-11 w-full min-w-0 items-center rounded-full border border-[#DCE8EF] bg-[#F8FBFD] px-3.5 transition-all hover:border-[#2EC4CC] hover:bg-white focus-within:border-[#0056B3] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#0056B3]/10"
       : "relative flex h-12 w-full items-center rounded-2xl border-2 border-[#DCE8EF] bg-[#F8FBFD] px-4 shadow-2xs transition-all focus-within:border-[#2EC4CC] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#2EC4CC]/15";
 
   const panelClass =
@@ -406,7 +406,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5EDF3] bg-white/95 backdrop-blur-md shadow-[0_2px_12px_rgba(0,28,60,0.06)]">
-      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-2.5 px-4 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8 xl:gap-5">
+      <div className="mx-auto flex h-[76px] w-full max-w-[1920px] items-center gap-3 px-4 sm:h-[82px] sm:gap-4 sm:px-6 lg:gap-2 lg:px-4 xl:gap-5 xl:px-8">
 
         {/* Brand Logo */}
         <div className="shrink-0">
@@ -414,7 +414,7 @@ export function SiteHeader() {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-3.5 2xl:flex">
+        <nav className="hidden shrink-0 items-center gap-2 lg:flex xl:gap-2.5 2xl:gap-4">
           {nav.map((item) => (
             <Link
               key={item.to}
@@ -429,19 +429,18 @@ export function SiteHeader() {
           ))}
         </nav>
 
+        {/* Desktop Search */}
+        <div className="hidden min-w-[120px] flex-1 lg:block xl:min-w-[180px]">
+          <CourseSearch variant="desktop" />
+        </div>
+
         {/* Tablet & Desktop Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-
-          {/* Desktop Search */}
-          <div className="hidden lg:block">
-            <CourseSearch variant="desktop" />
-          </div>
-
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-2">
           {/* My Learning */}
           <Button
             asChild
             variant="ghost"
-            className="hidden whitespace-nowrap font-sans text-sm font-semibold text-[#001C3C] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3] 2xl:inline-flex"
+            className="hidden whitespace-nowrap font-sans text-sm font-semibold text-[#001C3C] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3] lg:inline-flex lg:px-2 lg:text-xs xl:px-4 xl:text-sm"
           >
             <Link to="/dashboard">My Learning</Link>
           </Button>
@@ -460,7 +459,7 @@ export function SiteHeader() {
           </Link>
 
           {/* Desktop / Tablet Authentication */}
-          <div className="hidden items-center gap-2 pl-2 sm:flex sm:pl-3">
+          <div className="hidden items-center gap-2 pl-2 sm:flex sm:pl-3 lg:gap-1 lg:pl-1 xl:gap-2 xl:pl-2">
             {hydrated && user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -519,7 +518,7 @@ export function SiteHeader() {
                 <Button
                   asChild
                   variant="outline"
-                  className="h-10 rounded-full border-2 border-[#0056B3] px-4 font-sans text-sm font-semibold text-[#0056B3] transition-all duration-200 hover:bg-[#0056B3] hover:text-white hover:shadow-xs active:scale-[0.98] active:bg-[#003A7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0056B3]"
+                  className="h-10 rounded-lg border-2 border-[#0056B3] px-4 font-sans text-sm font-semibold text-[#0056B3] transition-all duration-200 hover:bg-[#0056B3] hover:text-white hover:shadow-xs active:scale-[0.98] active:bg-[#003A7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0056B3] lg:px-2 lg:text-xs xl:px-4 xl:text-sm"
                 >
                   <Link to="/login">
                     <LogIn className="mr-1.5 h-3.5 w-3.5" />
@@ -529,7 +528,7 @@ export function SiteHeader() {
 
                 <Button
                   asChild
-                  className="h-10 rounded-full bg-[#0056B3] px-4.5 font-sans text-sm font-semibold text-white shadow-[0_2px_10px_rgba(0,86,179,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#004494] hover:shadow-[0_4px_16px_rgba(0,86,179,0.35)] active:translate-y-0 active:scale-[0.98] active:bg-[#003A7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0056B3]"
+                  className="h-10 rounded-lg bg-[#0056B3] px-4.5 font-sans text-sm font-semibold text-white shadow-[0_2px_10px_rgba(0,86,179,0.25)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#004494] hover:shadow-[0_4px_16px_rgba(0,86,179,0.35)] active:translate-y-0 active:scale-[0.98] active:bg-[#003A7D] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0056B3] lg:px-2 lg:text-xs xl:px-4.5 xl:text-sm"
                 >
                   <Link
                     to="/login"
@@ -545,7 +544,7 @@ export function SiteHeader() {
 
           {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild className="2xl:hidden">
+            <SheetTrigger asChild className="lg:hidden">
               <Button
                 variant="outline"
                 size="icon"

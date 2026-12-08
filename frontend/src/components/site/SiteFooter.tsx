@@ -15,7 +15,7 @@ import { Logo } from "./Logo";
 
 const quickLinks: [string, string][] = [
   ["/", "Home"],
-  ["/courses/ai-agentic", "Share Market Course"],
+  ["/courses/ai-agentic", "ETF Investing Course"],
   ["/about", "About Us"],
   ["/instructors", "Our Instructors"],
 ];
@@ -74,8 +74,8 @@ export function SiteFooter() {
           </div>
 
           <p className="mt-6 max-w-xs font-sans text-sm leading-7 text-[#FDFEED]/75">
-            Learn new skills, build your future, and grow your career with
-            Practical market education designed to help you learn with clarity and confidence.
+            Learn ETF investing in simple English with beginner-friendly education from
+            Vilaiyosai.
           </p>
 
           {/* Social Links with Dynamic Movable Floating Icons */}
@@ -195,6 +195,9 @@ export function SiteFooter() {
           </Link>
 
         </div>
+        <p className="container-page pb-6 text-center font-sans text-xs leading-6 text-[#FDFEED]/60">
+          For education only. Not investment advice. Investments are subject to market risks.
+        </p>
       </div>
     </footer>
   );

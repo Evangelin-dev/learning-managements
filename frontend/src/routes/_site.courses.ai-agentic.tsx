@@ -32,6 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { createPageMeta } from "@/lib/seo";
 
 type ApiVideo = {
   id: number;
@@ -65,13 +66,10 @@ type ApiCourse = {
 
 export const Route = createFileRoute("/_site/courses/ai-agentic")({
   head: () => ({
-    meta: [
-      { title: "Flagship Course — Vilaiyosai" },
-      {
-        name: "description",
-        content: "Explore our featured course at Vilaiyosai.",
-      },
-    ],
+    meta: createPageMeta(
+      "Flagship Course — Vilaiyosai",
+      "Explore our featured course at Vilaiyosai.",
+    ),
   }),
   component: Home,
 });
@@ -191,15 +189,15 @@ function Home() {
 
   const cartItem: Omit<CartItem, "quantity"> | null = course
     ? {
-        id: course.slug,
-        dbId: course.id,
-        title: course.title,
-        subtitle: course.subtitle,
-        price: payablePrice,
-        originalPrice: course.price,
-        image: videos.find((video) => video.thumbnail_src)?.thumbnail_src ?? "",
-        lessons: publishedLessons.length,
-      }
+      id: course.slug,
+      dbId: course.id,
+      title: course.title,
+      subtitle: course.subtitle,
+      price: payablePrice,
+      originalPrice: course.price,
+      image: videos.find((video) => video.thumbnail_src)?.thumbnail_src ?? "",
+      lessons: publishedLessons.length,
+    }
     : null;
   const courseThumbnail = videos.find((video) => video.thumbnail_src)?.thumbnail_src;
 
