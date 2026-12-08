@@ -260,7 +260,7 @@ function CoursePlayerPage() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-surface px-4 py-3 sm:px-6">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <Button asChild variant="ghost" size="sm">
               <Link to="/dashboard">
@@ -289,7 +289,7 @@ function CoursePlayerPage() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_340px]">
+      <div className="mx-auto grid max-w-[1440px] gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_440px]">
         <div className="space-y-6">
           <VideoPlayer
             key={`${activeLesson?.id ?? 0}-${activeVideo?.id ?? 0}`}
@@ -390,6 +390,95 @@ function CoursePlayerPage() {
               )}
             </div>
           )}
+
+        </div>
+
+        <div className="space-y-4">
+        <aside className="h-fit rounded-xl border border-border bg-card p-4 shadow-soft">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-semibold">Lessons</h2>
+            {course && course.lessons.length > 0 && (
+              <span className="text-xs text-muted-foreground">
+                {course.lessons.filter((l) => l.is_completed).length} of {course.lessons.length}{" "}
+                completed
+              </span>
+            )}
+          </div>
+          {!course || course.lessons.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No published lessons yet. Add lessons in Admin â†’ Courses &amp; Lessons.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {course.lessons.map((l, idx) => {
+                const isActive = l.id === activeLessonId;
+                const count = l.videos.length;
+                const done = watchedCount(l);
+                return (
+                  <div
+                    key={l.id}
+                    className={`rounded-lg border transition-colors ${isActive ? "border-primary/40 bg-primary/5" : "border-transparent"
+                      }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectVideo(l.id, 0)}
+                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+                    >
+                      <span className="min-w-0">
+                        <span
+                          className={`block truncate text-sm ${isActive ? "font-semibold text-primary" : "font-medium"}`}
+                        >
+                          {idx + 1}. {l.title}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {count} {count === 1 ? "video" : "videos"}
+                          {count > 0 && ` · ${done}/${count} watched`}
+                        </span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {l.is_bookmarked && (
+                          <BookmarkCheck className="h-4 w-4 text-primary" aria-label="Saved" />
+                        )}
+                        {l.is_completed && (
+                          <CheckCircle2 className="h-4 w-4 text-success" aria-label="Completed" />
+                        )}
+                      </span>
+                    </button>
+
+                    {count > 0 && (
+                      <ul className="space-y-0.5 pb-2 pl-6 pr-2">
+                        {l.videos.map((v, vIdx) => {
+                          const playing = isActive && vIdx === activeVideoIndex;
+                          const watched = isVideoDone(l, v.id);
+                          return (
+                            <li key={v.id}>
+                              <button
+                                type="button"
+                                onClick={() => selectVideo(l.id, vIdx)}
+                                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${playing
+                                    ? "bg-primary/10 font-semibold text-primary"
+                                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                  }`}
+                              >
+                                {watched ? (
+                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
+                                ) : (
+                                  <PlayCircle className="h-3.5 w-3.5 shrink-0" />
+                                )}
+                                <span className="truncate">{v.title}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </aside>
 
           {activeLesson && (
             <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft">
@@ -560,92 +649,6 @@ function CoursePlayerPage() {
             </div>
           )}
         </div>
-
-        <aside className="h-fit rounded-xl border border-border bg-card p-4 shadow-soft">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="font-semibold">Lessons</h2>
-            {course && course.lessons.length > 0 && (
-              <span className="text-xs text-muted-foreground">
-                {course.lessons.filter((l) => l.is_completed).length} of {course.lessons.length}{" "}
-                completed
-              </span>
-            )}
-          </div>
-          {!course || course.lessons.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No published lessons yet. Add lessons in Admin → Courses &amp; Lessons.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {course.lessons.map((l, idx) => {
-                const isActive = l.id === activeLessonId;
-                const count = l.videos.length;
-                const done = watchedCount(l);
-                return (
-                  <div
-                    key={l.id}
-                    className={`rounded-lg border transition-colors ${isActive ? "border-primary/40 bg-primary/5" : "border-transparent"
-                      }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectVideo(l.id, 0)}
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
-                    >
-                      <span className="min-w-0">
-                        <span
-                          className={`block truncate text-sm ${isActive ? "font-semibold text-primary" : "font-medium"}`}
-                        >
-                          {idx + 1}. {l.title}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          {count} {count === 1 ? "video" : "videos"}
-                          {count > 0 && ` · ${done}/${count} watched`}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {l.is_bookmarked && (
-                          <BookmarkCheck className="h-4 w-4 text-primary" aria-label="Saved" />
-                        )}
-                        {l.is_completed && (
-                          <CheckCircle2 className="h-4 w-4 text-success" aria-label="Completed" />
-                        )}
-                      </span>
-                    </button>
-
-                    {count > 0 && (
-                      <ul className="space-y-0.5 pb-2 pl-6 pr-2">
-                        {l.videos.map((v, vIdx) => {
-                          const playing = isActive && vIdx === activeVideoIndex;
-                          const watched = isVideoDone(l, v.id);
-                          return (
-                            <li key={v.id}>
-                              <button
-                                type="button"
-                                onClick={() => selectVideo(l.id, vIdx)}
-                                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors ${playing
-                                    ? "bg-primary/10 font-semibold text-primary"
-                                    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                                  }`}
-                              >
-                                {watched ? (
-                                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success" />
-                                ) : (
-                                  <PlayCircle className="h-3.5 w-3.5 shrink-0" />
-                                )}
-                                <span className="truncate">{v.title}</span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </aside>
       </div>
     </div>
   );
