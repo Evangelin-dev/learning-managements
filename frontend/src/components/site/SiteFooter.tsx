@@ -15,7 +15,7 @@ import { Logo } from "./Logo";
 
 const quickLinks: [string, string][] = [
   ["/", "Home"],
-  ["/courses/ai-agentic", "Flagship AI Course"],
+  ["/courses/ai-agentic", "Share Market Course"],
   ["/about", "About Us"],
   ["/instructors", "Our Instructors"],
 ];
@@ -75,7 +75,7 @@ export function SiteFooter() {
 
           <p className="mt-6 max-w-xs font-sans text-sm leading-7 text-[#FDFEED]/75">
             Learn new skills, build your future, and grow your career with
-            practical online courses designed for your success.
+            Practical market education designed to help you learn with clarity and confidence.
           </p>
 
           {/* Social Links with Dynamic Movable Floating Icons */}

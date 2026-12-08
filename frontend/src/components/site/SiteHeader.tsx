@@ -406,7 +406,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5EDF3] bg-white/95 backdrop-blur-md shadow-[0_2px_12px_rgba(0,28,60,0.06)]">
-      <div className="container-page flex h-[72px] items-center justify-between gap-2.5 sm:h-[76px] sm:gap-4 xl:gap-5">
+      <div className="mx-auto flex h-[72px] w-full max-w-[1440px] items-center justify-between gap-2.5 px-4 sm:h-[76px] sm:gap-4 sm:px-6 lg:px-8 xl:gap-5">
 
         {/* Brand Logo */}
         <div className="shrink-0">
@@ -414,7 +414,7 @@ export function SiteHeader() {
         </div>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-3.5 xl:flex 2xl:gap-6">
+        <nav className="hidden items-center gap-3.5 2xl:flex">
           {nav.map((item) => (
             <Link
               key={item.to}
@@ -433,7 +433,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
 
           {/* Desktop Search */}
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <CourseSearch variant="desktop" />
           </div>
 
@@ -441,7 +441,7 @@ export function SiteHeader() {
           <Button
             asChild
             variant="ghost"
-            className="hidden whitespace-nowrap font-sans text-sm font-semibold text-[#001C3C] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3] xl:inline-flex"
+            className="hidden whitespace-nowrap font-sans text-sm font-semibold text-[#001C3C] transition-colors hover:bg-[#D6F5F6] hover:text-[#0056B3] 2xl:inline-flex"
           >
             <Link to="/dashboard">My Learning</Link>
           </Button>
@@ -545,7 +545,7 @@ export function SiteHeader() {
 
           {/* Mobile Menu */}
           <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild className="xl:hidden">
+            <SheetTrigger asChild className="2xl:hidden">
               <Button
                 variant="outline"
                 size="icon"
@@ -659,7 +659,7 @@ export function SiteHeader() {
                         asChild
                         variant="outline"
                         onClick={() => setOpen(false)}
-                        className="h-12 rounded-xl border-2 border-[#0056B3] font-sans text-sm font-bold text-[#0056B3] transition-colors hover:bg-[#0056B3] hover:text-white active:bg-[#003A7D]"
+                        className="h-12 rounded-xl border-2 border-[#0056B3] font-sans text-sm font-bold text-[#0056B3] transition-colors hover:bg-[#0056B3] hover:text-white"
                       >
                         <Link to="/login">
                           <LogIn className="mr-1.5 h-4 w-4" />
