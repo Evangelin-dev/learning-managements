@@ -47,6 +47,70 @@ function Overview() {
         <StatCard label="Open Tickets" value={String(stats?.open_tickets ?? 0)} icon={LifeBuoy} />
       </div>
 
+      {!loading && enrollments.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <div className="rounded-xl border border-border bg-card p-5 shadow-soft lg:col-span-2">
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold">Course Progress Breakdown</h2>
+                <p className="text-xs text-muted-foreground">
+                  Completion across your {enrollments.length} enrolled course
+                  {enrollments.length === 1 ? "" : "s"}
+                </p>
+              </div>
+              <span className="text-xs font-medium text-muted-foreground">
+                Avg {stats?.avg_progress ?? 0}%
+              </span>
+            </div>
+            <div className="space-y-3">
+              {enrollments.map((e) => (
+                <Link
+                  key={e.id}
+                  to="/learn/$courseId"
+                  params={{ courseId: e.course_id }}
+                  className="block space-y-1 rounded-lg p-2 transition hover:bg-muted/40"
+                >
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="truncate font-medium">{e.course_title}</span>
+                    <span className="ml-2 shrink-0 text-xs text-muted-foreground">
+                      {e.progress}% {e.progress >= 100 ? "· Completed" : "· In progress"}
+                    </span>
+                  </div>
+                  <ProgressBar value={e.progress} />
+                </Link>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+            <h2 className="text-base font-semibold">Learning Summary</h2>
+            <p className="mb-4 text-xs text-muted-foreground">Your overall activity</p>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+                <span className="text-muted-foreground">Completed Courses</span>
+                <span className="font-semibold">
+                  {enrollments.filter((e) => e.progress >= 100).length} / {enrollments.length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+                <span className="text-muted-foreground">In Progress</span>
+                <span className="font-semibold">
+                  {enrollments.filter((e) => e.progress < 100).length}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+                <span className="text-muted-foreground">Total Payments</span>
+                <span className="font-semibold">{stats?.total_payments ?? 0}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+                <span className="text-muted-foreground">Open Support Tickets</span>
+                <span className="font-semibold">{stats?.open_tickets ?? 0}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading your dashboard...</p>
       ) : enrollments.length === 0 ? (
@@ -60,32 +124,7 @@ function Overview() {
             </Button>
           }
         />
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {enrollments.map((e) => {
-            const course = getCourse(e.course_id);
-            return (
-              <Link
-                key={e.id}
-                to="/learn/$courseId"
-                params={{ courseId: e.course_id }}
-                className="overflow-hidden rounded-xl border border-border bg-card shadow-soft transition-shadow hover:shadow-card"
-              >
-                {course?.image && (
-                  <img src={course.image} alt="" className="aspect-video w-full object-cover" />
-                )}
-                <div className="p-4">
-                  <p className="font-semibold">{e.course_title}</p>
-                  <ProgressBar value={e.progress} className="mt-3" />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {e.progress}% · Continue learning
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }
