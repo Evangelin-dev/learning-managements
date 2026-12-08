@@ -23,6 +23,7 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Sign in or create an account to access your courses." },
       { property: "og:title", content: "Login & Sign Up — Vilaiyosai" },
       { property: "og:description", content: "Sign in to access your courses." },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: Login,

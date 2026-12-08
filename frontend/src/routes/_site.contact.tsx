@@ -31,23 +31,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHero } from "@/components/site/PageHero";
 import { API_BASE_URL } from "@/lib/auth";
 import { BRAND, faqs } from "@/lib/data";
+import { createPageMeta } from "@/lib/seo";
 
 export const Route = createFileRoute("/_site/contact")({
   head: () => ({
-    meta: [
-      { title: "Contact Us — Vilaiyosai" },
-      {
-        name: "description",
-        content:
-          "Questions about courses, payments, or access? Get in touch with the Vilaiyosai team — we reply within one working day.",
-      },
-      { property: "og:title", content: "Contact Us — Vilaiyosai" },
-      {
-        property: "og:description",
-        content: "Get in touch with the Vilaiyosai team.",
-      },
-      { property: "og:type", content: "website" },
-    ],
+    meta: createPageMeta(
+      "Contact Vilaiyosai | ETF Course Enquiries",
+      "Have a question about our ETF investing course? Contact Vilaiyosai for help with enrolment, lessons and access.",
+    ),
   }),
   component: Contact,
 });
@@ -122,12 +113,12 @@ function Contact() {
           </div>
 
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl md:text-5xl animate-[slideInUp_0.6s_ease_both]">
-            How can we <span className="text-[#007C89]">help you</span> today?
+            Contact us about the ETF course
           </h1>
 
           <p className="mt-3 text-base text-muted-foreground sm:text-lg animate-[slideInUp_0.7s_ease_both]">
-            Have questions regarding courses, payments, or enrollment? Our dedicated support team is
-            ready to assist you.
+            Have a question about our ETF investing course? Contact Vilaiyosai for help with
+            enrolment, lessons and access.
           </p>
         </div>
       </div>
