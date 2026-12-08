@@ -951,6 +951,15 @@ select:focus {
    HERO SLIDER
 ======================================== */
 
+.home-hero-pattern {
+  background-color: #FDFEED;
+  background-image:
+    radial-gradient(ellipse at 82% 46%, rgba(214, 245, 246, 0.78), transparent 34rem),
+    radial-gradient(ellipse at 8% 85%, rgba(46, 196, 204, 0.1), transparent 30rem),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='48' viewBox='0 0 56 48'%3E%3Cpath d='M14 1 27 8.5v15L14 31 1 23.5v-15zM42 17 55 24.5v15L42 47 29 39.5v-15z' fill='none' stroke='%23007C89' stroke-opacity='.09'/%3E%3C/svg%3E");
+  background-size: auto, auto, 56px 48px;
+}
+
 @keyframes heroSlideFade {
   from {
     opacity: 0;
@@ -992,6 +1001,32 @@ select:focus {
 /* ========================================
    TESTIMONIAL TRANSITION
 ======================================== */
+
+.testimonial-marquee {
+  overflow: hidden;
+}
+
+.testimonial-track {
+  animation: testimonialTrain 42s linear infinite;
+}
+
+.testimonial-quote {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.testimonial-marquee:hover .testimonial-track,
+.testimonial-marquee:focus-within .testimonial-track {
+  animation-play-state: paused;
+}
+
+@keyframes testimonialTrain {
+  to {
+    transform: translateX(-50%);
+  }
+}
 
 .testimonial-text {
   animation: testimonialEnter 450ms ease both;
@@ -1286,6 +1321,18 @@ select:focus {
 
 
 @media (prefers-reduced-motion: reduce) {
+  .testimonial-marquee {
+    overflow-x: auto;
+  }
+
+  .testimonial-track {
+    animation: none;
+  }
+
+  .testimonial-track > [aria-hidden="true"] {
+    display: none;
+  }
+
   *,
   *::before,
   *::after {
@@ -1548,5 +1595,111 @@ select:focus {
   }
   .footer-social-btn:hover {
     transform: translateY(-2px) !important;
+  }
+}
+
+/* Homepage: calm, finance-inspired motion and reveal */
+.home-hero {
+  background:
+    radial-gradient(ellipse at 74% 44%, rgba(0, 86, 179, 0.2), transparent 34rem),
+    linear-gradient(125deg, #001C3C 0%, #001C3C 55%, #0056B3 100%);
+}
+
+.home-hero-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(to bottom, black, transparent 90%);
+}
+
+.home-hero-orb {
+  position: absolute;
+  z-index: -1;
+  width: 22rem;
+  height: 22rem;
+  border-radius: 9999px;
+  filter: blur(100px);
+  pointer-events: none;
+}
+
+.home-hero-orb-one {
+  top: 4rem;
+  right: 12%;
+  background: rgba(0, 86, 179, 0.18);
+}
+
+.home-hero-orb-two {
+  bottom: -9rem;
+  left: 18%;
+  width: 18rem;
+  height: 18rem;
+  background: rgba(46, 196, 204, 0.12);
+}
+
+.home-chart-line {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: homeChartDraw 1.8s 250ms ease-out forwards;
+}
+
+@keyframes homeChartDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.home-float-card {
+  animation: homeFloat 5s ease-in-out infinite;
+}
+
+.home-float-two {
+  animation-delay: 800ms;
+  animation-direction: alternate;
+}
+
+@keyframes homeFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.home-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 650ms ease,
+    transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-stagger-1 { transition-delay: 0ms; }
+.home-stagger-2 { transition-delay: 75ms; }
+.home-stagger-3 { transition-delay: 150ms; }
+.home-stagger-4 { transition-delay: 225ms; }
+
+.home-topics .premium-card:hover {
+  border-color: rgba(0, 86, 179, 0.4);
+  box-shadow: 0 18px 36px rgba(0, 86, 179, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-reveal,
+  .home-reveal-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .home-chart-line,
+  .home-float-card {
+    animation: none;
   }
 }

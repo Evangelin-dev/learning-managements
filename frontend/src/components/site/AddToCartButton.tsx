@@ -9,6 +9,7 @@ import { useCart, type CartItem } from "@/lib/cart";
 
 type Props = {
   item: Omit<CartItem, "quantity">;
+  buttonLabel?: string;
   className?: string;
   size?: "sm" | "default" | "lg";
   variant?: "solid" | "outline";
@@ -23,6 +24,7 @@ const added =
 
 export function AddToCartButton({
   item,
+  buttonLabel,
   className,
   size = "default",
   variant = "outline",
@@ -85,7 +87,7 @@ export function AddToCartButton({
       )}
     >
       <ShoppingCart className="mr-2 h-4 w-4" />
-      {adding ? "Adding..." : "Add to Cart"}
+      {adding ? "Adding..." : buttonLabel ?? "Add to Cart"}
     </Button>
   );
 }
