@@ -1,11 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { BookOpen, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { BookOpen, KeyRound, Search } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { EmptyState, PageHeader, ProgressBar, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCourse } from "@/lib/data";
-import { fetchEnrollments, type EnrollmentItem } from "@/lib/learning";
+import { fetchEnrollments, redeemAccessKey, type EnrollmentItem } from "@/lib/learning";
 
 export const Route = createFileRoute("/dashboard/courses")({
   head: () => ({ meta: [{ title: "My Courses — Vilaiyosai" }] }),
@@ -13,16 +14,41 @@ export const Route = createFileRoute("/dashboard/courses")({
 });
 
 function MyCoursesPage() {
+  const navigate = useNavigate();
   const [items, setItems] = useState<EnrollmentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [accessKey, setAccessKey] = useState("");
+  const [redeeming, setRedeeming] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
+    setLoading(true);
     fetchEnrollments()
       .then(setItems)
       .catch(() => setItems([]))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
   }, []);
+
+  const handleRedeem = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!accessKey.trim()) return;
+    setRedeeming(true);
+    try {
+      const res = await redeemAccessKey(accessKey.trim());
+      toast.success(`${res.course_title} unlocked!`);
+      setAccessKey("");
+      load();
+      navigate({ to: "/learn/$courseId", params: { courseId: res.course_id } });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invalid access key.");
+    } finally {
+      setRedeeming(false);
+    }
+  };
 
   const filtered = items.filter((item) =>
     item.course_title.toLowerCase().includes(q.toLowerCase()),
@@ -31,6 +57,22 @@ function MyCoursesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="My Courses" description="All courses you are enrolled in." />
+
+      <form
+        onSubmit={handleRedeem}
+        className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-4 shadow-soft"
+      >
+        <KeyRound className="h-4 w-4 text-primary" />
+        <Input
+          value={accessKey}
+          onChange={(e) => setAccessKey(e.target.value)}
+          placeholder="Have an access key? Enter VLY-XXXX-XXXX"
+          className="max-w-xs bg-surface font-mono uppercase"
+        />
+        <Button type="submit" size="sm" disabled={redeeming || !accessKey.trim()}>
+          {redeeming ? "Unlocking..." : "Unlock Course"}
+        </Button>
+      </form>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

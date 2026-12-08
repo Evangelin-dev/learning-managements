@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from learning.models import Enrollment, PaymentOrder, SupportTicket
+from learning.models import AccessKey, Enrollment, PaymentOrder, SupportTicket
 
 
 class EnrollmentSerializer(serializers.ModelSerializer):
@@ -116,4 +116,21 @@ class AdminSupportTicketSerializer(serializers.ModelSerializer):
             "message",
             "created_at",
             "updated_at",
+        ]
+
+
+class AccessKeySerializer(serializers.ModelSerializer):
+    used_by_email = serializers.CharField(source="used_by.email", read_only=True, default="")
+
+    class Meta:
+        model = AccessKey
+        fields = [
+            "id",
+            "code",
+            "course_id",
+            "course_title",
+            "is_used",
+            "used_by_email",
+            "used_at",
+            "created_at",
         ]

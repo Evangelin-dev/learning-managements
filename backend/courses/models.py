@@ -25,7 +25,7 @@ class Course(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-updated_at"]
 
     def __str__(self) -> str:
         return self.title
@@ -63,6 +63,7 @@ class LessonVideo(models.Model):
     title = models.CharField(max_length=255)
     video_file = models.FileField(upload_to="lesson_videos/", blank=True, null=True)
     video_url = models.URLField(blank=True, default="")
+    thumbnail = models.ImageField(upload_to="video_thumbnails/", blank=True, null=True)
     duration_seconds = models.PositiveIntegerField(default=0)
     order = models.PositiveIntegerField(default=1)
     captions_vtt = models.TextField(
@@ -140,7 +141,7 @@ class DoubtThread(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ["-created_at"]
+        ordering = ["-updated_at"]
 
     def __str__(self) -> str:
         return f"Doubt #{self.id} by {self.student.email}"

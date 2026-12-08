@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Clock, PlayCircle, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { type Course, formatPrice, getCategory, getInstructor, lessonCount } from "@/lib/data";
+import { AddToCartButton } from "@/components/site/AddToCartButton";
 
 export function CourseCard({ course }: { course: Course }) {
   const instructor = getInstructor(course.instructorId);
@@ -47,6 +48,21 @@ export function CourseCard({ course }: { course: Course }) {
             <span className="text-sm text-muted-foreground line-through">{formatPrice(course.price)}</span>
           )}
         </div>
+        {!course.isFree && (
+          <AddToCartButton
+            size="sm"
+            className="mt-4 w-full"
+            item={{
+              id: course.id,
+              title: course.title,
+              subtitle: course.subtitle,
+              price: course.discountPrice ?? course.price,
+              originalPrice: course.discountPrice ? course.price : undefined,
+              image: course.image,
+              lessons: lessonCount(course),
+            }}
+          />
+        )}
       </div>
     </Link>
   );

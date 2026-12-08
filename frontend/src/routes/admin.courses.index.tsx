@@ -10,10 +10,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   createAdminCourse,
   createAdminLesson,
+  deleteAdminCourse,
   deleteAdminLesson,
   deleteAdminLessonVideo,
   fetchAdminCourses,
   reorderAdminLessons,
+  updateAdminCourse,
   updateAdminLesson,
   uploadAdminLessonVideo,
   type CourseItem,
@@ -29,10 +31,21 @@ function AdminCoursesPage() {
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [showNewCourse, setShowNewCourse] = useState(false);
+  const [editingCourse, setEditingCourse] = useState(false);
+  const [editCourseTitle, setEditCourseTitle] = useState("");
+  const [editCourseSlug, setEditCourseSlug] = useState("");
+  const [editCourseSubtitle, setEditCourseSubtitle] = useState("");
+  const [editCourseDescription, setEditCourseDescription] = useState("");
+  const [editCoursePrice, setEditCoursePrice] = useState("4999");
+  const [editCourseDiscount, setEditCourseDiscount] = useState("1999");
   const [loading, setLoading] = useState(true);
 
   const [newCourseTitle, setNewCourseTitle] = useState("");
   const [newCourseSlug, setNewCourseSlug] = useState("");
+  const [newCourseSubtitle, setNewCourseSubtitle] = useState("");
+  const [newCourseDescription, setNewCourseDescription] = useState("");
+  const [newCoursePrice, setNewCoursePrice] = useState("4999");
+  const [newCourseDiscount, setNewCourseDiscount] = useState("1999");
   const [newLessonTitle, setNewLessonTitle] = useState("");
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null);
   const [editingLessonTitle, setEditingLessonTitle] = useState("");
@@ -75,15 +88,71 @@ function AdminCoursesPage() {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/(^-|-$)/g, "");
     try {
-      const created = await createAdminCourse({ slug, title });
+      const created = await createAdminCourse({
+        slug,
+        title,
+        subtitle: newCourseSubtitle.trim(),
+        description: newCourseDescription.trim(),
+        price: Number(newCoursePrice) || 0,
+        discount_price: Number(newCourseDiscount) || 0,
+      });
       setCourses((prev) => [created, ...prev]);
       setSelectedCourseId(created.id);
       setNewCourseTitle("");
       setNewCourseSlug("");
+      setNewCourseSubtitle("");
+      setNewCourseDescription("");
       setShowNewCourse(false);
       toast.success("Course created.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create course.");
+    }
+  };
+
+  const handleUpdateCourse = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!course) return;
+    try {
+      const updated = await updateAdminCourse(course.id, {
+        title: editCourseTitle.trim(),
+        slug: editCourseSlug.trim(),
+        subtitle: editCourseSubtitle.trim(),
+        description: editCourseDescription.trim(),
+        price: Number(editCoursePrice) || 0,
+        discount_price: Number(editCourseDiscount) || 0,
+      });
+      setCourses((prev) => prev.map((c) => (c.id === course.id ? { ...c, ...updated } : c)));
+      setEditingCourse(false);
+      toast.success("Course updated.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update course.");
+    }
+  };
+
+  const handleToggleCoursePublish = async () => {
+    if (!course) return;
+    const nextStatus = course.status === "published" ? "draft" : "published";
+    try {
+      const updated = await updateAdminCourse(course.id, { status: nextStatus });
+      setCourses((prev) => prev.map((c) => (c.id === course.id ? { ...c, ...updated } : c)));
+      toast.success(
+        updated.status === "published" ? "Course published" : "Course unpublished (draft)",
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update course status.");
+    }
+  };
+
+  const handleDeleteCourse = async () => {
+    if (!course) return;
+    try {
+      await deleteAdminCourse(course.id);
+      const remaining = courses.filter((c) => c.id !== course.id);
+      setCourses(remaining);
+      setSelectedCourseId(remaining[0]?.id ?? null);
+      toast.success("Course deleted.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete course.");
     }
   };
 
@@ -258,21 +327,56 @@ function AdminCoursesPage() {
           className="max-w-lg space-y-4 rounded-xl border border-border bg-card p-6 shadow-soft"
         >
           <h2 className="font-semibold">Create New Course</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label className="mb-1.5 block">Course Title</Label>
+              <Input
+                value={newCourseTitle}
+                onChange={(e) => setNewCourseTitle(e.target.value)}
+                placeholder="e.g. Options Trading Mastery"
+                required
+              />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Course Slug (SEO URL, optional)</Label>
+              <Input
+                value={newCourseSlug}
+                onChange={(e) => setNewCourseSlug(e.target.value)}
+                placeholder="auto-generated from title if blank"
+              />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Price</Label>
+              <Input
+                type="number"
+                value={newCoursePrice}
+                onChange={(e) => setNewCoursePrice(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label className="mb-1.5 block">Discount Price</Label>
+              <Input
+                type="number"
+                value={newCourseDiscount}
+                onChange={(e) => setNewCourseDiscount(e.target.value)}
+              />
+            </div>
+          </div>
           <div>
-            <Label className="mb-1.5 block">Course Title</Label>
+            <Label className="mb-1.5 block">Short Subtitle</Label>
             <Input
-              value={newCourseTitle}
-              onChange={(e) => setNewCourseTitle(e.target.value)}
-              placeholder="e.g. Options Trading Mastery"
-              required
+              value={newCourseSubtitle}
+              onChange={(e) => setNewCourseSubtitle(e.target.value)}
+              placeholder="Short 1-2 line summary for SEO & course header"
             />
           </div>
           <div>
-            <Label className="mb-1.5 block">Course Slug (optional)</Label>
-            <Input
-              value={newCourseSlug}
-              onChange={(e) => setNewCourseSlug(e.target.value)}
-              placeholder="auto-generated from title if blank"
+            <Label className="mb-1.5 block">Description</Label>
+            <Textarea
+              rows={3}
+              value={newCourseDescription}
+              onChange={(e) => setNewCourseDescription(e.target.value)}
+              placeholder="Full course description..."
             />
           </div>
           <div className="flex gap-2">
@@ -284,20 +388,27 @@ function AdminCoursesPage() {
         </form>
       )}
 
-      {courses.length > 1 && (
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-2">
           {courses.map((c) => (
             <Button
               key={c.id}
               size="sm"
               variant={c.id === course?.id ? "default" : "outline"}
-              onClick={() => setSelectedCourseId(c.id)}
+              onClick={() => {
+                setSelectedCourseId(c.id);
+                setEditingCourse(false);
+              }}
             >
               {c.title}
             </Button>
           ))}
         </div>
-      )}
+        <Button size="sm" onClick={() => setShowNewCourse((v) => !v)}>
+          <Plus className="mr-1.5 h-4 w-4" />
+          New Course
+        </Button>
+      </div>
 
       {!course ? (
         <form
@@ -333,8 +444,118 @@ function AdminCoursesPage() {
                   Slug: {course.slug} · {course.lessons.length} lessons
                 </p>
               </div>
-              <StatusBadge status={course.status} />
+              <div className="flex items-center gap-2">
+                <StatusBadge status={course.status} />
+                <Button size="sm" variant="outline" onClick={handleToggleCoursePublish}>
+                  {course.status === "published" ? (
+                    <>
+                      <EyeOff className="mr-1.5 h-3.5 w-3.5" />
+                      Unpublish
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="mr-1.5 h-3.5 w-3.5" />
+                      Publish
+                    </>
+                  )}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setEditCourseTitle(course.title);
+                    setEditCourseSlug(course.slug);
+                    setEditCourseSubtitle(course.subtitle || "");
+                    setEditCourseDescription(course.description || "");
+                    setEditCoursePrice(String(course.price));
+                    setEditCourseDiscount(String(course.discount_price));
+                    setEditingCourse((v) => !v);
+                  }}
+                >
+                  Edit Course
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive"
+                  onClick={handleDeleteCourse}
+                >
+                  Delete
+                </Button>
+              </div>
             </div>
+
+            {editingCourse && (
+              <form
+                onSubmit={handleUpdateCourse}
+                className="mt-4 space-y-3 rounded-lg border border-border bg-background p-4"
+              >
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label className="mb-1 block text-xs">Title</Label>
+                    <Input
+                      value={editCourseTitle}
+                      onChange={(e) => setEditCourseTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block text-xs">Slug (SEO URL)</Label>
+                    <Input
+                      value={editCourseSlug}
+                      onChange={(e) => setEditCourseSlug(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block text-xs">Price</Label>
+                    <Input
+                      type="number"
+                      value={editCoursePrice}
+                      onChange={(e) => setEditCoursePrice(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <Label className="mb-1 block text-xs">Discount Price</Label>
+                    <Input
+                      type="number"
+                      value={editCourseDiscount}
+                      onChange={(e) => setEditCourseDiscount(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label className="mb-1 block text-xs">Short Subtitle</Label>
+                  <Input
+                    value={editCourseSubtitle}
+                    onChange={(e) => setEditCourseSubtitle(e.target.value)}
+                    placeholder="Short 1-2 line summary for SEO & course header"
+                  />
+                </div>
+                <div>
+                  <Label className="mb-1 block text-xs">Description</Label>
+                  <Textarea
+                    rows={3}
+                    value={editCourseDescription}
+                    onChange={(e) => setEditCourseDescription(e.target.value)}
+                    placeholder="Full course description..."
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button type="submit" size="sm">
+                    Save Course
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setEditingCourse(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            )}
 
             <form onSubmit={handleAddLesson} className="mt-4 flex gap-2">
               <Input

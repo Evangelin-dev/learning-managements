@@ -70,7 +70,6 @@ ALLOWED_HOSTS = _split_csv_env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 # Application definition
 
 INSTALLED_APPS = [
-    'daphne',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -82,9 +81,8 @@ INSTALLED_APPS = [
     'users',
     'learning',
     'courses',
-    'channels',
-    'chat',
-    'contacts',
+    'contact',
+     'cart',
 ]
 
 MIDDLEWARE = [
@@ -116,13 +114,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
-ASGI_APPLICATION = 'config.asgi.application'
-
-CHANNEL_LAYERS = {
-    "default": {
-        "BACKEND": "channels.layers.InMemoryChannelLayer",
-    }
-}
 
 
 # Database
@@ -214,3 +205,27 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").strip().lower() in {
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "noreply@vilaiyosai.edu")
+
+# No upload size limit for large course videos (streamed to temp file above 5 MB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = None
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5242880
+
+# AWS S3 Media Storage (activates when USE_S3=True and AWS_STORAGE_BUCKET_NAME is set)
+USE_S3 = os.getenv("USE_S3", "False").strip().lower() in {"1", "true", "yes", "on"}
+AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
+AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME", "").strip()
+AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "ap-south-1").strip()
+AWS_S3_CUSTOM_DOMAIN = os.getenv("AWS_S3_CUSTOM_DOMAIN", "").strip() or None
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = True
+
+if USE_S3 and AWS_STORAGE_BUCKET_NAME:
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+        },
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+        },
+    }

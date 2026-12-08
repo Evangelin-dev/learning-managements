@@ -22,6 +22,30 @@ export const Route = createFileRoute("/dashboard/support")({
   component: SupportPage,
 });
 
+type FieldErrors = Partial<Record<"subject" | "message" | "category", string>>;
+
+function parseApiError(err: unknown): { fields: FieldErrors; general: string } {
+  const fields: FieldErrors = {};
+  let general = "Could not submit ticket.";
+  if (!(err instanceof Error)) return { fields, general };
+
+  try {
+    const data = JSON.parse(err.message) as Record<string, unknown>;
+    for (const [key, value] of Object.entries(data)) {
+      const text = Array.isArray(value) ? value.join(" ") : String(value);
+      if (key === "subject" || key === "message" || key === "category") {
+        fields[key] = text;
+      } else {
+        general = text; // e.g. "detail"
+      }
+    }
+    if (Object.keys(fields).length > 0) general = "";
+  } catch {
+    general = err.message || general; // not JSON, show as is
+  }
+  return { fields, general };
+}
+
 function SupportPage() {
   const [tickets, setTickets] = useState<SupportTicketItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +53,7 @@ function SupportPage() {
   const [category, setCategory] = useState<SupportTicketItem["category"]>("general");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   useEffect(() => {
     fetchSupportTickets()
@@ -39,19 +64,32 @@ function SupportPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const trimmedSubject = subject.trim();
+    const trimmedMessage = message.trim();
+
+    // Check in the browser first so the user gets instant feedback
+    const clientErrors: FieldErrors = {};
+    if (trimmedSubject.length < 3) clientErrors.subject = "Please enter a short subject.";
+    if (trimmedMessage.length < 10)
+      clientErrors.message = `Please describe your issue (at least 10 characters). You have ${trimmedMessage.length}.`;
+    setErrors(clientErrors);
+    if (Object.keys(clientErrors).length > 0) return;
+
     setSubmitting(true);
     try {
       const created = await createSupportTicket({
-        subject: subject.trim(),
+        subject: trimmedSubject,
         category,
-        message: message.trim(),
+        message: trimmedMessage,
       });
       setTickets((prev) => [created, ...prev]);
       setSubject("");
       setMessage("");
       toast.success("Support ticket submitted.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not submit ticket.");
+      const { fields, general } = parseApiError(err);
+      setErrors(fields);
+      if (general) toast.error(general);
     } finally {
       setSubmitting(false);
     }
@@ -71,10 +109,15 @@ function SupportPage() {
             <Label className="mb-1.5 block">Subject</Label>
             <Input
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={(e) => {
+                setSubject(e.target.value);
+                if (errors.subject) setErrors((p) => ({ ...p, subject: undefined }));
+              }}
               placeholder="Brief summary of your issue"
+              aria-invalid={!!errors.subject}
               required
             />
+            {errors.subject && <p className="mt-1 text-xs text-destructive">{errors.subject}</p>}
           </div>
           <div>
             <Label className="mb-1.5 block">Category</Label>
@@ -92,16 +135,27 @@ function SupportPage() {
                 <SelectItem value="technical">Technical Issue</SelectItem>
               </SelectContent>
             </Select>
+            {errors.category && <p className="mt-1 text-xs text-destructive">{errors.category}</p>}
           </div>
           <div>
             <Label className="mb-1.5 block">Message</Label>
             <Textarea
               value={message}
-              onChange={(e) => setMessage(e.target.value)}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                if (errors.message) setErrors((p) => ({ ...p, message: undefined }));
+              }}
               placeholder="Describe how we can help..."
               rows={4}
+              aria-invalid={!!errors.message}
               required
             />
+            <div className="mt-1 flex justify-between gap-3 text-xs">
+              <span className="text-destructive">{errors.message}</span>
+              <span className="shrink-0 text-muted-foreground">
+                {message.trim().length}/10 minimum
+              </span>
+            </div>
           </div>
           <Button type="submit" disabled={submitting} className="w-full">
             {submitting ? "Submitting..." : "Submit ticket"}

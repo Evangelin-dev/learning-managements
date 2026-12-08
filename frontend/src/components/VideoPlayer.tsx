@@ -5,40 +5,61 @@ type Props = {
   title: string;
   src?: string;
   captionsVtt?: string;
+  watermarkEmail?: string;
   onEnded?: () => void;
 };
 
 const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.15, 1.25, 1.5, 1.75, 2] as const;
 
-export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
+type Cue = { start: number; end: number; text: string };
+
+function parseTimestamp(ts: string): number {
+  const clean = ts.trim().replace(",", ".");
+  const parts = clean.split(":").map(Number);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return 0;
+}
+
+function parseVtt(vtt?: string): Cue[] {
+  if (!vtt) return [];
+  const blocks = vtt.replace(/\r\n/g, "\n").split(/\n\n+/);
+  const cues: Cue[] = [];
+  for (const block of blocks) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    const arrowIdx = lines.findIndex((l) => l.includes("-->"));
+    if (arrowIdx === -1) continue;
+    const [startStr, endStr] = lines[arrowIdx].split("-->");
+    if (!startStr || !endStr) continue;
+    const start = parseTimestamp(startStr);
+    const end = parseTimestamp(endStr.trim().split(" ")[0]);
+    const text = lines.slice(arrowIdx + 1).join("\n").replace(/<[^>]+>/g, "");
+    if (text) cues.push({ start, end, text });
+  }
+  return cues;
+}
+
+export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
+  const [ccOn, setCcOn] = useState(true);
 
-  const trackUrl = useMemo(() => {
-    if (!captionsVtt || typeof window === "undefined") return "";
-    const blob = new Blob([captionsVtt], { type: "text/vtt" });
-    return URL.createObjectURL(blob);
-  }, [captionsVtt]);
-
-  useEffect(() => {
-    return () => {
-      if (trackUrl) URL.revokeObjectURL(trackUrl);
-    };
-  }, [trackUrl]);
+  const cues = useMemo(() => parseVtt(captionsVtt), [captionsVtt]);
+  const activeCue = useMemo(
+    () => cues.find((c) => time >= c.start && time <= c.end)?.text ?? "",
+    [cues, time],
+  );
 
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
     v.playbackRate = speed;
-    // Keep captions always ON (no captions-off option).
-    if (v.textTracks && v.textTracks.length > 0) {
-      v.textTracks[0].mode = "showing";
-    }
-  }, [speed, src, trackUrl]);
+  }, [speed, src]);
 
   const toggle = () => {
     const v = ref.current;
@@ -55,33 +76,49 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card">
-      <div className="relative aspect-video bg-ink">
-        <video
-          ref={ref}
-          src={src || "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"}
-          crossOrigin="anonymous"
-          className="h-full w-full object-cover"
-          onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
-          onLoadedMetadata={() => {
-            setDur(ref.current?.duration ?? 0);
-            if (ref.current) {
-              ref.current.playbackRate = speed;
-              if (ref.current.textTracks && ref.current.textTracks.length > 0) {
-                ref.current.textTracks[0].mode = "showing";
+    <div
+      ref={containerRef}
+      className="flex flex-col overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
+    >
+      <div className="relative aspect-video min-h-0 w-full flex-1 bg-ink">
+        {src ? (
+          <video
+            ref={ref}
+            src={src}
+            controlsList="nodownload"
+            disablePictureInPicture
+            onContextMenu={(e) => e.preventDefault()}
+            className="h-full w-full object-contain"
+            onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
+            onLoadedMetadata={() => {
+              setDur(ref.current?.duration ?? 0);
+              if (ref.current) {
+                ref.current.playbackRate = speed;
               }
-            }
-          }}
-          onEnded={() => {
-            setPlaying(false);
-            onEnded?.();
-          }}
-        >
-          {trackUrl && (
-            <track kind="captions" src={trackUrl} srcLang="en" label="Captions" default />
-          )}
-        </video>
-        {!playing && (
+            }}
+            onEnded={() => {
+              setPlaying(false);
+              onEnded?.();
+            }}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-white/70">
+            No video uploaded for this lesson yet.
+          </div>
+        )}
+        {src && watermarkEmail && (
+          <div className="pointer-events-none absolute right-3 top-3 select-none rounded bg-black/40 px-2 py-0.5 text-[11px] font-medium text-white/60">
+            {watermarkEmail}
+          </div>
+        )}
+        {src && ccOn && activeCue && (
+          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex justify-center">
+            <div className="max-w-[88%] whitespace-pre-line rounded bg-black/80 px-3 py-1.5 text-center text-sm font-medium leading-snug text-white shadow">
+              {activeCue}
+            </div>
+          </div>
+        )}
+        {src && !playing && (
           <button
             type="button"
             onClick={toggle}
@@ -129,9 +166,16 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
             <span className="hidden text-primary-foreground/70 sm:inline">· {title}</span>
           </div>
           <div className="flex items-center gap-3">
-            <span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-medium text-teal">
-              CC ON
-            </span>
+            <button
+              type="button"
+              onClick={() => setCcOn((v) => !v)}
+              className={`rounded px-2 py-0.5 text-[11px] font-medium transition ${
+                ccOn ? "bg-white/15 text-teal" : "bg-white/5 text-white/50"
+              }`}
+              aria-label="Toggle captions"
+            >
+              {ccOn ? "CC ON" : "CC OFF"}
+            </button>
             <select
               value={speed}
               onChange={(e) => {
@@ -150,7 +194,13 @@ export function VideoPlayer({ title, src, captionsVtt, onEnded }: Props) {
             </select>
             <button
               type="button"
-              onClick={() => ref.current?.requestFullscreen?.()}
+              onClick={() => {
+                if (document.fullscreenElement) {
+                  void document.exitFullscreen();
+                } else {
+                  void containerRef.current?.requestFullscreen?.();
+                }
+              }}
               aria-label="Fullscreen"
             >
               <Maximize className="h-4 w-4" />

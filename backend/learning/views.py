@@ -1,11 +1,15 @@
+import secrets
 from django.db.models import Avg, Q
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from learning.models import Enrollment, PaymentOrder, SupportTicket
+from courses.models import Course
+from learning.models import AccessKey, Enrollment, PaymentOrder, SupportTicket
 from learning.serializers import (
+    AccessKeySerializer,
     AdminPaymentOrderSerializer,
     AdminSupportTicketSerializer,
     EnrollmentSerializer,
@@ -128,3 +132,87 @@ class AdminSupportTicketDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = AdminSupportTicketSerializer
     queryset = SupportTicket.objects.select_related("user").all()
+
+
+class AdminAccessKeyListCreateView(APIView):
+    """Admin: list generated access keys or generate a new one-time key for a course."""
+
+    permission_classes = [IsAdminUserRole]
+
+    def get(self, request):
+        keys = AccessKey.objects.select_related("used_by").all()[:50]
+        return Response(AccessKeySerializer(keys, many=True).data, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        course_id = str(request.data.get("course_id", "")).strip()
+        if not course_id:
+            return Response({"detail": "course_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        course = Course.objects.filter(slug=course_id).first()
+        course_title = course.title if course else course_id
+        code = f"VLY-{secrets.token_hex(4).upper()}-{secrets.token_hex(4).upper()}"
+        key = AccessKey.objects.create(
+            code=code,
+            course_id=course_id,
+            course_title=course_title,
+        )
+        return Response(AccessKeySerializer(key).data, status=status.HTTP_201_CREATED)
+
+
+class RedeemAccessKeyView(APIView):
+    """Student: redeem a one-time access key to unlock a course."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        raw_code = str(request.data.get("code", "")).strip().upper()
+        if not raw_code:
+            return Response({"detail": "Access key is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = AccessKey.objects.filter(code=raw_code).first()
+        if not key:
+            return Response({"detail": "Invalid access key."}, status=status.HTTP_400_BAD_REQUEST)
+        if key.is_used:
+            return Response({"detail": "This access key has already been used."}, status=status.HTTP_400_BAD_REQUEST)
+
+        course = Course.objects.filter(slug=key.course_id).first()
+        total_lessons = course.lessons.filter(is_published=True).count() if course else 0
+        amount = (course.discount_price or course.price) if course else 0
+
+        key.is_used = True
+        key.used_by = request.user
+        key.used_at = timezone.now()
+        key.save(update_fields=["is_used", "used_by", "used_at"])
+
+        enrollment, _ = Enrollment.objects.get_or_create(
+            user=request.user,
+            course_id=key.course_id,
+            defaults={
+                "course_title": key.course_title,
+                "total_lessons": total_lessons,
+                "access_status": Enrollment.AccessStatus.ACTIVE,
+            },
+        )
+        if enrollment.access_status != Enrollment.AccessStatus.ACTIVE:
+            enrollment.access_status = Enrollment.AccessStatus.ACTIVE
+            enrollment.save(update_fields=["access_status"])
+
+        PaymentOrder.objects.create(
+            order_id=f"KEY-{secrets.token_hex(3).upper()}",
+            user=request.user,
+            course_id=key.course_id,
+            course_title=key.course_title,
+            amount=amount,
+            status=PaymentOrder.Status.PAID,
+            method="Access Key",
+            transaction_id=key.code,
+        )
+
+        return Response(
+            {
+                "detail": "Course unlocked!",
+                "course_id": key.course_id,
+                "course_title": key.course_title,
+            },
+            status=status.HTTP_200_OK,
+        )
