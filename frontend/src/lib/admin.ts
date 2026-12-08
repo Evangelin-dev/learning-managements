@@ -272,6 +272,12 @@ export function deleteAdminLessonVideo(videoId: number): Promise<void> {
   });
 }
 
+export function generateVideoCaptions(videoId: number): Promise<LessonVideoItem> {
+  return adminFetch<LessonVideoItem>(`/api/courses/admin/videos/${videoId}/generate-captions/`, {
+    method: "POST",
+  });
+}
+
 // Doubts
 export type DoubtReplyItem = {
   id: number;

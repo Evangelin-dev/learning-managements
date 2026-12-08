@@ -367,6 +367,29 @@ class AdminLessonVideoDetailView(generics.RetrieveUpdateDestroyAPIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
 
+class AdminGenerateCaptionsView(APIView):
+    permission_classes = [IsAdminUserRole]
+
+    def post(self, request, pk: int):
+        video = get_object_or_404(LessonVideo, pk=pk)
+        if video.video_file:
+            with video.video_file.open("rb") as f:
+                vtt = generate_vtt_from_video_file(f)
+        elif video.video_src:
+            import urllib.request
+            from django.core.files.base import ContentFile
+
+            with urllib.request.urlopen(video.video_src, timeout=30) as resp:
+                data = resp.read()
+            vtt = generate_vtt_from_video_file(ContentFile(data, name="video.mp4"))
+        else:
+            return Response({"detail": "No video file or URL found."}, status=status.HTTP_400_BAD_REQUEST)
+
+        video.captions_vtt = vtt
+        video.save(update_fields=["captions_vtt"])
+        return Response(LessonVideoSerializer(video, context={"request": request}).data)
+
+
 class AdminDoubtListView(generics.ListAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = DoubtThreadSerializer
