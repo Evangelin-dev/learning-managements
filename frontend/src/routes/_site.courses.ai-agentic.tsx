@@ -1,21 +1,16 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PaymentModal } from "@/components/site/PaymentModal";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Award,
   ArrowRight,
-  BarChart3,
+  Award,
   Check,
-  Clock,
-  Globe,
   Infinity as InfinityIcon,
   MonitorSmartphone,
   PlayCircle,
-  Quote,
-  ShieldCheck,
-  Star,
-  Users,
+  BookOpen,
+  Video,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -27,666 +22,620 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-import {
-  COURSE,
-  faqs,
-  formatNumber,
-  formatPrice,
-  lessonCount,
-  testimonials,
-} from "@/lib/data";
-
 import { API_BASE_URL } from "@/lib/auth";
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import type { CartItem } from "@/lib/cart";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { createPageMeta } from "@/lib/seo";
+
+type ApiVideo = {
+  id: number;
+  title: string;
+  video_src?: string;
+  thumbnail_src?: string;
+  duration_seconds: number;
+  order: number;
+  is_published: boolean;
+};
+
+type ApiLesson = {
+  id: number;
+  title: string;
+  order: number;
+  is_published: boolean;
+  videos: ApiVideo[];
+};
 
 type ApiCourse = {
   id: number;
   slug: string;
   title: string;
+  subtitle: string;
+  description: string;
+  price: number;
+  discount_price: number;
   status: string;
+  lessons: ApiLesson[];
 };
 
 export const Route = createFileRoute("/_site/courses/ai-agentic")({
   head: () => ({
     meta: createPageMeta(
-      "Learn ETF Investing for Beginners in India | Vilaiyosai",
-      "New to ETFs? Learn what an ETF is, how it tracks an index like Nifty 50, and how it differs from a mutual fund. Taught in simple English.",
+      "Flagship Course — Vilaiyosai",
+      "Explore our featured course at Vilaiyosai.",
     ),
   }),
   component: Home,
 });
 
-const off = Math.round(
-  (1 - COURSE.discountPrice / COURSE.price) * 100
-);
-
 const primaryButton =
   "bg-[#0056B3] text-white hover:bg-[#004494] active:bg-[#003A7D]";
-
-const outlineButton =
-  "border-2 border-[#0056B3] bg-transparent text-[#0056B3] hover:bg-[#0056B3] hover:text-white";
 
 const cardClass =
   "rounded-2xl border border-[#E1E8ED] bg-white shadow-[0_3px_16px_rgba(0,28,60,0.05)]";
 
+function formatPrice(price: number) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(price);
+}
+
+function formatDuration(seconds: number) {
+  if (!seconds) return "Duration not available";
+
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+
+  if (hours && minutes) return `${hours}h ${minutes}m`;
+  if (hours) return `${hours}h`;
+  return `${minutes}m`;
+}
+
 function Home() {
-  const [paymentOpen, setPaymentOpen] = useState(false);
-  const [databaseCourseId, setDatabaseCourseId] = useState<number | undefined>();
+  const [course, setCourse] = useState<ApiCourse | null>(null);
   const [courseLoading, setCourseLoading] = useState(true);
+  const [courseError, setCourseError] = useState("");
+  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
 
-    async function loadCourseId() {
+    async function loadFlagshipCourse() {
       try {
+        setCourseLoading(true);
+        setCourseError("");
+
         const response = await fetch(
-          `${API_BASE_URL}/api/courses/ai-agentic/`
+          `${API_BASE_URL}/api/courses/flagship/`,
+          { signal: controller.signal },
         );
 
         if (!response.ok) {
-          throw new Error("Unable to fetch course details.");
+          throw new Error(
+            response.status === 404
+              ? "No published flagship course is available right now."
+              : "Unable to load course details. Please try again later.",
+          );
         }
 
         const data: ApiCourse = await response.json();
 
-        if (active && data.id && data.slug === "ai-agentic") {
-          setDatabaseCourseId(data.id);
+        if (!data?.id || !data?.title) {
+          throw new Error("The course information returned by the server is invalid.");
         }
-      } catch (error) {
-        console.error("Course ID fetch failed:", error);
 
-        if (active) {
-          setDatabaseCourseId(undefined);
-        }
+        setCourse(data);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+
+        setCourse(null);
+        setCourseError(
+          error instanceof Error
+            ? error.message
+            : "Unable to load course details.",
+        );
       } finally {
-        if (active) {
+        if (!controller.signal.aborted) {
           setCourseLoading(false);
         }
       }
     }
 
-    loadCourseId();
+    loadFlagshipCourse();
 
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, []);
 
-  const openPayment = () => setPaymentOpen(true);
+  const publishedLessons = useMemo(
+    () =>
+      (course?.lessons ?? [])
+        .filter((lesson) => lesson.is_published)
+        .sort((a, b) => a.order - b.order)
+        .map((lesson) => ({
+          ...lesson,
+          videos: (lesson.videos ?? [])
+            .filter((video) => video.is_published)
+            .sort((a, b) => a.order - b.order),
+        })),
+    [course],
+  );
 
-  const cartItem: Omit<CartItem, "quantity"> = {
-    id: "ai-agentic",
-    dbId: databaseCourseId,
-    title: COURSE.title,
-    subtitle: COURSE.subtitle,
-    price: COURSE.discountPrice,
-    originalPrice: COURSE.price,
-    image: COURSE.image,
-    lessons: lessonCount(),
-  };
+  const videos = publishedLessons.flatMap((lesson) => lesson.videos);
+  const previewVideo = videos.find((video) => video.video_src);
+  const totalDuration = videos.reduce(
+    (total, video) => total + (video.duration_seconds || 0),
+    0,
+  );
+
+  const payablePrice = course
+    ? course.discount_price > 0
+      ? course.discount_price
+      : course.price
+    : 0;
+
+  const discountPercent =
+    course && course.price > 0 && payablePrice < course.price
+      ? Math.round((1 - payablePrice / course.price) * 100)
+      : 0;
+
+  const cartItem: Omit<CartItem, "quantity"> | null = course
+    ? {
+      id: course.slug,
+      dbId: course.id,
+      title: course.title,
+      subtitle: course.subtitle,
+      price: payablePrice,
+      originalPrice: course.price,
+      image: videos.find((video) => video.thumbnail_src)?.thumbnail_src ?? "",
+      lessons: publishedLessons.length,
+    }
+    : null;
+  const courseThumbnail = videos.find((video) => video.thumbnail_src)?.thumbnail_src;
+
+  if (courseLoading) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center bg-[#FDFEED] px-5">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-[#D6F5F6] border-t-[#0056B3]" />
+          <p className="mt-4 font-sans text-sm text-[#4A5B6E]">
+            Loading course details...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (courseError || !course || !cartItem) {
+    return (
+      <main className="grid min-h-[60vh] place-items-center bg-[#FDFEED] px-5">
+        <div className={`${cardClass} max-w-lg p-8 text-center`}>
+          <BookOpen className="mx-auto h-10 w-10 text-[#007C89]" />
+          <h1 className="mt-4 font-display text-2xl font-bold text-[#001C3C]">
+            Course unavailable
+          </h1>
+          <p className="mt-3 font-sans text-sm leading-7 text-[#4A5B6E]">
+            {courseError || "Course details could not be loaded."}
+          </p>
+          <Button
+            onClick={() => window.location.reload()}
+            className={`mt-6 rounded-full ${primaryButton}`}
+          >
+            Try again
+          </Button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="bg-[#FDFEED]">
-      {/* HERO SECTION */}
+      <section className="bg-[#001C3C] text-white">
+        <div className="container-page py-10 sm:py-12 lg:py-14">
+          <div>
+            <nav className="flex items-center gap-2 text-sm text-white/60" aria-label="Breadcrumb">
+              <Link to="/" className="transition-colors hover:text-white">Home</Link>
+              <span aria-hidden="true">/</span>
+              <Link to="/courses" className="transition-colors hover:text-white">Courses</Link>
+            </nav>
 
-      <section className="relative isolate overflow-hidden bg-[#FDFEED] text-[#001C3C]">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#2EC4CC]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-32 h-96 w-96 rounded-full bg-[#0056B3]/10 blur-3xl" />
-
-        <div className="container-page relative py-10 sm:py-14 lg:py-20">
-          <div className="max-w-4xl">
-            <Badge className="border border-[#2EC4CC]/40 bg-[#D6F5F6] px-3 py-1.5 font-sans text-xs font-semibold text-[#007C89] hover:bg-[#D6F5F6]">
-              ETF Investing · Beginner Course
+            <Badge className="mt-4 border-0 bg-[#007C89] px-3 py-1 text-xs font-semibold text-white hover:bg-[#007C89]">
+              Prerecorded Video Course
             </Badge>
 
-            <h1 className="mt-5 max-w-3xl font-display text-3xl font-bold leading-tight text-[#001C3C] sm:mt-6 sm:text-4xl lg:text-[44px]">
-              ETF Investing Course for Beginners
+            <h1 className="mt-3 max-w-3xl font-display text-3xl font-bold leading-tight text-white sm:text-4xl">
+              {course.title}
             </h1>
 
-            <p className="mt-5 max-w-2xl font-sans text-base leading-8 text-[#4A5B6E] sm:text-lg">
-              {COURSE.subtitle}
+            <p className="mt-3 max-w-2xl font-sans text-base text-white/80">
+              {course.subtitle.trim() ||
+                "A focused, self-paced learning experience to help you build practical skills."}
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 font-sans text-sm">
-              <span className="flex items-center gap-1.5 font-semibold text-[#001C3C]">
-                {COURSE.rating}
-                <Star className="h-4 w-4 fill-[#F5B942] text-[#F5B942]" />
-                <span className="font-normal text-[#007C89] underline underline-offset-4">
-                  ({formatNumber(COURSE.reviews)} ratings)
+            <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-sans text-xs text-white/75 sm:text-sm">
+              <span>
+                {publishedLessons.length}{" "}
+                {publishedLessons.length === 1 ? "lesson" : "lessons"}
+              </span>
+              <span>Self-paced · Lifetime access</span>
+              {videos.length > 0 && (
+                <span>
+                  {videos.length} {videos.length === 1 ? "video" : "videos"}
                 </span>
-              </span>
-
-              <span className="flex items-center gap-2 text-[#4A5B6E]">
-                <Users className="h-4 w-4 text-[#007C89]" />
-                {formatNumber(COURSE.students)} students
-              </span>
-
-              <span className="flex items-center gap-2 text-[#4A5B6E]">
-                <Clock className="h-4 w-4 text-[#007C89]" />
-                {COURSE.durationHours} hours
-              </span>
-
-              <span className="flex items-center gap-2 text-[#4A5B6E]">
-                <BarChart3 className="h-4 w-4 text-[#007C89]" />
-                {COURSE.level}
-              </span>
-            </div>
-
-            <p className="mt-6 font-sans text-sm text-[#4A5B6E]">
-              Created by{" "}
-              <span className="font-semibold text-[#007C89]">
-                {COURSE.instructorName}
-              </span>
-              , {COURSE.instructorTitle}
+              )}
+              {totalDuration > 0 && <span>{formatDuration(totalDuration)}</span>}
             </p>
-
-            <div className="mt-3 flex flex-wrap gap-5 font-sans text-xs text-[#4A5B6E]">
-              <span>Last updated {COURSE.lastUpdated}</span>
-
-              <span className="flex items-center gap-1.5">
-                <Globe className="h-4 w-4 text-[#007C89]" />
-                {COURSE.language}
-              </span>
-            </div>
           </div>
         </div>
       </section>
 
       {/* MOBILE PURCHASE CARD */}
 
-      <div className="container-page py-6 sm:py-8 lg:hidden">
-        <BuyCard onBuyNow={openPayment} cartItem={cartItem} />
+      <div className="container-page relative z-10 py-6 lg:hidden">
+        <BuyCard
+          course={course}
+          cartItem={cartItem}
+          thumbnail={courseThumbnail}
+          lessonCount={publishedLessons.length}
+          videoCount={videos.length}
+          payablePrice={payablePrice}
+          discountPercent={discountPercent}
+          onPreview={previewVideo ? () => setPreviewOpen(true) : undefined}
+          onBuyNow={() => setPaymentOpen(true)}
+        />
       </div>
 
-      {/* COURSE CONTENT + STICKY PURCHASE CARD */}
+      {/* COURSE CONTENT */}
 
-      <div
-        id="course-content"
-        className="container-page grid scroll-mt-24 gap-8 py-8 sm:gap-12 sm:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12 lg:py-16"
-      >
-        <div className="min-w-0 space-y-10 sm:space-y-14">
-          {/* WHAT YOU WILL LEARN */}
+      <div className="container-page grid gap-8 py-8 sm:gap-10 sm:py-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div
+          id="course-content"
+          className="order-2 min-w-0 space-y-10 scroll-mt-24 lg:order-1"
+        >
+          {/* DESCRIPTION */}
 
-          <section className={`${cardClass} p-4 sm:p-8`}>
-            <SectionHeading
-              eyebrow="YOUR LEARNING JOURNEY"
-              title="What you'll learn"
-            />
-
-            <ul className="mt-7 grid gap-4 sm:grid-cols-2">
-              {COURSE.outcomes.map((outcome) => (
-                <li
-                  key={outcome}
-                  className="flex items-start gap-3 font-sans text-sm leading-6 text-[#001C3C]/85"
-                >
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#D6F5F6]">
-                    <Check className="h-3.5 w-3.5 text-[#007C89]" />
-                  </span>
-                  {outcome}
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {/* COURSE INCLUDES */}
-
-          <section>
-            <SectionHeading
-              eyebrow="COURSE BENEFITS"
-              title="This course includes"
-            />
-
-            <div className={`${cardClass} mt-6 grid gap-5 p-4 sm:grid-cols-2 sm:p-6`}>
-              {COURSE.includes.map((item, index) => {
-                const icons = [
-                  PlayCircle,
-                  MonitorSmartphone,
-                  InfinityIcon,
-                  Award,
-                  ShieldCheck,
-                  Clock,
-                ];
-
-                const Icon = icons[index % icons.length];
-
-                return (
-                  <div
-                    key={item}
-                    className="flex items-center gap-3 font-sans text-sm text-[#001C3C]/85"
-                  >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#D6F5F6]">
-                      <Icon className="h-5 w-5 text-[#007C89]" />
-                    </span>
-                    {item}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          {course.description && (
+            <section>
+              <h2 className="font-display text-xl font-semibold text-[#001C3C]">
+                About this course
+              </h2>
+              <p className="mt-3 whitespace-pre-line font-sans leading-relaxed text-[#4A5B6E]">
+                {course.description}
+              </p>
+            </section>
+          )}
 
           {/* CURRICULUM */}
 
           <section>
-            <SectionHeading
-              eyebrow="LEARNING MODULES"
-              title="Course content"
-            />
-
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-sans text-sm text-[#4A5B6E]">
-              <span>{COURSE.sections.length} sections</span>
-              <span>{lessonCount()} lessons</span>
-              <span>{COURSE.durationHours} hours total</span>
+            <div className="flex items-end justify-between gap-4">
+              <h2 className="font-display text-xl font-semibold text-[#001C3C]">
+                Course content
+              </h2>
+              <span className="text-right font-sans text-sm text-[#4A5B6E]">
+                {publishedLessons.length}{" "}
+                {publishedLessons.length === 1 ? "lesson" : "lessons"} ·{" "}
+                {videos.length} {videos.length === 1 ? "video" : "videos"}
+              </span>
             </div>
 
-            <Accordion
-              type="multiple"
-              defaultValue={COURSE.sections[0] ? [COURSE.sections[0].id] : []}
-              className={`${cardClass} mt-6 overflow-hidden`}
-            >
-              {COURSE.sections.map((section, index) => (
-                <AccordionItem
-                  key={section.id}
-                  value={section.id}
-                  className="border-b border-[#E5EDF3] last:border-0"
-                >
-                  <AccordionTrigger className="px-4 py-4 text-left hover:bg-[#F8FCFC] hover:no-underline sm:px-6 sm:py-5">
-                    <span>
-                      <span className="mb-1 block font-sans text-xs font-medium text-[#007C89]">
-                        SECTION {index + 1}
+            {publishedLessons.length > 0 ? (
+              <Accordion
+                type="multiple"
+                defaultValue={
+                  publishedLessons[0]
+                    ? [`lesson-${publishedLessons[0].id}`]
+                    : []
+                }
+                className={`${cardClass} mt-4 overflow-hidden rounded-xl`}
+              >
+                {publishedLessons.map((lesson, index) => (
+                  <AccordionItem
+                    key={lesson.id}
+                    value={`lesson-${lesson.id}`}
+                    className="border-b border-[#E5EDF3] last:border-0"
+                  >
+                    <AccordionTrigger className="px-4 py-4 text-left hover:bg-[#F8FCFC] hover:no-underline sm:px-6 sm:py-5">
+                      <span>
+                        <span className="mb-1 block font-sans text-xs font-medium text-[#007C89]">
+                          LESSON {index + 1}
+                        </span>
+                        <span className="font-display text-base font-semibold text-[#001C3C]">
+                          {lesson.title}
+                        </span>
+                        <span className="mt-1 block text-xs text-[#4A5B6E]">
+                          {lesson.videos.length} videos
+                        </span>
                       </span>
-                      <span className="font-display text-base font-semibold text-[#001C3C]">
-                        {section.title}
-                      </span>
-                    </span>
-                  </AccordionTrigger>
+                    </AccordionTrigger>
 
-                  <AccordionContent className="px-4 sm:px-6">
-                    <ul className="divide-y divide-[#E5EDF3]">
-                      {section.lessons.map((lesson) => (
-                        <li
-                          key={lesson.id}
-                          className="flex items-center justify-between gap-3 py-4 font-sans text-sm"
-                        >
-                          <span className="flex min-w-0 items-center gap-3">
-                            <PlayCircle
-                              className={`h-4 w-4 shrink-0 ${
-                                lesson.preview
-                                  ? "text-[#007C89]"
-                                  : "text-[#4A5B6E]"
-                              }`}
-                            />
-                            <span className="truncate text-[#001C3C]">
-                              {lesson.title}
-                            </span>
-                          </span>
-
-                          <span className="flex shrink-0 items-center gap-3">
-                            {lesson.preview && (
-                              <span className="rounded-full bg-[#D6F5F6] px-2.5 py-1 text-xs font-semibold text-[#001C3C]">
-                                Preview
+                    <AccordionContent className="px-4 sm:px-6">
+                      {lesson.videos.length > 0 ? (
+                        <ul className="divide-y divide-[#E5EDF3]">
+                          {lesson.videos.map((video) => (
+                            <li
+                              key={video.id}
+                              className="flex items-center justify-between gap-3 py-4 font-sans text-sm"
+                            >
+                              <span className="flex min-w-0 items-center gap-3">
+                                <PlayCircle className="h-4 w-4 shrink-0 text-[#007C89]" />
+                                <span className="text-[#001C3C]">
+                                  {video.title}
+                                </span>
                               </span>
-                            )}
 
-                            <span className="text-xs text-[#4A5B6E]">
-                              {lesson.duration}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </section>
-
-          {/* INSTRUCTOR */}
-
-          <section className={`${cardClass} p-4 sm:p-8`}>
-            <SectionHeading
-              eyebrow="MEET YOUR MENTOR"
-              title="Your instructor"
-            />
-
-            <div className="mt-7 flex items-start gap-4 sm:gap-5">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#D6F5F6] font-display text-xl font-bold text-[#001C3C] sm:h-16 sm:w-16">
-                {COURSE.instructorInitials}
-              </span>
-
-              <div className="min-w-0">
-                <h3 className="font-display text-lg font-semibold text-[#001C3C]">
-                  {COURSE.instructorName}
-                </h3>
-
-                <p className="mt-1 font-sans text-sm font-medium text-[#007C89]">
-                  {COURSE.instructorTitle}
-                </p>
-
-                <div className="mt-3 flex flex-wrap gap-4 font-sans text-xs text-[#4A5B6E]">
-                  <span className="flex items-center gap-1">
-                    <Star className="h-3.5 w-3.5 fill-[#F5B942] text-[#F5B942]" />
-                    {COURSE.rating} instructor rating
-                  </span>
-
-                  <span>{formatNumber(COURSE.students)} students</span>
-                </div>
-
-                <p className="mt-4 font-sans text-sm leading-7 text-[#4A5B6E]">
-                  {COURSE.instructorBio}
+                              <span className="shrink-0 text-xs text-[#4A5B6E]">
+                                {formatDuration(video.duration_seconds)}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="py-4 text-sm text-[#4A5B6E]">
+                          No published videos in this lesson yet.
+                        </p>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            ) : (
+              <div className={`${cardClass} mt-6 p-6`}>
+                <p className="font-sans text-sm text-[#4A5B6E]">
+                  Lessons have not been published yet.
                 </p>
               </div>
-            </div>
-          </section>
-
-          {/* TESTIMONIALS */}
-
-          <section>
-            <SectionHeading
-              eyebrow="STUDENT EXPERIENCES"
-              title="What our students say"
-            />
-
-            <div className="mt-7 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {testimonials.map((testimonial) => (
-                <figure
-                  key={testimonial.name}
-                  className={`${cardClass} flex flex-col p-5 transition-all duration-200 hover:-translate-y-1 hover:border-[#2EC4CC] hover:shadow-lg sm:p-6`}
-                >
-                  <Quote className="h-7 w-7 text-[#007C89]" />
-
-                  <div className="mt-4 flex gap-1">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star
-                        key={index}
-                        className="h-4 w-4 fill-[#F5B942] text-[#F5B942]"
-                      />
-                    ))}
-                  </div>
-
-                  <blockquote className="mt-4 flex-1 font-sans text-sm leading-7 text-[#4A5B6E]">
-                    “{testimonial.quote}”
-                  </blockquote>
-
-                  <figcaption className="mt-6 flex items-center gap-3 border-t border-[#E5EDF3] pt-5">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#D6F5F6] font-sans text-sm font-semibold text-[#001C3C]">
-                      {testimonial.initials}
-                    </span>
-
-                    <span>
-                      <span className="block font-sans text-sm font-semibold text-[#001C3C]">
-                        {testimonial.name}
-                      </span>
-                      <span className="mt-0.5 block font-sans text-xs text-[#4A5B6E]">
-                        {testimonial.role}
-                      </span>
-                    </span>
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          </section>
-
-          {/* FAQ */}
-
-          <section>
-            <SectionHeading
-              eyebrow="NEED HELP?"
-              title="Frequently asked questions"
-            />
-
-            <Accordion
-              type="single"
-              collapsible
-              className={`${cardClass} mt-6 overflow-hidden`}
-            >
-              {faqs.map((faq, index) => (
-                <AccordionItem
-                  key={index}
-                  value={`faq-${index}`}
-                  className="border-b border-[#E5EDF3] last:border-0"
-                >
-                  <AccordionTrigger className="px-4 py-4 text-left font-sans text-sm font-semibold text-[#001C3C] hover:bg-[#F8FCFC] hover:no-underline sm:px-6 sm:py-5">
-                    {faq.q}
-                  </AccordionTrigger>
-
-                  <AccordionContent className="px-4 pb-4 font-sans text-sm leading-7 text-[#4A5B6E] sm:px-6 sm:pb-5">
-                    {faq.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
+            )}
           </section>
         </div>
 
-        {/* RIGHT SIDE: STICKY PAYMENT CARD */}
-
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 -mt-[560px] self-start">
-            <BuyCard onBuyNow={openPayment} cartItem={cartItem} />
+        <aside className="order-1 hidden lg:order-2 lg:-mt-56 lg:block">
+          <div className="sticky top-24">
+            <BuyCard
+              course={course}
+              cartItem={cartItem}
+              thumbnail={courseThumbnail}
+              lessonCount={publishedLessons.length}
+              videoCount={videos.length}
+              payablePrice={payablePrice}
+              discountPercent={discountPercent}
+              onPreview={previewVideo ? () => setPreviewOpen(true) : undefined}
+              onBuyNow={() => setPaymentOpen(true)}
+            />
           </div>
         </aside>
       </div>
 
       {/* FINAL CTA */}
 
-      <section className="container-page pb-12 pt-2 sm:pb-20 sm:pt-4">
-        <div className="relative overflow-hidden rounded-3xl border border-[#B8E9EB] bg-[#D6F5F6] p-5 sm:p-10 lg:p-12">
-          <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#2EC4CC]/20 blur-3xl" />
-
-          <div className="relative grid items-center gap-8 sm:gap-10 lg:grid-cols-[1.4fr_1fr]">
+      <section className="container-page pb-12 pt-2 sm:pb-20">
+        <div className="rounded-3xl border border-[#B8E9EB] bg-gradient-to-br from-[#D6F5F6] to-white p-5 sm:p-10">
+          <div className="grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
             <div>
               <p className="font-script text-2xl text-[#007C89]">
-                Your journey starts here!
+                Your learning journey starts here!
               </p>
 
-              <h2 className="mt-3 max-w-xl font-display text-2xl font-bold leading-tight text-[#001C3C] sm:text-3xl">
-                Ready to start your share market journey?
+              <h2 className="mt-3 font-display text-2xl font-bold text-[#001C3C] sm:text-3xl">
+                Ready to start learning?
               </h2>
 
-              <p className="mt-4 max-w-xl font-sans text-sm leading-7 text-[#4A5B6E]">
-                Join {formatNumber(COURSE.students)} students learning to
-                trade and invest with confidence.
+              <p className="mt-4 font-sans text-sm leading-7 text-[#4A5B6E]">
+                Explore the course lessons and start learning at your own pace.
               </p>
 
-              <ul className="mt-7 space-y-3 font-sans text-sm text-[#001C3C]">
-                {[
-                  `Lifetime access to all ${lessonCount()} lessons`,
-                  "7-day money-back guarantee",
-                  "Watch on mobile or desktop",
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-3">
-                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#2EC4CC]">
-                      <Check className="h-3.5 w-3.5 text-[#001C3C]" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
+              <ul className="mt-6 space-y-3 font-sans text-sm text-[#001C3C]">
+                <li className="flex items-center gap-3">
+                  <Check className="h-5 w-5 text-[#007C89]" />
+                  Access to published course lessons
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="h-5 w-5 text-[#007C89]" />
+                  Learn at your own pace
+                </li>
+                <li className="flex items-center gap-3">
+                  <Check className="h-5 w-5 text-[#007C89]" />
+                  Available on mobile and desktop
+                </li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#B8E9EB] bg-white p-4 shadow-[0_8px_30px_rgba(0,28,60,0.08)] sm:p-8">
-              <div className="flex flex-wrap items-baseline justify-center gap-3">
-                <span className="font-display text-3xl font-bold text-[#001C3C] sm:text-4xl">
-                  {formatPrice(COURSE.discountPrice)}
-                </span>
-
-                <span className="font-sans text-lg text-[#4A5B6E] line-through">
-                  {formatPrice(COURSE.price)}
-                </span>
-
-                <Badge className="bg-[#2EC4CC] font-sans font-semibold text-[#001C3C] hover:bg-[#2EC4CC]">
-                  {off}% OFF
-                </Badge>
-              </div>
+            <div className="rounded-2xl border border-[#B8E9EB] bg-white p-5 shadow-[0_8px_30px_rgba(0,28,60,0.08)] sm:p-8">
+              <PriceDisplay
+                course={course}
+                payablePrice={payablePrice}
+                discountPercent={discountPercent}
+              />
 
               <Button
-                onClick={openPayment}
+                onClick={() => setPaymentOpen(true)}
                 size="lg"
-                className={`mt-7 h-12 w-full rounded-full font-sans font-semibold ${primaryButton}`}
+                className={`mt-7 h-12 w-full rounded-full font-semibold ${primaryButton}`}
               >
                 Buy Now
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
 
-              <AddToCartButton size="lg" item={cartItem} className="mt-3 h-12 w-full" />
-
-              <Button
-                asChild
+              <AddToCartButton
                 size="lg"
-                variant="outline"
-                className={`mt-3 h-12 w-full rounded-full font-sans font-semibold ${outlineButton}`}
-              >
-                <Link to="/login">Student Login</Link>
-              </Button>
-
-              <p className="mt-5 text-center font-sans text-xs text-[#4A5B6E]">
-                Secure checkout · 7-day money-back guarantee
-              </p>
+                item={cartItem}
+                className="mt-3 h-12 w-full"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* DEMO PAYMENT MODAL */}
-
       <PaymentModal
         open={paymentOpen}
         onClose={() => setPaymentOpen(false)}
-        amount={COURSE.discountPrice}
-        courseName={COURSE.title}
-        courseId={databaseCourseId}
+        amount={payablePrice}
+        courseName={course.title}
+        courseId={course.id}
         onSuccess={() => {
-          console.log("Demo payment successful");
+          console.log("Payment successful");
         }}
       />
-
-      {courseLoading && (
-        <span className="sr-only">Loading course information...</span>
-      )}
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent className="max-w-3xl p-0 sm:rounded-xl">
+          <DialogHeader className="px-6 pt-6">
+            <DialogTitle>Preview: {previewVideo?.title ?? course.title}</DialogTitle>
+          </DialogHeader>
+          <div className="px-6 pb-6">
+            <VideoPlayer
+              title={previewVideo?.title ?? course.title}
+              src={previewVideo?.video_src}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
 
-/* REUSABLE SECTION HEADING */
-
-function SectionHeading({
-  eyebrow,
-  title,
+function PriceDisplay({
+  course,
+  payablePrice,
+  discountPercent,
 }: {
-  eyebrow: string;
-  title: string;
+  course: ApiCourse;
+  payablePrice: number;
+  discountPercent: number;
 }) {
   return (
-    <div>
-      <p className="font-sans text-xs font-semibold tracking-[0.15em] text-[#007C89]">
-        {eyebrow}
-      </p>
+    <div className="flex flex-wrap items-baseline gap-3">
+      <span className="font-display text-3xl font-bold text-[#001C3C] sm:text-4xl">
+        {formatPrice(payablePrice)}
+      </span>
 
-      <h2 className="mt-2 font-display text-2xl font-semibold text-[#001C3C] sm:text-[28px]">
-        {title}
-      </h2>
+      {payablePrice < course.price && (
+        <>
+          <span className="font-sans text-lg text-[#4A5B6E] line-through">
+            {formatPrice(course.price)}
+          </span>
+          {discountPercent > 0 && (
+            <Badge className="bg-[#2EC4CC] font-semibold text-[#001C3C] hover:bg-[#2EC4CC]">
+              {discountPercent}% OFF
+            </Badge>
+          )}
+        </>
+      )}
     </div>
   );
 }
 
-/* PURCHASE CARD */
-
 function BuyCard({
-  onBuyNow,
+  course,
   cartItem,
+  thumbnail,
+  lessonCount,
+  videoCount,
+  payablePrice,
+  discountPercent,
+  onPreview,
+  onBuyNow,
 }: {
-  onBuyNow: () => void;
+  course: ApiCourse;
   cartItem: Omit<CartItem, "quantity">;
+  thumbnail?: string;
+  lessonCount: number;
+  videoCount: number;
+  payablePrice: number;
+  discountPercent: number;
+  onPreview?: () => void;
+  onBuyNow: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#E1E8ED] bg-white text-[#001C3C] shadow-[0_8px_30px_rgba(0,28,60,0.12)]">
-      <Link
-        to="/courses/$courseId"
-        params={{ courseId: COURSE.id }}
-        className="group relative block aspect-video overflow-hidden"
-      >
-        <img
-          src={COURSE.image}
-          alt="ETF Investing course cover for beginners"
-          width={1024}
-          height={640}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-        />
-
-        <span className="absolute inset-0 grid place-items-center bg-[#001C3C]/45 transition-colors group-hover:bg-[#001C3C]/60">
-          <span className="flex flex-col items-center gap-2 font-sans text-sm font-semibold text-white">
-            <PlayCircle className="h-14 w-14" />
-            Preview this course
-          </span>
+    <div className="overflow-hidden rounded-3xl border border-white/70 bg-white text-[#001C3C] shadow-[0_24px_70px_rgba(0,0,0,0.24)]">
+      <div className="relative grid aspect-video place-items-center overflow-hidden bg-gradient-to-br from-[#D6F5F6] via-[#C4F1F1] to-[#B7D7F4]">
+        {thumbnail ? (
+          <img
+            src={thumbnail}
+            alt={course.title}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="relative grid h-full w-full place-items-center overflow-hidden px-6 text-center">
+            <div className="absolute -right-10 -top-16 h-48 w-48 rounded-full border-[28px] border-white/30" />
+            <div className="absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-[#0056B3]/10" />
+            <div className="relative">
+              <span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-white/80 text-[#007C89] shadow-lg">
+                <BookOpen className="h-8 w-8" />
+              </span>
+              <p className="mt-4 max-w-[240px] font-display text-lg font-semibold text-[#001C3C]">
+                {course.title}
+              </p>
+            </div>
+          </div>
+        )}
+        <span className="absolute left-4 top-4 z-10 rounded-full border border-white/30 bg-[#001C3C]/75 px-3 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur">
+          FEATURED COURSE
         </span>
-      </Link>
+        {onPreview && (
+          <button
+            type="button"
+            onClick={onPreview}
+            className="group absolute inset-0 grid place-items-center bg-[#001C3C]/20 text-white transition-colors hover:bg-[#001C3C]/45"
+          >
+            <span className="flex flex-col items-center gap-2 font-sans text-sm font-semibold drop-shadow">
+              <PlayCircle className="h-14 w-14" />
+              Preview this course
+            </span>
+          </button>
+        )}
+      </div>
 
       <div className="p-4 sm:p-6">
-        <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
-          <span className="font-display text-2xl font-bold text-[#001C3C] sm:text-3xl">
-            {formatPrice(COURSE.discountPrice)}
-          </span>
-
-          <span className="font-sans text-sm text-[#4A5B6E] line-through">
-            {formatPrice(COURSE.price)}
-          </span>
-
-          <Badge className="bg-[#2EC4CC] font-sans font-semibold text-[#001C3C] hover:bg-[#2EC4CC]">
-            {off}% OFF
-          </Badge>
-        </div>
+        <PriceDisplay
+          course={course}
+          payablePrice={payablePrice}
+          discountPercent={discountPercent}
+        />
 
         <Button
           onClick={onBuyNow}
           size="lg"
-          className={`mt-6 h-12 w-full rounded-full font-sans font-semibold ${primaryButton}`}
+          className={`mt-4 h-11 w-full rounded-xl font-semibold ${primaryButton}`}
         >
           Buy Now
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
 
-        <AddToCartButton size="lg" item={cartItem} className="mt-3 h-12 w-full" />
-
-        <Button
-          asChild
+        <AddToCartButton
           size="lg"
-          variant="outline"
-          className={`mt-3 h-12 w-full rounded-full font-sans font-semibold ${outlineButton}`}
-        >
-          <a href="#course-content">
-            View Full Course Details
-            <ArrowRight className="ml-2 h-4 w-4" />
-          </a>
-        </Button>
+          item={cartItem}
+          className="mt-3 h-12 w-full"
+        />
 
-        <p className="mt-4 text-center font-sans text-xs text-[#4A5B6E]">
-          7-day money-back guarantee
+        <p className="mt-5 text-center font-sans text-xs text-[#4A5B6E]">
+          Course access and content are managed by Vilaiyosai.
         </p>
 
-        <div className="my-6 border-t border-[#E5EDF3]" />
-
-        <h3 className="font-display text-base font-semibold text-[#001C3C]">
-          This course includes
-        </h3>
-
-        <ul className="mt-5 space-y-4 font-sans text-sm text-[#4A5B6E]">
+        <ul className="mt-5 space-y-3 font-sans text-sm text-[#4A5B6E]">
           <li className="flex items-center gap-3">
-            <PlayCircle className="h-4 w-4 shrink-0 text-[#007C89]" />
-            {lessonCount()} video lessons · {COURSE.durationHours} hrs
+            <BookOpen className="h-4 w-4 shrink-0 text-[#007C89]" />
+            {lessonCount} {lessonCount === 1 ? "course lesson" : "course lessons"}
           </li>
-
+          <li className="flex items-center gap-3">
+            <Video className="h-4 w-4 shrink-0 text-[#007C89]" />
+            {videoCount} {videoCount === 1 ? "video lesson" : "video lessons"}
+          </li>
           <li className="flex items-center gap-3">
             <InfinityIcon className="h-4 w-4 shrink-0 text-[#007C89]" />
-            {COURSE.accessDuration} access
+            Lifetime access
           </li>
-
           <li className="flex items-center gap-3">
             <MonitorSmartphone className="h-4 w-4 shrink-0 text-[#007C89]" />
             Watch on mobile and desktop
           </li>
-
           <li className="flex items-center gap-3">
             <Award className="h-4 w-4 shrink-0 text-[#007C89]" />
             Certificate of completion
