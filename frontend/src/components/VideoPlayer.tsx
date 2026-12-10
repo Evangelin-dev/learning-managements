@@ -48,6 +48,46 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
   const [ccOn, setCcOn] = useState(true);
+  const [shielded, setShielded] = useState(false);
+  const [wmPos, setWmPos] = useState(0);
+
+  const WM_POSITIONS = [
+    "right-3 top-3",
+    "left-3 top-3",
+    "left-3 bottom-12",
+    "right-3 bottom-12",
+  ] as const;
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setWmPos((p) => (p + 1) % 4);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const pauseAndShield = () => {
+      if (ref.current && !ref.current.paused) {
+        ref.current.pause();
+        setPlaying(false);
+      }
+      setShielded(true);
+    };
+    const onVis = () => {
+      if (document.hidden) pauseAndShield();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen") pauseAndShield();
+    };
+    window.addEventListener("blur", pauseAndShield);
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("blur", pauseAndShield);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
 
   const cues = useMemo(() => parseVtt(captionsVtt), [captionsVtt]);
   const activeCue = useMemo(
@@ -107,9 +147,23 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
           </div>
         )}
         {src && watermarkEmail && (
-          <div className="pointer-events-none absolute right-3 top-3 select-none rounded bg-black/40 px-2 py-0.5 text-[11px] font-medium text-white/60">
+          <div
+            className={`pointer-events-none absolute ${WM_POSITIONS[wmPos]} z-20 select-none rounded bg-black/45 px-2 py-0.5 text-[11px] font-medium text-white/70 transition-all duration-500`}
+          >
             {watermarkEmail}
           </div>
+        )}
+        {src && shielded && (
+          <button
+            type="button"
+            onClick={() => setShielded(false)}
+            className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black text-center text-white"
+          >
+            <p className="text-sm font-semibold">Protected Content</p>
+            <p className="mt-1 text-xs text-white/70">
+              Video paused while window was inactive. Click to resume.
+            </p>
+          </button>
         )}
         {src && ccOn && activeCue && (
           <div className="pointer-events-none absolute inset-x-4 bottom-4 z-20 flex justify-center">
