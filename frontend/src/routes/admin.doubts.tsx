@@ -200,12 +200,38 @@ function AdminDoubtsPage() {
         </Select>
       </div>
 
+      {!loading && doubts.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+            <p className="text-xs text-muted-foreground">Total Discussions</p>
+            <p className="mt-1 text-xl font-bold">{doubts.length}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+            <p className="text-xs text-muted-foreground">Needs Reply</p>
+            <p className="mt-1 text-xl font-bold text-warning">
+              {
+                doubts.filter((d) => {
+                  const last = d.replies[d.replies.length - 1];
+                  return !d.is_resolved && (!last || !last.is_instructor_reply);
+                }).length
+              }
+            </p>
+          </div>
+          <div className="rounded-xl border border-border bg-card px-4 py-3 shadow-soft">
+            <p className="text-xs text-muted-foreground">Resolved</p>
+            <p className="mt-1 text-xl font-bold text-success">
+              {doubts.filter((d) => d.is_resolved).length}
+            </p>
+          </div>
+        </div>
+      )}
+
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading doubts...</p>
       ) : filtered.length === 0 ? (
         <EmptyState icon={MessageCircle} title="No doubts found" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+        <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
           <aside className="max-h-[600px] space-y-2 overflow-y-auto rounded-xl border border-border bg-card p-2 shadow-soft">
             {filtered.map((thread) => {
               const lastReply = thread.replies[thread.replies.length - 1];
@@ -295,14 +321,28 @@ function AdminDoubtsPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg bg-muted/40 p-3.5 text-sm">{activeThread.question}</div>
+                <div className="rounded-lg border border-border bg-muted/40 p-4">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    Student Question
+                  </p>
+                  <p className="text-sm leading-relaxed">{activeThread.question}</p>
+                </div>
 
-                <div className="max-h-[280px] space-y-2.5 overflow-y-auto pr-1">
-                  {activeThread.replies.map((r) => (
-                    <div
-                      key={r.id}
-                      className="rounded-lg border border-border bg-background p-3 text-sm"
-                    >
+                <div className="max-h-[300px] space-y-2.5 overflow-y-auto pr-1">
+                  {activeThread.replies.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-border p-4 text-center text-xs text-muted-foreground">
+                      No replies yet — send a reply below.
+                    </p>
+                  ) : (
+                    activeThread.replies.map((r) => (
+                      <div
+                        key={r.id}
+                        className={`rounded-lg border p-3.5 text-sm ${
+                          r.is_instructor_reply
+                            ? "border-primary/20 bg-primary/5"
+                            : "border-border bg-background"
+                        }`}
+                      >
                       <div className="flex items-center justify-between">
                         <p className="text-xs font-semibold text-primary">
                           {r.author_name} {r.is_instructor_reply ? "(Instructor)" : "(Student)"}
@@ -349,7 +389,8 @@ function AdminDoubtsPage() {
                         <audio controls src={r.audio_src} className="mt-2 h-9 w-full max-w-sm" />
                       )}
                     </div>
-                  ))}
+                    ))
+                  )}
                 </div>
               </div>
 

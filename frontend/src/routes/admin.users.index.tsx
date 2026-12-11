@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Search, Users } from "lucide-react";
+import { Ban, CheckCircle2, Search, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { EmptyState, PageHeader, StatusBadge, UserAvatar } from "@/components/dashboard/common";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -81,7 +83,8 @@ function UsersPage() {
                 <TableHead>Phone</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Joined</TableHead>
-                <TableHead className="pr-5">Status</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="pr-5 text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -105,8 +108,42 @@ function UsersPage() {
                   <TableCell className="whitespace-nowrap">{u.phone || "—"}</TableCell>
                   <TableCell className="capitalize">{u.role}</TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(u.date_joined)}</TableCell>
-                  <TableCell className="pr-5">
+                  <TableCell>
                     <StatusBadge status={u.status} />
+                  </TableCell>
+                  <TableCell className="pr-5 text-right">
+                    {u.role !== "admin" && (
+                      <Button
+                        size="sm"
+                        variant={u.status === "active" ? "outline" : "default"}
+                        onClick={async () => {
+                          const nextStatus = u.status === "active" ? "inactive" : "active";
+                          try {
+                            const updated = await updateAdminUser(u.id, { status: nextStatus });
+                            setList((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
+                            toast.success(
+                              nextStatus === "inactive" ? "Student blocked." : "Student unblocked.",
+                            );
+                          } catch (err) {
+                            toast.error(
+                              err instanceof Error ? err.message : "Failed to update student",
+                            );
+                          }
+                        }}
+                      >
+                        {u.status === "active" ? (
+                          <>
+                            <Ban className="mr-1.5 h-3.5 w-3.5" />
+                            Block
+                          </>
+                        ) : (
+                          <>
+                            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
+                            Unblock
+                          </>
+                        )}
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
