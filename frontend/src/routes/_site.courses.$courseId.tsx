@@ -33,6 +33,7 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
           title: apiCourse.title,
           subtitle: apiCourse.subtitle || "",
           description: apiCourse.description || "",
+          image: apiCourse.thumbnail_url || COURSE.image,
           price: apiCourse.price,
           discountPrice: apiCourse.discount_price,
           sections:
