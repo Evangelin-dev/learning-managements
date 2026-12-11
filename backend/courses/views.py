@@ -3,11 +3,17 @@ import mimetypes
 import re
 import urllib.error
 import urllib.request
+import uuid
 
+import boto3
+from botocore.exceptions import BotoCoreError, ClientError
+
+from django.conf import settings
 from django.core import signing
-from django.http import StreamingHttpResponse
 from django.db.models import Q
+from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
+
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -36,6 +42,11 @@ from learning.models import Enrollment
 from users.emails import send_doubt_reply_email
 from users.models import User
 from users.permissions import IsAdminUserRole
+
+
+# ------------------------------------------------------------------
+# Common Helpers
+# ------------------------------------------------------------------
 
 
 def _is_admin(user) -> bool:
@@ -96,6 +107,62 @@ def _flagship_response(course, is_manual_selection, request):
         "is_manual_selection": is_manual_selection,
         "selected_course_id": course.id if course else None,
     }
+
+
+# ------------------------------------------------------------------
+# S3 Course Thumbnail Helpers
+# ------------------------------------------------------------------
+
+
+MAX_COURSE_THUMBNAIL_SIZE = 5 * 1024 * 1024
+
+ALLOWED_THUMBNAIL_TYPES = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+}
+
+
+def _get_course_thumbnail_s3_client():
+    """
+    Create an S3 client.
+
+    Uses configured AWS credentials when available.
+    Otherwise boto3 uses the default AWS credential chain,
+    including an EC2 IAM role.
+    """
+
+    kwargs = {
+        "region_name": settings.AWS_S3_REGION_NAME,
+    }
+
+    access_key = getattr(settings, "AWS_ACCESS_KEY_ID", "")
+    secret_key = getattr(settings, "AWS_SECRET_ACCESS_KEY", "")
+
+    if access_key and secret_key:
+        kwargs["aws_access_key_id"] = access_key
+        kwargs["aws_secret_access_key"] = secret_key
+
+    return boto3.client("s3", **kwargs)
+
+
+def _thumbnail_file_signature_is_valid(content_type, file_bytes):
+    """Verify the actual image file signature."""
+
+    if content_type == "image/jpeg":
+        return file_bytes.startswith(b"\xff\xd8\xff")
+
+    if content_type == "image/png":
+        return file_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+
+    if content_type == "image/webp":
+        return (
+            len(file_bytes) >= 12
+            and file_bytes[:4] == b"RIFF"
+            and file_bytes[8:12] == b"WEBP"
+        )
+
+    return False
 
 
 # ------------------------------------------------------------------
@@ -183,11 +250,14 @@ class LessonVideoStreamView(APIView):
 
     def get(self, request, pk: int):
         token = request.query_params.get("token", "")
+
         try:
             signed_user = signing.TimestampSigner(
                 salt="courses.lesson_video"
             ).unsign(token, max_age=4 * 60 * 60)
+
             video_id, user_id = map(int, signed_user.split(":"))
+
         except (signing.BadSignature, TypeError, ValueError):
             return Response(
                 {"detail": "Video access key is invalid or expired."},
@@ -205,6 +275,7 @@ class LessonVideoStreamView(APIView):
             is_active=True,
             status=User.Status.ACTIVE,
         ).first()
+
         if not user:
             return Response(
                 {"detail": "Video access is not available."},
@@ -215,8 +286,10 @@ class LessonVideoStreamView(APIView):
             LessonVideo.objects.select_related("lesson__course"),
             pk=pk,
         )
+
         course = video.lesson.course
         is_admin = _is_admin(user)
+
         if not is_admin and (
             course.status != Course.Status.PUBLISHED
             or not video.lesson.is_published
@@ -228,15 +301,23 @@ class LessonVideoStreamView(APIView):
             ).exists()
         ):
             return Response(
-                {"detail": "Active course access is required to watch this video."},
+                {
+                    "detail": (
+                        "Active course access is required "
+                        "to watch this video."
+                    )
+                },
                 status=status.HTTP_403_FORBIDDEN,
             )
 
         range_header = request.headers.get("Range", "")
+
         if video.video_file:
             return self._stream_file(video, range_header)
+
         if video.video_url:
             return self._stream_remote(video, range_header)
+
         return Response(
             {"detail": "No video file is available."},
             status=status.HTTP_404_NOT_FOUND,
@@ -249,16 +330,25 @@ class LessonVideoStreamView(APIView):
         status_code = status.HTTP_200_OK
 
         if range_header:
-            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
-            if not match or (not match.group(1) and not match.group(2)):
+            match = re.fullmatch(
+                r"bytes=(\d*)-(\d*)",
+                range_header.strip(),
+            )
+
+            if not match or (
+                not match.group(1) and not match.group(2)
+            ):
                 return Response(
                     status=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
                     headers={"Content-Range": f"bytes */{file_size}"},
                 )
+
             if match.group(1):
                 start = int(match.group(1))
+
                 if match.group(2):
                     end = min(int(match.group(2)), end)
+
             else:
                 suffix_length = int(match.group(2))
                 start = max(file_size - suffix_length, 0)
@@ -268,6 +358,7 @@ class LessonVideoStreamView(APIView):
                     status=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
                     headers={"Content-Range": f"bytes */{file_size}"},
                 )
+
             status_code = status.HTTP_206_PARTIAL_CONTENT
 
         video_file = video.video_file.open("rb")
@@ -276,34 +367,61 @@ class LessonVideoStreamView(APIView):
 
         def file_chunks():
             nonlocal remaining
+
             try:
                 while remaining > 0:
-                    chunk = video_file.read(min(64 * 1024, remaining))
+                    chunk = video_file.read(
+                        min(64 * 1024, remaining)
+                    )
+
                     if not chunk:
                         break
+
                     remaining -= len(chunk)
                     yield chunk
+
             finally:
                 video_file.close()
 
         response = StreamingHttpResponse(
             file_chunks(),
             status=status_code,
-            content_type=mimetypes.guess_type(video.video_file.name)[0]
-            or "application/octet-stream",
+            content_type=(
+                mimetypes.guess_type(video.video_file.name)[0]
+                or "application/octet-stream"
+            ),
         )
+
         response["Accept-Ranges"] = "bytes"
         response["Content-Length"] = end - start + 1
+
         if status_code == status.HTTP_206_PARTIAL_CONTENT:
-            response["Content-Range"] = f"bytes {start}-{end}/{file_size}"
+            response["Content-Range"] = (
+                f"bytes {start}-{end}/{file_size}"
+            )
+
         return self._secure_stream_response(response)
 
     def _stream_remote(self, video: LessonVideo, range_header: str):
         headers = {"Range": range_header} if range_header else {}
-        upstream_request = urllib.request.Request(video.video_url, headers=headers)
+
+        upstream_request = urllib.request.Request(
+            video.video_url,
+            headers=headers,
+        )
+
         try:
-            upstream = urllib.request.urlopen(upstream_request, timeout=30)
-        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError):
+            upstream = urllib.request.urlopen(
+                upstream_request,
+                timeout=30,
+            )
+
+        except (
+            urllib.error.HTTPError,
+            urllib.error.URLError,
+            TimeoutError,
+            ValueError,
+        ):
             return Response(
                 {"detail": "The video source could not be reached."},
                 status=status.HTTP_502_BAD_GATEWAY,
@@ -318,9 +436,15 @@ class LessonVideoStreamView(APIView):
                 or "application/octet-stream",
             ),
         )
-        for header in ("Content-Length", "Content-Range", "Accept-Ranges"):
+
+        for header in (
+            "Content-Length",
+            "Content-Range",
+            "Accept-Ranges",
+        ):
             if header in upstream.headers:
                 response[header] = upstream.headers[header]
+
         return self._secure_stream_response(response)
 
     @staticmethod
@@ -337,8 +461,8 @@ class LessonVideoStreamView(APIView):
         response["Content-Disposition"] = "inline"
         response["X-Content-Type-Options"] = "nosniff"
         response["Referrer-Policy"] = "no-referrer"
-        return response
 
+        return response
 
 
 class FlagshipCoursePublicView(APIView):
@@ -356,7 +480,11 @@ class FlagshipCoursePublicView(APIView):
 
         if not course:
             return Response(
-                {"detail": "No published course is available right now."},
+                {
+                    "detail": (
+                        "No published course is available right now."
+                    )
+                },
                 status=status.HTTP_404_NOT_FOUND,
             )
 
@@ -384,12 +512,6 @@ class AdminFlagshipCourseView(APIView):
     Admin API:
     GET   /api/courses/admin/flagship/
     PATCH /api/courses/admin/flagship/
-
-    PATCH body:
-    {"course_id": 1}
-
-    To clear manual selection:
-    {"course_id": null}
     """
 
     permission_classes = [IsAdminUserRole]
@@ -423,17 +545,29 @@ class AdminFlagshipCourseView(APIView):
 
             return Response(
                 {
-                    "detail": "Manual flagship selection cleared. Automatic selection is active.",
-                    **_flagship_response(course, is_manual, request),
+                    "detail": (
+                        "Manual flagship selection cleared. "
+                        "Automatic selection is active."
+                    ),
+                    **_flagship_response(
+                        course,
+                        is_manual,
+                        request,
+                    ),
                 },
                 status=status.HTTP_200_OK,
             )
 
         try:
             course_id = int(course_id)
+
         except (TypeError, ValueError):
             return Response(
-                {"detail": "course_id must be a valid course ID or null."},
+                {
+                    "detail": (
+                        "course_id must be a valid course ID or null."
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -444,7 +578,12 @@ class AdminFlagshipCourseView(APIView):
 
         if not course:
             return Response(
-                {"detail": "Selected course does not exist or is not published."},
+                {
+                    "detail": (
+                        "Selected course does not exist "
+                        "or is not published."
+                    )
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -483,6 +622,7 @@ class MarkLessonCompleteView(APIView):
         )
 
         progress_obj.is_completed = True
+
         progress_obj.save(
             update_fields=["is_completed", "updated_at"]
         )
@@ -525,7 +665,10 @@ class ToggleLessonBookmarkView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, lesson_id: int):
-        lesson = get_object_or_404(Lesson, pk=lesson_id)
+        lesson = get_object_or_404(
+            Lesson,
+            pk=lesson_id,
+        )
 
         existing = LessonBookmark.objects.filter(
             user=request.user,
@@ -568,10 +711,14 @@ class LessonDoubtListCreateView(APIView):
     def get_permissions(self):
         if self.request.method == "GET":
             return [AllowAny()]
+
         return [IsAuthenticated()]
 
     def get(self, request, lesson_id: int):
-        lesson = get_object_or_404(Lesson, pk=lesson_id)
+        lesson = get_object_or_404(
+            Lesson,
+            pk=lesson_id,
+        )
 
         threads = (
             lesson.doubts
@@ -589,7 +736,10 @@ class LessonDoubtListCreateView(APIView):
         )
 
     def post(self, request, lesson_id: int):
-        lesson = get_object_or_404(Lesson, pk=lesson_id)
+        lesson = get_object_or_404(
+            Lesson,
+            pk=lesson_id,
+        )
 
         question = str(
             request.data.get("question", "")
@@ -598,7 +748,10 @@ class LessonDoubtListCreateView(APIView):
         if len(question) < 5:
             return Response(
                 {
-                    "detail": "Please enter your doubt (at least 5 characters)."
+                    "detail": (
+                        "Please enter your doubt "
+                        "(at least 5 characters)."
+                    )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -622,6 +775,7 @@ class DoubtReplyCreateView(APIView):
     """Allow thread owner or admin/instructor to reply."""
 
     permission_classes = [IsAuthenticated]
+
     parser_classes = [
         MultiPartParser,
         FormParser,
@@ -645,7 +799,10 @@ class DoubtReplyCreateView(APIView):
         ):
             return Response(
                 {
-                    "detail": "Only the student who asked this doubt or the instructor can reply."
+                    "detail": (
+                        "Only the student who asked this doubt "
+                        "or the instructor can reply."
+                    )
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
@@ -663,7 +820,10 @@ class DoubtReplyCreateView(APIView):
         if audio_file and not is_instructor:
             return Response(
                 {
-                    "detail": "Only instructors/admins can attach audio messages."
+                    "detail": (
+                        "Only instructors/admins can attach "
+                        "audio messages."
+                    )
                 },
                 status=status.HTTP_403_FORBIDDEN,
             )
@@ -671,7 +831,10 @@ class DoubtReplyCreateView(APIView):
         if not message and not link_url and not audio_file:
             return Response(
                 {
-                    "detail": "Please provide a reply message, link, or audio."
+                    "detail": (
+                        "Please provide a reply message, "
+                        "link, or audio."
+                    )
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
@@ -760,7 +923,7 @@ class DoubtReplyDeleteView(APIView):
 
 
 # ------------------------------------------------------------------
-# Admin Course, Lesson, Video, and Doubt Management
+# Admin Course and Lesson Management
 # ------------------------------------------------------------------
 
 
@@ -790,7 +953,10 @@ class AdminLessonCreateView(APIView):
     permission_classes = [IsAdminUserRole]
 
     def post(self, request, course_id: int):
-        course = get_object_or_404(Course, pk=course_id)
+        course = get_object_or_404(
+            Course,
+            pk=course_id,
+        )
 
         title = str(
             request.data.get("title", "")
@@ -842,7 +1008,10 @@ class AdminLessonReorderView(APIView):
     permission_classes = [IsAdminUserRole]
 
     def post(self, request, course_id: int):
-        course = get_object_or_404(Course, pk=course_id)
+        course = get_object_or_404(
+            Course,
+            pk=course_id,
+        )
 
         lesson_ids = request.data.get("lesson_ids", [])
 
@@ -873,8 +1042,15 @@ class AdminLessonReorderView(APIView):
         )
 
 
+# ------------------------------------------------------------------
+# Admin Video Management
+# Existing video upload functionality preserved
+# ------------------------------------------------------------------
+
+
 class AdminLessonVideoCreateView(APIView):
     permission_classes = [IsAdminUserRole]
+
     parser_classes = [
         MultiPartParser,
         FormParser,
@@ -948,11 +1124,17 @@ class AdminLessonVideoDetailView(
     permission_classes = [IsAdminUserRole]
     serializer_class = LessonVideoSerializer
     queryset = LessonVideo.objects.all()
+
     parser_classes = [
         MultiPartParser,
         FormParser,
         JSONParser,
     ]
+
+
+# ------------------------------------------------------------------
+# Admin Caption Generation
+# ------------------------------------------------------------------
 
 
 class AdminGenerateCaptionsView(APIView):
@@ -969,7 +1151,6 @@ class AdminGenerateCaptionsView(APIView):
                 vtt = generate_vtt_from_video_file(f)
 
         elif video.video_src:
-            import urllib.request
             from django.core.files.base import ContentFile
 
             with urllib.request.urlopen(
@@ -1004,23 +1185,58 @@ class AdminGenerateCaptionsView(APIView):
 
 class AdminGenerateCaptionsPreviewView(APIView):
     permission_classes = [IsAdminUserRole]
-    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    parser_classes = [
+        MultiPartParser,
+        FormParser,
+        JSONParser,
+    ]
 
     def post(self, request):
         video_file = request.FILES.get("video_file")
-        video_url = str(request.data.get("video_url", "")).strip()
+
+        video_url = str(
+            request.data.get("video_url", "")
+        ).strip()
+
         if video_file:
             vtt = generate_vtt_from_video_file(video_file)
+
         elif video_url:
-            import urllib.request
             from django.core.files.base import ContentFile
 
-            with urllib.request.urlopen(video_url, timeout=30) as resp:
+            with urllib.request.urlopen(
+                video_url,
+                timeout=30,
+            ) as resp:
                 data = resp.read()
-            vtt = generate_vtt_from_video_file(ContentFile(data, name="video.mp4"))
+
+            vtt = generate_vtt_from_video_file(
+                ContentFile(
+                    data,
+                    name="video.mp4",
+                )
+            )
+
         else:
-            return Response({"detail": "Select a video file or enter a video URL first."}, status=status.HTTP_400_BAD_REQUEST)
-        return Response({"captions_vtt": vtt})
+            return Response(
+                {
+                    "detail": (
+                        "Select a video file or enter "
+                        "a video URL first."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            {"captions_vtt": vtt}
+        )
+
+
+# ------------------------------------------------------------------
+# Admin Doubt Management
+# ------------------------------------------------------------------
 
 
 class AdminDoubtListView(generics.ListAPIView):
@@ -1035,11 +1251,13 @@ class AdminDoubtListView(generics.ListAPIView):
         )
 
         resolved = self.request.query_params.get(
-            "resolved", ""
+            "resolved",
+            "",
         ).strip().lower()
 
         q = self.request.query_params.get(
-            "q", ""
+            "q",
+            "",
         ).strip()
 
         if resolved in {"true", "false"}:
@@ -1061,3 +1279,312 @@ class AdminDoubtDetailView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAdminUserRole]
     serializer_class = DoubtThreadSerializer
     queryset = DoubtThread.objects.all()
+
+
+# ------------------------------------------------------------------
+# Admin Course Thumbnail Upload API
+# ------------------------------------------------------------------
+
+
+class AdminCourseThumbnailUploadView(APIView):
+    """
+    Generate a presigned S3 POST URL.
+
+    The browser uploads the image directly to S3.
+    Django does not receive the image file itself.
+
+    POST:
+    /api/courses/admin/courses/<course_id>/thumbnail-upload/
+
+    Request JSON:
+    {
+        "content_type": "image/png",
+        "file_size": 123456
+    }
+    """
+
+    permission_classes = [IsAdminUserRole]
+
+    def post(self, request, course_id: int):
+        course = get_object_or_404(
+            Course,
+            pk=course_id,
+        )
+
+        content_type = str(
+            request.data.get("content_type", "")
+        ).strip().lower()
+
+        try:
+            file_size = int(
+                request.data.get("file_size", 0)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Invalid file size."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if content_type not in ALLOWED_THUMBNAIL_TYPES:
+            return Response(
+                {
+                    "detail": (
+                        "Only JPG, PNG and WEBP images are allowed."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if (
+            file_size <= 0
+            or file_size > MAX_COURSE_THUMBNAIL_SIZE
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "Thumbnail must be between 1 byte and 5 MB."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bucket = settings.AWS_STORAGE_BUCKET_NAME
+
+        if not bucket:
+            return Response(
+                {"detail": "S3 bucket is not configured."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        extension = ALLOWED_THUMBNAIL_TYPES[content_type]
+
+        key = (
+            f"course-thumbnails/{course.id}/"
+            f"{uuid.uuid4().hex}.{extension}"
+        )
+
+        try:
+            s3 = _get_course_thumbnail_s3_client()
+
+            presigned_post = s3.generate_presigned_post(
+                Bucket=bucket,
+                Key=key,
+                Fields={
+                    "Content-Type": content_type,
+                },
+                Conditions=[
+                    {"Content-Type": content_type},
+                    [
+                        "content-length-range",
+                        1,
+                        MAX_COURSE_THUMBNAIL_SIZE,
+                    ],
+                ],
+                ExpiresIn=300,
+            )
+
+            course.thumbnail_pending_key = key
+
+            course.save(
+                update_fields=["thumbnail_pending_key"]
+            )
+
+            return Response(
+                {
+                    "upload_url": presigned_post["url"],
+                    "fields": presigned_post["fields"],
+                    "key": key,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except (BotoCoreError, ClientError):
+            return Response(
+                {
+                    "detail": (
+                        "Could not create S3 upload URL. "
+                        "Please check AWS credentials and permissions."
+                    )
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+
+# ------------------------------------------------------------------
+# Admin Course Thumbnail Confirmation API
+# ------------------------------------------------------------------
+
+
+class AdminCourseThumbnailConfirmView(APIView):
+    """
+    Verify the uploaded S3 object and save its key on the course.
+
+    POST:
+    /api/courses/admin/courses/<course_id>/thumbnail-confirm/
+
+    Request JSON:
+    {
+        "key": "course-thumbnails/1/example.webp"
+    }
+    """
+
+    permission_classes = [IsAdminUserRole]
+
+    def post(self, request, course_id: int):
+        course = get_object_or_404(
+            Course,
+            pk=course_id,
+        )
+
+        key = str(
+            request.data.get("key", "")
+        ).strip()
+
+        if not key:
+            return Response(
+                {"detail": "Thumbnail key is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        expected_prefix = f"course-thumbnails/{course.id}/"
+
+        if (
+            not course.thumbnail_pending_key
+            or key != course.thumbnail_pending_key
+            or not key.startswith(expected_prefix)
+        ):
+            return Response(
+                {
+                    "detail": (
+                        "Invalid or expired thumbnail upload."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bucket = settings.AWS_STORAGE_BUCKET_NAME
+
+        if not bucket:
+            return Response(
+                {"detail": "S3 bucket is not configured."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        try:
+            s3 = _get_course_thumbnail_s3_client()
+
+            # Check whether the uploaded object exists.
+            head = s3.head_object(
+                Bucket=bucket,
+                Key=key,
+            )
+
+            content_type = head.get(
+                "ContentType",
+                "",
+            ).lower()
+
+            file_size = head.get(
+                "ContentLength",
+                0,
+            )
+
+            if content_type not in ALLOWED_THUMBNAIL_TYPES:
+                return Response(
+                    {
+                        "detail": (
+                            "Uploaded file type is not allowed."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if (
+                file_size <= 0
+                or file_size > MAX_COURSE_THUMBNAIL_SIZE
+            ):
+                return Response(
+                    {
+                        "detail": (
+                            "Uploaded thumbnail size is invalid."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Read the first 12 bytes to verify image signature.
+            image_object = s3.get_object(
+                Bucket=bucket,
+                Key=key,
+                Range="bytes=0-11",
+            )
+
+            try:
+                file_signature = image_object["Body"].read(12)
+            finally:
+                image_object["Body"].close()
+
+            if not _thumbnail_file_signature_is_valid(
+                content_type,
+                file_signature,
+            ):
+                s3.delete_object(
+                    Bucket=bucket,
+                    Key=key,
+                )
+
+                return Response(
+                    {
+                        "detail": (
+                            "Uploaded file is not a valid image."
+                        )
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Keep the previous thumbnail key until the new image
+            # has been verified successfully.
+            old_key = course.thumbnail_key
+
+            course.thumbnail_key = key
+            course.thumbnail_pending_key = ""
+
+            course.save(
+                update_fields=[
+                    "thumbnail_key",
+                    "thumbnail_pending_key",
+                ]
+            )
+
+            # Delete the old S3 object after successful replacement.
+            if old_key and old_key != key:
+                try:
+                    s3.delete_object(
+                        Bucket=bucket,
+                        Key=old_key,
+                    )
+                except (BotoCoreError, ClientError):
+                    # The new thumbnail is already saved.
+                    # An old unused object can be cleaned up later.
+                    pass
+
+            return Response(
+                {
+                    "detail": (
+                        "Course thumbnail uploaded successfully."
+                    ),
+                    "thumbnail_key": course.thumbnail_key,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except (BotoCoreError, ClientError):
+            return Response(
+                {
+                    "detail": (
+                        "Could not verify the S3 thumbnail. "
+                        "Please check AWS permissions and uploaded object."
+                    )
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )

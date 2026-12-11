@@ -17,6 +17,19 @@ class Course(models.Model):
     description = models.TextField(blank=True, default="")
     price = models.PositiveIntegerField(default=4999)
     discount_price = models.PositiveIntegerField(default=1999)
+
+    # AWS S3 course thumbnail
+    thumbnail_key = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+    thumbnail_pending_key = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,

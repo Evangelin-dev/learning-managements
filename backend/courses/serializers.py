@@ -1,5 +1,7 @@
+
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.core import signing
 from django.urls import reverse
 from rest_framework import serializers
@@ -36,7 +38,14 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "lesson", "video_src", "thumbnail_src", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "lesson",
+            "video_src",
+            "thumbnail_src",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_video_src(self, obj: LessonVideo) -> str:
         request = self.context.get("request")
@@ -53,6 +62,7 @@ class LessonVideoSerializer(serializers.ModelSerializer):
                 or user.role == User.Role.ADMIN
             )
         )
+
         if is_admin:
             if obj.video_file:
                 return request.build_absolute_uri(obj.video_file.url)
@@ -61,13 +71,15 @@ class LessonVideoSerializer(serializers.ModelSerializer):
         if not self.context.get("can_access_videos", False):
             return ""
 
-        token = signing.TimestampSigner(salt="courses.lesson_video").sign(
-            f"{obj.pk}:{user.pk}"
-        )
+        token = signing.TimestampSigner(
+            salt="courses.lesson_video"
+        ).sign(f"{obj.pk}:{user.pk}")
+
         stream_path = reverse(
             "courses:lesson-video-stream",
             kwargs={"pk": obj.pk},
         )
+
         return request.build_absolute_uri(
             f"{stream_path}?{urlencode({'token': token})}"
         )
@@ -76,6 +88,7 @@ class LessonVideoSerializer(serializers.ModelSerializer):
         data = super().to_representation(instance)
         request = self.context.get("request")
         user = request.user if request else None
+
         is_admin = bool(
             user
             and user.is_authenticated
@@ -85,9 +98,11 @@ class LessonVideoSerializer(serializers.ModelSerializer):
                 or user.role == User.Role.ADMIN
             )
         )
+
         if not is_admin:
             data["video_file"] = None
             data["video_url"] = ""
+
         return data
 
     def get_thumbnail_src(self, obj: LessonVideo) -> str:
@@ -117,12 +132,28 @@ class LessonSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "course", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "course",
+            "created_at",
+            "updated_at",
+        ]
 
     def get_videos(self, obj: Lesson):
-        include_unpublished = self.context.get("include_unpublished", False)
-        qs = obj.videos.all() if include_unpublished else obj.videos.filter(is_published=True)
-        return LessonVideoSerializer(qs, many=True, context=self.context).data
+        include_unpublished = self.context.get(
+            "include_unpublished",
+            False,
+        )
+        qs = (
+            obj.videos.all()
+            if include_unpublished
+            else obj.videos.filter(is_published=True)
+        )
+        return LessonVideoSerializer(
+            qs,
+            many=True,
+            context=self.context,
+        ).data
 
     def get_is_completed(self, obj: Lesson) -> bool:
         completed_ids = self.context.get("completed_lesson_ids")
@@ -139,6 +170,7 @@ class LessonSerializer(serializers.ModelSerializer):
 
 class CourseSerializer(serializers.ModelSerializer):
     lessons = serializers.SerializerMethodField()
+    thumbnail_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Course
@@ -151,20 +183,83 @@ class CourseSerializer(serializers.ModelSerializer):
             "price",
             "discount_price",
             "status",
+            "thumbnail_url",
             "lessons",
             "created_at",
             "updated_at",
         ]
 
+    def get_thumbnail_url(self, obj: Course) -> str:
+        if not obj.thumbnail_key:
+            return ""
+
+        # Prefer CloudFront for private S3 bucket delivery.
+        domain = getattr(
+            settings,
+            "AWS_CLOUDFRONT_DOMAIN",
+            "",
+        )
+
+        if domain:
+            domain = domain.strip().rstrip("/")
+            if not domain.startswith(("https://", "http://")):
+                domain = f"https://{domain}"
+
+            return (
+                f"{domain}/"
+                f"{obj.thumbnail_key.lstrip('/')}"
+            )
+
+        # Direct S3 fallback. This only works if the object
+        # is publicly readable or delivered through another
+        # authorized mechanism.
+        bucket = getattr(
+            settings,
+            "AWS_STORAGE_BUCKET_NAME",
+            "",
+        )
+        region = getattr(
+            settings,
+            "AWS_S3_REGION_NAME",
+            "ap-south-1",
+        )
+
+        if bucket:
+            return (
+                f"https://{bucket}.s3.{region}.amazonaws.com/"
+                f"{obj.thumbnail_key.lstrip('/')}"
+            )
+
+        return ""
+
     def get_lessons(self, obj: Course):
-        include_unpublished = self.context.get("include_unpublished", False)
-        qs = obj.lessons.all() if include_unpublished else obj.lessons.filter(is_published=True)
-        return LessonSerializer(qs, many=True, context=self.context).data
+        include_unpublished = self.context.get(
+            "include_unpublished",
+            False,
+        )
+
+        qs = (
+            obj.lessons.all()
+            if include_unpublished
+            else obj.lessons.filter(is_published=True)
+        )
+
+        return LessonSerializer(
+            qs,
+            many=True,
+            context=self.context,
+        ).data
 
 
 class DoubtReplySerializer(serializers.ModelSerializer):
-    author_name = serializers.CharField(source="author.full_name", read_only=True)
-    author_initials = serializers.CharField(source="author.initials", read_only=True)
+    author_name = serializers.CharField(
+        source="author.full_name",
+        read_only=True,
+    )
+    author_initials = serializers.CharField(
+        source="author.initials",
+        read_only=True,
+    )
     audio_src = serializers.SerializerMethodField()
 
     class Meta:
@@ -196,17 +291,33 @@ class DoubtReplySerializer(serializers.ModelSerializer):
     def get_audio_src(self, obj: DoubtReply) -> str:
         if not obj.audio_file:
             return ""
+
         request = self.context.get("request")
         url = obj.audio_file.url
         return request.build_absolute_uri(url) if request else url
 
 
 class DoubtThreadSerializer(serializers.ModelSerializer):
-    student_name = serializers.CharField(source="student.full_name", read_only=True)
-    student_email = serializers.CharField(source="student.email", read_only=True)
-    student_initials = serializers.CharField(source="student.initials", read_only=True)
-    lesson_title = serializers.CharField(source="lesson.title", read_only=True)
-    course_slug = serializers.CharField(source="lesson.course.slug", read_only=True)
+    student_name = serializers.CharField(
+        source="student.full_name",
+        read_only=True,
+    )
+    student_email = serializers.CharField(
+        source="student.email",
+        read_only=True,
+    )
+    student_initials = serializers.CharField(
+        source="student.initials",
+        read_only=True,
+    )
+    lesson_title = serializers.CharField(
+        source="lesson.title",
+        read_only=True,
+    )
+    course_slug = serializers.CharField(
+        source="lesson.course.slug",
+        read_only=True,
+    )
     replies = DoubtReplySerializer(many=True, read_only=True)
 
     class Meta:
