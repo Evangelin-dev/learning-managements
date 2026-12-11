@@ -199,12 +199,6 @@ function Home() {
               >
                 Explore the course <ArrowRight className="h-4 w-4" />
               </a>
-              <a
-                href="#course-preview"
-                className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl border border-[#D6E5E8] bg-white px-5 py-3 text-sm font-semibold text-[#001C3C] transition hover:border-[#0056B3] hover:bg-[#F3FAFB]"
-              >
-                <Play className="h-4 w-4 fill-current text-[#0056B3]" /> Watch preview
-              </a>
             </div>
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-[#4A5B6E]">
               <span className="inline-flex items-center gap-2">
@@ -349,10 +343,9 @@ function Home() {
           <Reveal className="mt-6">
             <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(16,23,43,0.08)] lg:grid-cols-[1.02fr_0.98fr]">
               <Link
-                id="course-preview"
                 to="/courses/ai-agentic"
                 className="group relative min-h-[280px] overflow-hidden bg-[#001C3C] sm:min-h-[360px]"
-                aria-label="Open the course page and preview"
+                aria-label="View course details"
               >
                 <img
                   src={COURSE.image}
@@ -361,16 +354,16 @@ function Home() {
                   className="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#001C3C]/90 via-[#001C3C]/10 to-[#001C3C]/10" />
-                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/20 bg-[#001C3C]/45 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
-                  <Play className="h-3.5 w-3.5 fill-current" /> Course preview
-                </div>
+                <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-[#001C3C]/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
+                  Flagship course
+                </span>
                 <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3 text-white sm:bottom-6 sm:left-6 sm:right-6">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.17em] text-[#C5BCFF]">{COURSE.level} · self-paced</p>
                     <p className="mt-2 font-display text-xl font-semibold sm:text-2xl">{COURSE.title}</p>
                   </div>
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0056B3] shadow-lg transition group-hover:scale-105">
-                    <Play className="ml-0.5 h-5 w-5 fill-current" />
+                    <ArrowRight className="h-5 w-5" />
                   </span>
                 </div>
               </Link>
