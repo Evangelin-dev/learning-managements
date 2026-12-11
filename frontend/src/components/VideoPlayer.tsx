@@ -48,6 +48,7 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
   const [ccOn, setCcOn] = useState(true);
+  const [playbackError, setPlaybackError] = useState(false);
 
   const cues = useMemo(() => parseVtt(captionsVtt), [captionsVtt]);
   const activeCue = useMemo(
@@ -60,6 +61,13 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
     if (!v) return;
     v.playbackRate = speed;
   }, [speed, src]);
+
+  useEffect(() => {
+    setPlaybackError(false);
+    setPlaying(false);
+    setTime(0);
+    setDur(0);
+  }, [src]);
 
   const toggle = () => {
     const v = ref.current;
@@ -78,9 +86,9 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   return (
     <div
       ref={containerRef}
-      className="flex flex-col overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
+      className="flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
     >
-      <div className="relative aspect-video min-h-0 w-full flex-1 bg-ink">
+      <div className="relative aspect-video w-full min-w-0 flex-none bg-ink">
         {src ? (
           <video
             ref={ref}
@@ -88,9 +96,11 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
             controlsList="nodownload"
             disablePictureInPicture
             onContextMenu={(e) => e.preventDefault()}
-            className="h-full w-full object-contain"
+            className="absolute inset-0 h-full w-full object-contain"
+            onError={() => setPlaybackError(true)}
             onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
             onLoadedMetadata={() => {
+              setPlaybackError(false);
               setDur(ref.current?.duration ?? 0);
               if (ref.current) {
                 ref.current.playbackRate = speed;
@@ -104,6 +114,11 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-white/70">
             No video uploaded for this lesson yet.
+          </div>
+        )}
+        {src && playbackError && (
+          <div className="pointer-events-none absolute inset-x-4 top-4 z-20 rounded bg-black/75 px-3 py-2 text-center text-sm text-white">
+            Video couldn&apos;t load. Please check the video source or contact support.
           </div>
         )}
         {src && watermarkEmail && (
@@ -145,8 +160,8 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
           className="h-1 w-full accent-teal"
           aria-label="Seek"
         />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-3">
             <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
@@ -163,7 +178,9 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
             <span>
               {fmt(time)} / {fmt(dur)}
             </span>
-            <span className="hidden text-primary-foreground/70 sm:inline">· {title}</span>
+            <span className="hidden max-w-[35vw] truncate text-primary-foreground/70 sm:inline">
+              · {title}
+            </span>
           </div>
           <div className="flex items-center gap-3">
             <button

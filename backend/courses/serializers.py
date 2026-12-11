@@ -1,3 +1,7 @@
+from urllib.parse import urlencode
+
+from django.core import signing
+from django.urls import reverse
 from rest_framework import serializers
 
 from courses.models import (
@@ -7,6 +11,7 @@ from courses.models import (
     Lesson,
     LessonVideo,
 )
+from users.models import User
 
 
 class LessonVideoSerializer(serializers.ModelSerializer):
@@ -34,11 +39,56 @@ class LessonVideoSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "lesson", "video_src", "thumbnail_src", "created_at", "updated_at"]
 
     def get_video_src(self, obj: LessonVideo) -> str:
-        if obj.video_file:
-            request = self.context.get("request")
-            url = obj.video_file.url
-            return request.build_absolute_uri(url) if request else url
-        return obj.video_url or ""
+        request = self.context.get("request")
+        if not request:
+            return ""
+
+        user = request.user
+        is_admin = bool(
+            user
+            and user.is_authenticated
+            and (
+                user.is_staff
+                or user.is_superuser
+                or user.role == User.Role.ADMIN
+            )
+        )
+        if is_admin:
+            if obj.video_file:
+                return request.build_absolute_uri(obj.video_file.url)
+            return obj.video_url or ""
+
+        if not self.context.get("can_access_videos", False):
+            return ""
+
+        token = signing.TimestampSigner(salt="courses.lesson_video").sign(
+            f"{obj.pk}:{user.pk}"
+        )
+        stream_path = reverse(
+            "courses:lesson-video-stream",
+            kwargs={"pk": obj.pk},
+        )
+        return request.build_absolute_uri(
+            f"{stream_path}?{urlencode({'token': token})}"
+        )
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        user = request.user if request else None
+        is_admin = bool(
+            user
+            and user.is_authenticated
+            and (
+                user.is_staff
+                or user.is_superuser
+                or user.role == User.Role.ADMIN
+            )
+        )
+        if not is_admin:
+            data["video_file"] = None
+            data["video_url"] = ""
+        return data
 
     def get_thumbnail_src(self, obj: LessonVideo) -> str:
         if obj.thumbnail:

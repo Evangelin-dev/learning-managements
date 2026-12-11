@@ -22,6 +22,7 @@ from courses.views import (
     DoubtThreadDeleteView,
     LessonDoubtListCreateView,
     MarkLessonCompleteView,
+    LessonVideoStreamView,
     ToggleLessonBookmarkView,
 )
 
@@ -51,6 +52,7 @@ urlpatterns = [
     path("admin/doubts/<int:pk>/", AdminDoubtDetailView.as_view(), name="admin-doubt-detail"),
 
     # Student lesson APIs
+    path("videos/<int:pk>/stream/", LessonVideoStreamView.as_view(), name="lesson-video-stream"),
     path("lessons/<int:lesson_id>/complete/", MarkLessonCompleteView.as_view(), name="lesson-complete"),
     path("lessons/<int:lesson_id>/bookmark/", ToggleLessonBookmarkView.as_view(), name="lesson-bookmark"),
     path("lessons/<int:lesson_id>/doubts/", LessonDoubtListCreateView.as_view(), name="lesson-doubts"),

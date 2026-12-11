@@ -8,8 +8,8 @@ import {
   Check,
   Infinity as InfinityIcon,
   MonitorSmartphone,
-  PlayCircle,
   BookOpen,
+  PlayCircle,
   Video,
 } from "lucide-react";
 
@@ -25,19 +25,11 @@ import {
 import { API_BASE_URL } from "@/lib/auth";
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import type { CartItem } from "@/lib/cart";
-import { VideoPlayer } from "@/components/VideoPlayer";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { createPageMeta } from "@/lib/seo";
 
 type ApiVideo = {
   id: number;
   title: string;
-  video_src?: string;
   thumbnail_src?: string;
   duration_seconds: number;
   order: number;
@@ -104,7 +96,6 @@ function Home() {
   const [courseLoading, setCourseLoading] = useState(true);
   const [courseError, setCourseError] = useState("");
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -170,7 +161,6 @@ function Home() {
   );
 
   const videos = publishedLessons.flatMap((lesson) => lesson.videos);
-  const previewVideo = videos.find((video) => video.video_src);
   const totalDuration = videos.reduce(
     (total, video) => total + (video.duration_seconds || 0),
     0,
@@ -288,7 +278,6 @@ function Home() {
           videoCount={videos.length}
           payablePrice={payablePrice}
           discountPercent={discountPercent}
-          onPreview={previewVideo ? () => setPreviewOpen(true) : undefined}
           onBuyNow={() => setPaymentOpen(true)}
         />
       </div>
@@ -407,7 +396,6 @@ function Home() {
               videoCount={videos.length}
               payablePrice={payablePrice}
               discountPercent={discountPercent}
-              onPreview={previewVideo ? () => setPreviewOpen(true) : undefined}
               onBuyNow={() => setPaymentOpen(true)}
             />
           </div>
@@ -484,19 +472,6 @@ function Home() {
           console.log("Payment successful");
         }}
       />
-      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-        <DialogContent className="max-w-3xl p-0 sm:rounded-xl">
-          <DialogHeader className="px-6 pt-6">
-            <DialogTitle>Preview: {previewVideo?.title ?? course.title}</DialogTitle>
-          </DialogHeader>
-          <div className="px-6 pb-6">
-            <VideoPlayer
-              title={previewVideo?.title ?? course.title}
-              src={previewVideo?.video_src}
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }
@@ -540,7 +515,6 @@ function BuyCard({
   videoCount,
   payablePrice,
   discountPercent,
-  onPreview,
   onBuyNow,
 }: {
   course: ApiCourse;
@@ -550,7 +524,6 @@ function BuyCard({
   videoCount: number;
   payablePrice: number;
   discountPercent: number;
-  onPreview?: () => void;
   onBuyNow: () => void;
 }) {
   return (
@@ -579,18 +552,6 @@ function BuyCard({
         <span className="absolute left-4 top-4 z-10 rounded-full border border-white/30 bg-[#001C3C]/75 px-3 py-1 text-[11px] font-semibold tracking-wide text-white backdrop-blur">
           FEATURED COURSE
         </span>
-        {onPreview && (
-          <button
-            type="button"
-            onClick={onPreview}
-            className="group absolute inset-0 grid place-items-center bg-[#001C3C]/20 text-white transition-colors hover:bg-[#001C3C]/45"
-          >
-            <span className="flex flex-col items-center gap-2 font-sans text-sm font-semibold drop-shadow">
-              <PlayCircle className="h-14 w-14" />
-              Preview this course
-            </span>
-          </button>
-        )}
       </div>
 
       <div className="p-4 sm:p-6">

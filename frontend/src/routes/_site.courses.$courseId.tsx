@@ -1,15 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import {
   Award,
-  BarChart3,
-  Check,
-  Clock,
-  Globe,
   Infinity as InfinityIcon,
   MonitorSmartphone,
   PlayCircle,
-  Star,
-  Users,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -20,12 +14,10 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL, useAuth } from "@/lib/auth";
 import { COURSE, formatNumber, formatPrice, getCourse, lessonCount, type Course } from "@/lib/data";
 import { fetchEnrollments } from "@/lib/learning";
-import { VideoPlayer } from "@/components/VideoPlayer";
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import { removeFromCart } from "@/lib/cart";
 
@@ -54,7 +46,6 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
                     title: l.title,
                     duration: `${l.videos.length} video${l.videos.length === 1 ? "" : "s"}`,
                     seconds: l.videos[0]?.duration_seconds ?? 0,
-                    preview: true,
                   })),
                 },
               ]
@@ -98,7 +89,6 @@ export const Route = createFileRoute("/_site/courses/$courseId")({
 function CourseDetail() {
   const { course, dbId } = Route.useLoaderData();
   const { user } = useAuth();
-  const [preview, setPreview] = useState(false);
   const [purchased, setPurchased] = useState(false);
   // Admins can open every course, but that is access, not a purchase.
   const isAdmin = user?.role === "admin";
@@ -200,20 +190,10 @@ function CourseDetail() {
                           className="flex items-center justify-between gap-3 py-3 text-sm"
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <PlayCircle
-                              className={`h-4 w-4 shrink-0 ${l.preview ? "text-primary" : "text-muted-foreground"}`}
-                            />
+                            <PlayCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
                             <span className="truncate">{l.title}</span>
                           </span>
                           <span className="flex shrink-0 items-center gap-3">
-                            {l.preview && (
-                              <button
-                                onClick={() => setPreview(true)}
-                                className="text-xs font-semibold text-primary hover:underline"
-                              >
-                                Preview
-                              </button>
-                            )}
                             <span className="text-muted-foreground">{l.duration}</span>
                           </span>
                         </li>
@@ -248,10 +228,7 @@ function CourseDetail() {
 
         <aside className="order-1 lg:order-2 lg:-mt-64">
           <div className="sticky top-24 overflow-hidden rounded-xl border border-border bg-card shadow-card">
-            <button
-              onClick={() => setPreview(true)}
-              className="group relative block aspect-video w-full overflow-hidden"
-            >
+            <div className="relative aspect-video w-full overflow-hidden">
               <img
                 src={course.image}
                 alt={course.title}
@@ -259,12 +236,7 @@ function CourseDetail() {
                 height={640}
                 className="h-full w-full object-cover"
               />
-              <span className="absolute inset-0 grid place-items-center bg-ink/40 transition-colors group-hover:bg-ink/55">
-                <span className="flex flex-col items-center gap-2 text-sm font-semibold text-ink-foreground">
-                  <PlayCircle className="h-14 w-14" /> Preview this course
-                </span>
-              </span>
-            </button>
+            </div>
             <div className="p-6">
               <div className="flex items-baseline gap-3">
                 <span className="font-display text-3xl font-bold">{formatPrice(price)}</span>
@@ -328,18 +300,6 @@ function CourseDetail() {
         </aside>
       </div>
 
-      <Dialog open={preview} onOpenChange={setPreview}>
-        <DialogContent className="max-w-3xl p-0 sm:rounded-xl">
-          <DialogHeader className="px-6 pt-6">
-            <DialogTitle>
-              Preview: {course.sections[0]?.lessons[0]?.title ?? course.title}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="px-6 pb-6">
-            <VideoPlayer title={course.sections[0]?.lessons[0]?.title ?? course.title} />
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

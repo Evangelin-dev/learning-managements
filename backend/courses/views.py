@@ -1,4 +1,11 @@
 
+import mimetypes
+import re
+import urllib.error
+import urllib.request
+
+from django.core import signing
+from django.http import StreamingHttpResponse
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
@@ -125,6 +132,7 @@ class CourseDetailView(APIView):
 
         completed_ids: set[int] = set()
         bookmarked_ids: set[int] = set()
+        is_enrolled = False
 
         if request.user and request.user.is_authenticated:
             completed_ids = set(
@@ -142,20 +150,6 @@ class CourseDetailView(APIView):
                 ).values_list("lesson_id", flat=True)
             )
 
-        serializer = CourseSerializer(
-            course,
-            context={
-                "request": request,
-                "include_unpublished": False,
-                "completed_lesson_ids": completed_ids,
-                "bookmarked_lesson_ids": bookmarked_ids,
-            },
-        )
-
-        data = serializer.data
-        is_enrolled = False
-
-        if request.user and request.user.is_authenticated:
             if _is_admin(request.user):
                 is_enrolled = True
             else:
@@ -165,9 +159,185 @@ class CourseDetailView(APIView):
                     access_status=Enrollment.AccessStatus.ACTIVE,
                 ).exists()
 
+        serializer = CourseSerializer(
+            course,
+            context={
+                "request": request,
+                "include_unpublished": False,
+                "completed_lesson_ids": completed_ids,
+                "bookmarked_lesson_ids": bookmarked_ids,
+                "can_access_videos": is_enrolled,
+            },
+        )
+
+        data = serializer.data
         data["is_enrolled"] = is_enrolled
 
         return Response(data, status=status.HTTP_200_OK)
+
+
+class LessonVideoStreamView(APIView):
+    """Stream a course video only to the enrolled user named by its signed URL."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int):
+        token = request.query_params.get("token", "")
+        try:
+            signed_user = signing.TimestampSigner(
+                salt="courses.lesson_video"
+            ).unsign(token, max_age=4 * 60 * 60)
+            video_id, user_id = map(int, signed_user.split(":"))
+        except (signing.BadSignature, TypeError, ValueError):
+            return Response(
+                {"detail": "Video access key is invalid or expired."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if video_id != pk:
+            return Response(
+                {"detail": "Video access key is invalid or expired."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        user = User.objects.filter(
+            pk=user_id,
+            is_active=True,
+            status=User.Status.ACTIVE,
+        ).first()
+        if not user:
+            return Response(
+                {"detail": "Video access is not available."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        video = get_object_or_404(
+            LessonVideo.objects.select_related("lesson__course"),
+            pk=pk,
+        )
+        course = video.lesson.course
+        is_admin = _is_admin(user)
+        if not is_admin and (
+            course.status != Course.Status.PUBLISHED
+            or not video.lesson.is_published
+            or not video.is_published
+            or not Enrollment.objects.filter(
+                user=user,
+                course_id=course.slug,
+                access_status=Enrollment.AccessStatus.ACTIVE,
+            ).exists()
+        ):
+            return Response(
+                {"detail": "Active course access is required to watch this video."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        range_header = request.headers.get("Range", "")
+        if video.video_file:
+            return self._stream_file(video, range_header)
+        if video.video_url:
+            return self._stream_remote(video, range_header)
+        return Response(
+            {"detail": "No video file is available."},
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    def _stream_file(self, video: LessonVideo, range_header: str):
+        file_size = video.video_file.size
+        start = 0
+        end = file_size - 1
+        status_code = status.HTTP_200_OK
+
+        if range_header:
+            match = re.fullmatch(r"bytes=(\d*)-(\d*)", range_header.strip())
+            if not match or (not match.group(1) and not match.group(2)):
+                return Response(
+                    status=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+                    headers={"Content-Range": f"bytes */{file_size}"},
+                )
+            if match.group(1):
+                start = int(match.group(1))
+                if match.group(2):
+                    end = min(int(match.group(2)), end)
+            else:
+                suffix_length = int(match.group(2))
+                start = max(file_size - suffix_length, 0)
+
+            if start >= file_size or start > end:
+                return Response(
+                    status=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+                    headers={"Content-Range": f"bytes */{file_size}"},
+                )
+            status_code = status.HTTP_206_PARTIAL_CONTENT
+
+        video_file = video.video_file.open("rb")
+        video_file.seek(start)
+        remaining = end - start + 1
+
+        def file_chunks():
+            nonlocal remaining
+            try:
+                while remaining > 0:
+                    chunk = video_file.read(min(64 * 1024, remaining))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+                    yield chunk
+            finally:
+                video_file.close()
+
+        response = StreamingHttpResponse(
+            file_chunks(),
+            status=status_code,
+            content_type=mimetypes.guess_type(video.video_file.name)[0]
+            or "application/octet-stream",
+        )
+        response["Accept-Ranges"] = "bytes"
+        response["Content-Length"] = end - start + 1
+        if status_code == status.HTTP_206_PARTIAL_CONTENT:
+            response["Content-Range"] = f"bytes {start}-{end}/{file_size}"
+        return self._secure_stream_response(response)
+
+    def _stream_remote(self, video: LessonVideo, range_header: str):
+        headers = {"Range": range_header} if range_header else {}
+        upstream_request = urllib.request.Request(video.video_url, headers=headers)
+        try:
+            upstream = urllib.request.urlopen(upstream_request, timeout=30)
+        except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError):
+            return Response(
+                {"detail": "The video source could not be reached."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        response = StreamingHttpResponse(
+            self._remote_chunks(upstream),
+            status=upstream.status,
+            content_type=upstream.headers.get(
+                "Content-Type",
+                mimetypes.guess_type(video.video_url)[0]
+                or "application/octet-stream",
+            ),
+        )
+        for header in ("Content-Length", "Content-Range", "Accept-Ranges"):
+            if header in upstream.headers:
+                response[header] = upstream.headers[header]
+        return self._secure_stream_response(response)
+
+    @staticmethod
+    def _remote_chunks(upstream):
+        try:
+            while chunk := upstream.read(64 * 1024):
+                yield chunk
+        finally:
+            upstream.close()
+
+    @staticmethod
+    def _secure_stream_response(response):
+        response["Cache-Control"] = "private, no-store"
+        response["Content-Disposition"] = "inline"
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Referrer-Policy"] = "no-referrer"
+        return response
 
 
 
