@@ -74,8 +74,8 @@ function AdminDashboardPage() {
         <StatCard label="Open Doubts" value={String(doubts.length)} icon={MessageCircle} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft">
           <h2 className="mb-4 text-sm font-semibold">Lessons &amp; Videos by Course</h2>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -91,7 +91,7 @@ function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft">
           <h2 className="mb-4 text-sm font-semibold">Orders by Status</h2>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
@@ -107,8 +107,8 @@ function AdminDashboardPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Recent Orders</h2>
             <Button asChild variant="ghost" size="sm">
@@ -120,14 +120,14 @@ function AdminDashboardPage() {
           ) : (
             <div className="divide-y divide-border text-sm">
               {orders.slice(0, 5).map((o) => (
-                <div key={o.id} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="font-medium">{o.user_name}</p>
-                    <p className="text-xs text-muted-foreground">
+                <div key={o.id} className="flex min-w-0 items-center justify-between gap-3 py-2.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{o.user_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
                       {o.course_title} · {formatDate(o.created_at)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     <span className="font-semibold">{formatPrice(o.amount)}</span>
                     <StatusBadge status={o.status} />
                   </div>
@@ -137,8 +137,8 @@ function AdminDashboardPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-5 shadow-soft">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="min-w-0 rounded-xl border border-border bg-card p-5 shadow-soft">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Open Doubts &amp; Tickets</h2>
             <div className="flex gap-2">
               <Button asChild variant="ghost" size="sm">

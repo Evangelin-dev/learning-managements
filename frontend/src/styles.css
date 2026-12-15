@@ -1,4 +1,3 @@
-
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400&family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap');
 
 @import "tailwindcss" source(none);
@@ -43,6 +42,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
   --color-teal: var(--teal);
   --color-aqua: var(--aqua);
@@ -153,24 +160,13 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
+  h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     color: #001C3C;
     letter-spacing: -0.02em;
   }
 
-  p,
-  span,
-  a,
-  button,
-  input,
-  textarea,
-  select {
+  p, span, a, button, input, textarea, select {
     font-family: var(--font-sans);
   }
 
@@ -182,11 +178,7 @@
     text-decoration-thickness: 2px;
   }
 
-  button,
-  a,
-  input,
-  textarea,
-  select {
+  button, a, input, textarea, select {
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -228,6 +220,11 @@
   }
 }
 
+.font-handwriting,
+.font-script {
+  font-family: var(--font-script), 'Caveat', cursive !important;
+}
+
 /* ========================================
    BUTTON INTERACTIONS
 ======================================== */
@@ -236,10 +233,7 @@
   .btn-primary {
     background-color: #0056B3;
     color: #FFFFFF;
-    transition:
-      background-color 180ms ease,
-      transform 180ms ease,
-      box-shadow 180ms ease;
+    transition: background-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
   }
 
   .btn-primary:hover {
@@ -255,10 +249,7 @@
     border: 2px solid #0056B3;
     background-color: transparent;
     color: #0056B3;
-    transition:
-      background-color 180ms ease,
-      color 180ms ease,
-      transform 180ms ease;
+    transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
   }
 
   .btn-outline:hover {
@@ -289,10 +280,7 @@
 ======================================== */
 
 .card-hover {
-  transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 320ms ease,
-    border-color 320ms ease;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 320ms ease, border-color 320ms ease;
   will-change: transform;
 }
 
@@ -303,9 +291,7 @@
 }
 
 .image-hover {
-  transition:
-    transform 200ms ease,
-    filter 200ms ease;
+  transition: transform 200ms ease, filter 200ms ease;
 }
 
 .image-hover:hover {
@@ -318,66 +304,34 @@
 ======================================== */
 
 @keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes floatImage {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-10px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
 
 @keyframes softGlow {
-  0%, 100% {
-    box-shadow: 0 8px 25px rgba(0, 124, 137, 0.08);
-  }
-
-  50% {
-    box-shadow: 0 14px 35px rgba(0, 124, 137, 0.16);
-  }
+  0%, 100% { box-shadow: 0 8px 25px rgba(0, 124, 137, 0.08); }
+  50% { box-shadow: 0 14px 35px rgba(0, 124, 137, 0.16); }
 }
 
-.animate-fade-up {
-  animation: fadeUp 650ms ease-out both;
-}
-
-.animate-fade-up-delay {
-  animation: fadeUp 750ms ease-out 180ms both;
-}
-
-.animate-float {
-  animation: floatImage 4s ease-in-out infinite;
-}
-
-.animate-soft-glow {
-  animation: softGlow 3s ease-in-out infinite;
-}
+.animate-fade-up { animation: fadeUp 650ms ease-out both; }
+.animate-fade-up-delay { animation: fadeUp 750ms ease-out 180ms both; }
+.animate-float { animation: floatImage 4s ease-in-out infinite; }
+.animate-soft-glow { animation: softGlow 3s ease-in-out infinite; }
 
 /* ========================================
    INPUTS
 ======================================== */
 
-input,
-textarea,
-select {
+input, textarea, select {
   border-color: #D6E5E8;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
+input:focus, textarea:focus, select:focus {
   border-color: #0056B3;
   outline: 2px solid #0056B3;
   outline-offset: 2px;
@@ -388,136 +342,55 @@ select:focus {
 ======================================== */
 
 @keyframes premiumFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(35px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(35px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes premiumFadeRight {
-  from {
-    opacity: 0;
-    transform: translateX(-35px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-35px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes premiumFadeLeft {
-  from {
-    opacity: 0;
-    transform: translateX(35px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(35px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes premiumFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-
-  50% {
-    transform: translateY(-18px) rotate(8deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-18px) rotate(8deg); }
 }
 
 @keyframes premiumGlow {
-  0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.9);
-  }
-
-  50% {
-    opacity: 0.8;
-    transform: scale(1.1);
-  }
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 0.8; transform: scale(1.1); }
 }
 
 @keyframes premiumShine {
-  from {
-    transform: translateX(-150%) skewX(-20deg);
-  }
-
-  to {
-    transform: translateX(250%) skewX(-20deg);
-  }
+  from { transform: translateX(-150%) skewX(-20deg); }
+  to { transform: translateX(250%) skewX(-20deg); }
 }
 
 @keyframes premiumPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(46, 196, 204, 0);
-  }
-
-  50% {
-    box-shadow: 0 0 0 8px rgba(46, 196, 204, 0.12);
-  }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 196, 204, 0); }
+  50% { box-shadow: 0 0 0 8px rgba(46, 196, 204, 0.12); }
 }
 
-.animate-premium-up {
-  animation: premiumFadeUp 0.8s cubic-bezier(.2, .8, .2, 1) both;
-}
+.animate-premium-up { animation: premiumFadeUp 0.8s cubic-bezier(.2, .8, .2, 1) both; }
+.animate-premium-right { animation: premiumFadeRight 0.8s cubic-bezier(.2, .8, .2, 1) both; }
+.animate-premium-left { animation: premiumFadeLeft 0.8s cubic-bezier(.2, .8, .2, 1) both; }
+.animate-premium-float { animation: premiumFloat 5s ease-in-out infinite; }
+.animate-premium-glow { animation: premiumGlow 6s ease-in-out infinite; }
+.animate-premium-pulse { animation: premiumPulse 3s ease-in-out infinite; }
 
-.animate-premium-right {
-  animation: premiumFadeRight 0.8s cubic-bezier(.2, .8, .2, 1) both;
-}
-
-.animate-premium-left {
-  animation: premiumFadeLeft 0.8s cubic-bezier(.2, .8, .2, 1) both;
-}
-
-.animate-premium-float {
-  animation: premiumFloat 5s ease-in-out infinite;
-}
-
-.animate-premium-glow {
-  animation: premiumGlow 6s ease-in-out infinite;
-}
-
-.animate-premium-pulse {
-  animation: premiumPulse 3s ease-in-out infinite;
-}
-
-/* Staggered entrance */
-
-.delay-premium-1 {
-  animation-delay: 100ms;
-}
-
-.delay-premium-2 {
-  animation-delay: 200ms;
-}
-
-.delay-premium-3 {
-  animation-delay: 300ms;
-}
-
-.delay-premium-4 {
-  animation-delay: 400ms;
-}
-
-.delay-premium-5 {
-  animation-delay: 500ms;
-}
-
-/* Premium cards */
+.delay-premium-1 { animation-delay: 100ms; }
+.delay-premium-2 { animation-delay: 200ms; }
+.delay-premium-3 { animation-delay: 300ms; }
+.delay-premium-4 { animation-delay: 400ms; }
+.delay-premium-5 { animation-delay: 500ms; }
 
 .premium-card {
-  transition:
-    transform 350ms ease,
-    box-shadow 350ms ease,
-    border-color 350ms ease;
+  transition: transform 350ms ease, box-shadow 350ms ease, border-color 350ms ease;
 }
 
 .premium-card:hover {
@@ -525,8 +398,6 @@ select:focus {
   box-shadow: 0 22px 45px rgba(0, 28, 60, 0.10);
   border-color: rgba(46, 196, 204, 0.65);
 }
-
-/* Premium images */
 
 .premium-image {
   transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -536,16 +407,11 @@ select:focus {
   transform: scale(1.06);
 }
 
-/* Premium button */
-
 .premium-button {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  transition:
-    transform 250ms ease,
-    box-shadow 250ms ease,
-    background-color 250ms ease;
+  transition: transform 250ms ease, box-shadow 250ms ease, background-color 250ms ease;
 }
 
 .premium-button::after {
@@ -553,12 +419,7 @@ select:focus {
   position: absolute;
   inset: 0;
   width: 35%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.25),
-    transparent
-  );
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
   transform: translateX(-150%) skewX(-20deg);
   pointer-events: none;
 }
@@ -570,8 +431,6 @@ select:focus {
 .premium-button:hover::after {
   animation: premiumShine 0.8s ease;
 }
-
-/* FAQ */
 
 .premium-accordion {
   transition: background-color 200ms ease;
@@ -586,9 +445,7 @@ select:focus {
 .premium-reveal {
   opacity: 0;
   transform: translateY(28px);
-  transition:
-    opacity 700ms ease,
-    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: opacity 700ms ease, transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .premium-reveal.is-visible {
@@ -601,23 +458,13 @@ select:focus {
 ======================================== */
 
 @keyframes floatingStudentCard {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-15px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
 }
 
 @keyframes floatingCourseCard {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(15px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(15px); }
 }
 
 .floating-info-card {
@@ -627,14 +474,8 @@ select:focus {
   will-change: transform;
 }
 
-.floating-card-one {
-  animation: floatingStudentCard 5s ease-in-out infinite;
-}
-
-.floating-card-two {
-  animation: floatingCourseCard 6s ease-in-out infinite;
-  animation-delay: 0.7s;
-}
+.floating-card-one { animation: floatingStudentCard 5s ease-in-out infinite; }
+.floating-card-two { animation: floatingCourseCard 6s ease-in-out infinite; animation-delay: 0.7s; }
 
 .floating-course-card {
   animation: courseCardFloat 5s ease-in-out infinite;
@@ -646,13 +487,8 @@ select:focus {
 }
 
 @keyframes courseCardFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-12px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
 }
 
 /* ========================================
@@ -660,73 +496,32 @@ select:focus {
 ======================================== */
 
 @keyframes heroTwinkle {
-  0%, 100% {
-    opacity: 0.55;
-    transform: scale(0.8) rotate(0deg);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.2) rotate(18deg);
-  }
+  0%, 100% { opacity: 0.55; transform: scale(0.8) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
 }
 
 @keyframes heroFloatBook {
-  0%, 100% {
-    transform: translateY(0) rotate(-8deg);
-  }
-
-  50% {
-    transform: translateY(-15px) rotate(5deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
 }
 
 @keyframes heroFloatCap {
-  0%, 100% {
-    transform: translateY(0) rotate(5deg);
-  }
-
-  50% {
-    transform: translateY(13px) rotate(-7deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(5deg); }
+  50% { transform: translateY(13px) rotate(-7deg); }
 }
 
 @keyframes heroDotMove {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-    opacity: 0.6;
-  }
-
-  50% {
-    transform: translateY(-12px) scale(1.4);
-    opacity: 1;
-  }
+  0%, 100% { transform: translateY(0) scale(1); opacity: 0.6; }
+  50% { transform: translateY(-12px) scale(1.4); opacity: 1; }
 }
 
-.hero-star {
-  pointer-events: none;
-  animation: heroTwinkle 2.5s ease-in-out infinite;
-}
+.hero-star { pointer-events: none; animation: heroTwinkle 2.5s ease-in-out infinite; }
+.hero-star-yellow { animation-delay: 0s; }
+.hero-star-blue { animation-delay: 0.8s; }
+.hero-star-pink { animation-delay: 1.4s; }
 
-.hero-star-yellow {
-  animation-delay: 0s;
-}
-
-.hero-star-blue {
-  animation-delay: 0.8s;
-}
-
-.hero-star-pink {
-  animation-delay: 1.4s;
-}
-
-.hero-floating-book {
-  animation: heroFloatBook 4s ease-in-out infinite;
-}
-
-.hero-floating-cap {
-  animation: heroFloatCap 4.5s ease-in-out infinite;
-}
+.hero-floating-book { animation: heroFloatBook 4s ease-in-out infinite; }
+.hero-floating-cap { animation: heroFloatCap 4.5s ease-in-out infinite; }
 
 .hero-dot {
   width: 9px;
@@ -735,84 +530,38 @@ select:focus {
   animation: heroDotMove 3s ease-in-out infinite;
 }
 
-.hero-dot-yellow {
-  background: #FFD43B;
-}
-
-.hero-dot-blue {
-  background: #0056B3;
-  animation-delay: 0.7s;
-}
-
-.hero-dot-pink {
-  background: #F472B6;
-  animation-delay: 1.2s;
-}
+.hero-dot-yellow { background: #FFD43B; }
+.hero-dot-blue { background: #0056B3; animation-delay: 0.7s; }
+.hero-dot-pink { background: #F472B6; animation-delay: 1.2s; }
 
 /* ========================================
    HOMEPAGE DECORATIVE ELEMENTS
 ======================================== */
 
 @keyframes pageStarTwinkle {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(0.8) rotate(-10deg);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.2) rotate(15deg);
-  }
+  0%, 100% { opacity: 0.45; transform: scale(0.8) rotate(-10deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(15deg); }
 }
 
 @keyframes pageBookFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(-8deg);
-  }
-
-  50% {
-    transform: translateY(-16px) rotate(8deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-16px) rotate(8deg); }
 }
 
 @keyframes pageCapFloat {
-  0%, 100% {
-    transform: translateY(0) rotate(6deg);
-  }
-
-  50% {
-    transform: translateY(14px) rotate(-6deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(6deg); }
+  50% { transform: translateY(14px) rotate(-6deg); }
 }
 
 @keyframes pageDotsFloat {
-  0%, 100% {
-    transform: translateY(0);
-    opacity: 0.5;
-  }
-
-  50% {
-    transform: translateY(-12px);
-    opacity: 1;
-  }
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-12px); opacity: 1; }
 }
 
-.page-star {
-  pointer-events: none;
-  animation: pageStarTwinkle 3s ease-in-out infinite;
-}
-
-.page-star-yellow {
-  animation-delay: 0s;
-}
-
-.page-star-blue {
-  animation-delay: 0.8s;
-}
-
-.page-star-pink {
-  animation-delay: 1.5s;
-}
+.page-star { pointer-events: none; animation: pageStarTwinkle 3s ease-in-out infinite; }
+.page-star-yellow { animation-delay: 0s; }
+.page-star-blue { animation-delay: 0.8s; }
+.page-star-pink { animation-delay: 1.5s; }
 
 .page-float-book {
   pointer-events: none;
@@ -844,28 +593,13 @@ select:focus {
   animation: dotBounce 1.8s ease-in-out infinite;
 }
 
-.page-dots span:nth-child(1) {
-  background: #FFD43B;
-}
-
-.page-dots span:nth-child(2) {
-  background: #0056B3;
-  animation-delay: 0.2s;
-}
-
-.page-dots span:nth-child(3) {
-  background: #F472B6;
-  animation-delay: 0.4s;
-}
+.page-dots span:nth-child(1) { background: #FFD43B; }
+.page-dots span:nth-child(2) { background: #0056B3; animation-delay: 0.2s; }
+.page-dots span:nth-child(3) { background: #F472B6; animation-delay: 0.4s; }
 
 @keyframes dotBounce {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-9px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
 }
 
 /* ========================================
@@ -888,63 +622,32 @@ select:focus {
 }
 
 @keyframes girlSoftFloat {
-  0%, 100% {
-    transform: translateX(-20px) translateY(0) scale(1.15);
-  }
-
-  50% {
-    transform: translateX(-20px) translateY(-9px) scale(1.15);
-  }
+  0%, 100% { transform: translateX(-20px) translateY(0) scale(1.15); }
+  50% { transform: translateX(-20px) translateY(-9px) scale(1.15); }
 }
 
 /* ========================================
    HERO FLOATING INFORMATION CARDS
 ======================================== */
 
-.hero-floating {
-  will-change: transform;
-}
-
-.hero-float-one {
-  animation: heroCardFloat 4s ease-in-out infinite;
-}
-
-.hero-float-two {
-  animation: heroCardFloatAlt 5s ease-in-out infinite;
-}
-
-.hero-float-three {
-  animation: floatCardThree 5.5s ease-in-out infinite;
-}
+.hero-floating { will-change: transform; }
+.hero-float-one { animation: heroCardFloat 4s ease-in-out infinite; }
+.hero-float-two { animation: heroCardFloatAlt 5s ease-in-out infinite; }
+.hero-float-three { animation: floatCardThree 5.5s ease-in-out infinite; }
 
 @keyframes heroCardFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-10px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
 }
 
 @keyframes heroCardFloatAlt {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(10px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
 }
 
 @keyframes floatCardThree {
-  0%, 100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(10px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(10px); }
 }
 
 /* ========================================
@@ -961,54 +664,29 @@ select:focus {
 }
 
 @keyframes heroSlideFade {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ========================================
    YOUTUBE COURSE VIDEO
 ======================================== */
 
-.course-video-wrapper {
-  isolation: isolate;
-}
-
-.course-video-wrapper iframe {
-  border: 0;
-}
-
-.course-play-button {
-  animation: playButtonPulse 2.2s ease-in-out infinite;
-}
+.course-video-wrapper { isolation: isolate; }
+.course-video-wrapper iframe { border: 0; }
+.course-play-button { animation: playButtonPulse 2.2s ease-in-out infinite; }
 
 @keyframes playButtonPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(46, 196, 204, 0.45);
-  }
-
-  50% {
-    box-shadow: 0 0 0 16px rgba(46, 196, 204, 0);
-  }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(46, 196, 204, 0.45); }
+  50% { box-shadow: 0 0 0 16px rgba(46, 196, 204, 0); }
 }
 
 /* ========================================
    TESTIMONIAL TRANSITION
 ======================================== */
 
-.testimonial-marquee {
-  overflow: hidden;
-}
-
-.testimonial-track {
-  animation: testimonialTrain 42s linear infinite;
-}
+.testimonial-marquee { overflow: hidden; }
+.testimonial-track { animation: testimonialTrain 42s linear infinite; }
 
 .testimonial-quote {
   display: -webkit-box;
@@ -1023,40 +701,25 @@ select:focus {
 }
 
 @keyframes testimonialTrain {
-  to {
-    transform: translateX(-50%);
-  }
+  to { transform: translateX(-50%); }
 }
 
-.testimonial-text {
-  animation: testimonialEnter 450ms ease both;
-}
+.testimonial-text { animation: testimonialEnter 450ms ease both; }
 
 @keyframes testimonialEnter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ========================================
    CERTIFICATE HOVER
 ======================================== */
 
-.certificate-scene {
-  perspective: 1000px;
-}
+.certificate-scene { perspective: 1000px; }
 
 .certificate-card {
   transform: rotateY(-4deg) rotateX(2deg);
-  transition:
-    transform 500ms ease,
-    box-shadow 500ms ease;
+  transition: transform 500ms ease, box-shadow 500ms ease;
 }
 
 .certificate-card:hover {
@@ -1071,9 +734,7 @@ select:focus {
 .footer-link {
   display: block;
   width: fit-content;
-  transition:
-    color 250ms ease,
-    transform 250ms ease;
+  transition: color 250ms ease, transform 250ms ease;
 }
 
 .footer-link:hover {
@@ -1086,20 +747,12 @@ select:focus {
 ======================================== */
 
 @keyframes contactFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-
 /* ========================================
-   HERO BOY IMAGE & TECH BADGES (MONA STYLE)
+   HERO BOY IMAGE & TECH BADGES
 ======================================== */
 
 .hero-boy-image {
@@ -1117,52 +770,28 @@ select:focus {
 }
 
 @keyframes boyGentleFloat {
-  0%, 100% {
-    transform: translateY(0) scale(1.02);
-  }
-  50% {
-    transform: translateY(-11px) scale(1.02);
-  }
+  0%, 100% { transform: translateY(0) scale(1.02); }
+  50% { transform: translateY(-11px) scale(1.02); }
 }
 
 @keyframes techFloat1 {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-12px) rotate(4deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(4deg); }
 }
 
 @keyframes techFloat2 {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(11px) rotate(-5deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(11px) rotate(-5deg); }
 }
 
 @keyframes techFloat3 {
-  0%, 100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(3deg);
-  }
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
 }
 
-.tech-float-1 {
-  animation: techFloat1 4.2s ease-in-out infinite;
-}
-
-.tech-float-2 {
-  animation: techFloat2 4.8s ease-in-out infinite 0.4s;
-}
-
-.tech-float-3 {
-  animation: techFloat3 5.4s ease-in-out infinite 0.8s;
-}
+.tech-float-1 { animation: techFloat1 4.2s ease-in-out infinite; }
+.tech-float-2 { animation: techFloat2 4.8s ease-in-out infinite 0.4s; }
+.tech-float-3 { animation: techFloat3 5.4s ease-in-out infinite 0.8s; }
 
 .hero-tech-badge {
   transition: transform 250ms ease, box-shadow 250ms ease, border-color 250ms ease;
@@ -1176,91 +805,47 @@ select:focus {
 }
 
 @keyframes spinSlow {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
-.animate-spin-slow {
-  animation: spinSlow 34s linear infinite;
-}
-
+.animate-spin-slow { animation: spinSlow 34s linear infinite; }
 
 /* ========================================
    SLIDE IN & ENTRANCE ANIMATIONS
 ======================================== */
 
 @keyframes heroSlideLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-40px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes heroSlideRight {
-  from {
-    opacity: 0;
-    transform: translateX(40px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes slideInUp {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-35px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(-35px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(35px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+  from { opacity: 0; transform: translateX(35px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-.animate-slide-up {
-  animation: slideInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+.animate-slide-up { animation: slideInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-left { animation: slideInLeft 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-slide-right { animation: slideInRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
-.animate-slide-left {
-  animation: slideInLeft 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
+/* GPU Hardware Acceleration */
 
-.animate-slide-right {
-  animation: slideInRight 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* GPU Hardware Acceleration for smooth 60fps */
 .hero-boy-image,
 .hero-student-image,
 .hero-floating,
@@ -1270,6 +855,221 @@ select:focus {
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   transform: translateZ(0);
+}
+
+/* ========================================
+   QUADRANT FLOAT ANIMATIONS
+======================================== */
+
+@keyframes heroFloatQ1 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes heroFloatQ2 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes heroFloatQ3 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes heroFloatQ4 {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+.hero-float-q1 { animation: heroFloatQ1 4s ease-in-out infinite; will-change: transform; }
+.hero-float-q2 { animation: heroFloatQ2 4.6s ease-in-out infinite; will-change: transform; }
+.hero-float-q3 { animation: heroFloatQ3 5.2s ease-in-out infinite; will-change: transform; }
+.hero-float-q4 { animation: heroFloatQ4 4.4s ease-in-out infinite; will-change: transform; }
+
+/* ========================================
+   COURSE CARDS
+======================================== */
+
+.course-card-vilaiyosai {
+  background-color: #FFFFFF;
+  border: 1px solid #D6E5E8;
+  box-shadow: 0 4px 16px rgba(0, 28, 60, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.course-card-vilaiyosai:hover {
+  transform: translateY(-2px);
+  border-color: #2EC4CC;
+  box-shadow: 0 10px 24px rgba(0, 28, 60, 0.12);
+}
+
+/* ========================================
+   FOOTER SOCIAL ICONS
+======================================== */
+
+@keyframes footerSocialFloat1 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-7px) rotate(2.5deg); }
+}
+
+@keyframes footerSocialFloat2 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(-3deg); }
+}
+
+@keyframes footerSocialFloat3 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+@keyframes footerSocialFloat4 {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(-2.5deg); }
+}
+
+.footer-social-float-1 { animation: footerSocialFloat1 3.4s ease-in-out infinite; will-change: transform; }
+.footer-social-float-2 { animation: footerSocialFloat2 4.1s ease-in-out infinite 0.35s; will-change: transform; }
+.footer-social-float-3 { animation: footerSocialFloat3 3.6s ease-in-out infinite 0.7s; will-change: transform; }
+.footer-social-float-4 { animation: footerSocialFloat4 4.3s ease-in-out infinite 1.1s; will-change: transform; }
+
+.footer-social-btn {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.footer-social-btn:hover {
+  animation-play-state: paused;
+  transform: translateY(-10px) scale(1.18) !important;
+  background-color: #2EC4CC !important;
+  border-color: #2EC4CC !important;
+  color: #001C3C !important;
+  box-shadow: 0 12px 24px -4px rgba(46, 196, 204, 0.5), 0 0 16px rgba(46, 196, 204, 0.35) !important;
+}
+
+.footer-social-btn:active {
+  transform: translateY(-2px) scale(0.96) !important;
+}
+
+/* ========================================
+   HOMEPAGE FINANCIAL HERO BACKGROUND
+======================================== */
+
+/* Keep the ETF GIF in frontend/public/images/etf-hero-bg.gif */
+
+.home-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #FDFEED;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(253, 254, 237, 0.97) 0%,
+      rgba(253, 254, 237, 0.91) 40%,
+      rgba(253, 254, 237, 0.62) 70%,
+      rgba(253, 254, 237, 0.30) 100%
+    ),
+    url("/images/etf-hero-bg.gif");
+  background-position: center, center right;
+  background-size: cover, auto 100%;
+  background-repeat: no-repeat;
+}
+
+.home-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -20% -35%;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 42%,
+    rgba(46, 196, 204, 0.045) 49%,
+    rgba(255, 255, 255, 0.18) 52%,
+    transparent 60%
+  );
+  transform: translateX(-30%);
+  animation: etfHeroSoftSweep 24s ease-in-out infinite;
+}
+
+@keyframes etfHeroSoftSweep {
+  0%, 18% { transform: translateX(-30%); opacity: 0.2; }
+  55% { opacity: 0.65; }
+  85%, 100% { transform: translateX(30%); opacity: 0.2; }
+}
+
+.home-hero-accent {
+  display: none;
+}
+
+.home-hero-image {
+  animation: homeHeroImageFade 500ms ease both;
+}
+
+.home-hero-orbit-track,
+.home-hero-orbit-runner {
+  fill: none;
+  stroke: #0056B3;
+  stroke-width: 1.5;
+}
+
+.home-hero-orbit-track { opacity: 0.16; }
+
+.home-hero-orbit-runner {
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: homeOrbitTravel 8s linear infinite;
+}
+
+.home-hero-pop-card {
+  animation: homeHeroCardEnter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.home-hero-pop-card-inner {
+  animation: homeHeroCardFloat 4.8s ease-in-out 700ms infinite;
+}
+
+@keyframes homeOrbitTravel {
+  to { stroke-dashoffset: -1; }
+}
+
+@keyframes homeHeroCardEnter {
+  from { opacity: 0; transform: translate(16px, 12px) scale(0.94); }
+  to { opacity: 1; transform: translate(0) scale(1); }
+}
+
+@keyframes homeHeroCardFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes homeHeroImageFade {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+/* ========================================
+   HOMEPAGE REVEAL
+======================================== */
+
+.home-reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 650ms ease, transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.home-stagger-1 { transition-delay: 0ms; }
+.home-stagger-2 { transition-delay: 75ms; }
+.home-stagger-3 { transition-delay: 150ms; }
+.home-stagger-4 { transition-delay: 225ms; }
+
+.home-topics .premium-card:hover {
+  border-color: rgba(0, 86, 179, 0.4);
+  box-shadow: 0 18px 36px rgba(0, 86, 179, 0.1);
 }
 
 /* ========================================
@@ -1296,15 +1096,32 @@ select:focus {
     left: 0;
     bottom: 0;
   }
+
+  .home-hero {
+    background-image:
+      linear-gradient(
+        180deg,
+        rgba(253, 254, 237, 0.91) 0%,
+        rgba(253, 254, 237, 0.96) 100%
+      ),
+      url("/images/etf-hero-bg.gif");
+    background-position: center, center 60%;
+    background-size: cover, min(120vw, 508px) auto;
+  }
 }
 
 @keyframes girlSoftFloatMobile {
-  0%, 100% {
-    transform: translateX(-8px) translateY(0) scale(1.05);
-  }
+  0%, 100% { transform: translateX(-8px) translateY(0) scale(1.05); }
+  50% { transform: translateX(-8px) translateY(-7px) scale(1.05); }
+}
 
-  50% {
-    transform: translateX(-8px) translateY(-7px) scale(1.05);
+@media (max-width: 639px) {
+  .hero-float-q1,
+  .hero-float-q2,
+  .hero-float-q3,
+  .hero-float-q4 {
+    animation-duration: 5s;
+    filter: drop-shadow(0 2px 6px rgba(0, 28, 60, 0.08));
   }
 }
 
@@ -1319,39 +1136,22 @@ select:focus {
    ACCESSIBILITY - REDUCED MOTION
 ======================================== */
 
-
 @media (prefers-reduced-motion: reduce) {
-  .testimonial-marquee {
-    overflow-x: auto;
+  html { scroll-behavior: auto !important; }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 
-  .testimonial-track {
-    animation: none;
-  }
+  .testimonial-marquee { overflow-x: auto; }
+  .testimonial-track { animation: none; }
 
   .testimonial-track > [aria-hidden="true"] {
     display: none;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  html {
-    scroll-behavior: auto !important;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 
   .animate-fade-up,
@@ -1383,7 +1183,15 @@ select:focus {
   .tech-float-3,
   .animate-spin-slow,
   .course-play-button,
-  .testimonial-text {
+  .testimonial-text,
+  .footer-social-float-1,
+  .footer-social-float-2,
+  .footer-social-float-3,
+  .footer-social-float-4,
+  .home-hero-image,
+  .home-hero-orbit-runner,
+  .home-hero-pop-card,
+  .home-hero-pop-card-inner {
     animation: none !important;
   }
 
@@ -1391,7 +1199,8 @@ select:focus {
   .premium-image,
   .card-hover,
   .image-hover,
-  .certificate-card {
+  .certificate-card,
+  .footer-social-btn {
     transition: none !important;
   }
 
@@ -1401,318 +1210,11 @@ select:focus {
     transform: none !important;
   }
 
-  .premium-reveal {
+  .premium-reveal,
+  .home-reveal,
+  .home-reveal-visible {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
-  }
-
-  .floating-info-card,
-  .floating-course-card {
-    animation: none !important;
-  }
-}
-
-
-/* ========================================
-   VILAIYOSAI QUADRANT FLOAT ANIMATIONS
-   (Strictly non-overlapping gentle micro-movement)
-======================================== */
-
-@keyframes heroFloatQ1 {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
-}
-
-@keyframes heroFloatQ2 {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(5px);
-  }
-}
-
-@keyframes heroFloatQ3 {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-@keyframes heroFloatQ4 {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(4px);
-  }
-}
-
-.hero-float-q1 {
-  animation: heroFloatQ1 4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hero-float-q2 {
-  animation: heroFloatQ2 4.6s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hero-float-q3 {
-  animation: heroFloatQ3 5.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hero-float-q4 {
-  animation: heroFloatQ4 4.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.font-handwriting,
-.font-script {
-  font-family: var(--font-script), 'Caveat', cursive !important;
-}
-
-/* UI Analysis Doc Focus & Hover Rules */
-.course-card-vilaiyosai {
-  background-color: #FFFFFF;
-  border: 1px solid #D6E5E8;
-  box-shadow: 0 4px 16px rgba(0, 28, 60, 0.06);
-  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-}
-
-.course-card-vilaiyosai:hover {
-  transform: translateY(-2px);
-  border-color: #2EC4CC;
-  box-shadow: 0 10px 24px rgba(0, 28, 60, 0.12);
-}
-
-/* Mobile zero-overlap adjustments for hero float badges */
-@media (max-width: 639px) {
-  .hero-float-q1,
-  .hero-float-q2,
-  .hero-float-q3,
-  .hero-float-q4 {
-    animation-duration: 5s;
-    filter: drop-shadow(0 2px 6px rgba(0, 28, 60, 0.08));
-  }
-}
-
-/* =========================================================================
-   Vilaiyosai Movable Footer Social Icons
-   ========================================================================= */
-
-@keyframes footerSocialFloat1 {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-7px) rotate(2.5deg);
-  }
-}
-
-@keyframes footerSocialFloat2 {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-9px) rotate(-3deg);
-  }
-}
-
-@keyframes footerSocialFloat3 {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-6px) rotate(2deg);
-  }
-}
-
-@keyframes footerSocialFloat4 {
-  0%, 100% {
-    transform: translateY(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(-2.5deg);
-  }
-}
-
-.footer-social-float-1 {
-  animation: footerSocialFloat1 3.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.footer-social-float-2 {
-  animation: footerSocialFloat2 4.1s ease-in-out infinite 0.35s;
-  will-change: transform;
-}
-
-.footer-social-float-3 {
-  animation: footerSocialFloat3 3.6s ease-in-out infinite 0.7s;
-  will-change: transform;
-}
-
-.footer-social-float-4 {
-  animation: footerSocialFloat4 4.3s ease-in-out infinite 1.1s;
-  will-change: transform;
-}
-
-.footer-social-btn {
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background-color 0.2s ease,
-              border-color 0.2s ease,
-              color 0.2s ease,
-              box-shadow 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.footer-social-btn:hover {
-  animation-play-state: paused;
-  transform: translateY(-10px) scale(1.18) !important;
-  background-color: #2EC4CC !important;
-  border-color: #2EC4CC !important;
-  color: #001C3C !important;
-  box-shadow: 0 12px 24px -4px rgba(46, 196, 204, 0.5), 0 0 16px rgba(46, 196, 204, 0.35) !important;
-}
-
-.footer-social-btn:active {
-  transform: translateY(-2px) scale(0.96) !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .footer-social-float-1,
-  .footer-social-float-2,
-  .footer-social-float-3,
-  .footer-social-float-4 {
-    animation: none !important;
-  }
-  .footer-social-btn:hover {
-    transform: translateY(-2px) !important;
-  }
-}
-
-/* Homepage: calm, finance-inspired landing hero and reveal */
-.home-hero {
-  background: #F3F7FA;
-}
-
-.home-hero-accent {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #2EC4CC;
-  clip-path: polygon(88% 0, 100% 0, 100% 100%, 42% 100%);
-}
-
-.home-hero-image {
-  animation: homeHeroImageFade 500ms ease both;
-}
-
-.home-hero-orbit-track,
-.home-hero-orbit-runner {
-  fill: none;
-  stroke: #0056B3;
-  stroke-width: 1.5;
-}
-
-.home-hero-orbit-track {
-  opacity: 0.16;
-}
-
-.home-hero-orbit-runner {
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  animation: homeOrbitTravel 8s linear infinite;
-}
-
-.home-hero-pop-card {
-  animation: homeHeroCardEnter 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-.home-hero-pop-card-inner {
-  animation: homeHeroCardFloat 4.8s ease-in-out 700ms infinite;
-}
-
-@keyframes homeOrbitTravel {
-  to {
-    stroke-dashoffset: -1;
-  }
-}
-
-@keyframes homeHeroCardEnter {
-  from {
-    opacity: 0;
-    transform: translate(16px, 12px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0) scale(1);
-  }
-}
-
-@keyframes homeHeroCardFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes homeHeroImageFade {
-  from {
-    opacity: 0.35;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.home-reveal {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 650ms ease,
-    transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-
-.home-reveal-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.home-stagger-1 { transition-delay: 0ms; }
-.home-stagger-2 { transition-delay: 75ms; }
-.home-stagger-3 { transition-delay: 150ms; }
-.home-stagger-4 { transition-delay: 225ms; }
-
-.home-topics .premium-card:hover {
-  border-color: rgba(0, 86, 179, 0.4);
-  box-shadow: 0 18px 36px rgba(0, 86, 179, 0.1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-reveal,
-  .home-reveal-visible {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-  .home-hero-image {
-    animation: none;
-  }
-  .home-hero-orbit-runner {
-    animation: none;
-  }
-  .home-hero-pop-card,
-  .home-hero-pop-card-inner {
-    animation: none;
   }
 }

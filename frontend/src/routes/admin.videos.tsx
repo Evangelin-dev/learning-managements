@@ -156,7 +156,8 @@ function AdminVideosPage() {
                     <img
                       src={v.thumbnail_src}
                       alt={v.title}
-                      className="h-14 w-24 rounded-lg border border-border object-cover"
+                      loading="lazy"
+                      className="h-14 w-24 rounded-lg border border-border bg-muted object-cover object-center"
                     />
                   ) : (
                     <div className="grid h-14 w-24 place-items-center rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground">
