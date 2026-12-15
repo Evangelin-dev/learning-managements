@@ -76,8 +76,8 @@ function CoursesCatalogPage() {
                 className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft transition-shadow hover:shadow-card"
               >
                 <img
-                  src={COURSE.image}
-                  alt="ETF Investing course cover for beginners"
+                  src={c.thumbnail_url || COURSE.image}
+                  alt={`${c.title} course cover`}
                   className="aspect-video w-full object-cover"
                 />
                 <div className="flex flex-1 flex-col p-5">
@@ -109,7 +109,10 @@ function CoursesCatalogPage() {
                           View Course
                         </Link>
                       </Button>
-                      <AddToCartButton size="sm" item={cartItemFromApi(c as never, COURSE.image)} />
+                      <AddToCartButton
+                        size="sm"
+                        item={cartItemFromApi(c as never, c.thumbnail_url || COURSE.image)}
+                      />
                     </div>
                   </div>
                 </div>

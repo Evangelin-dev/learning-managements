@@ -1,3 +1,4 @@
+
 from django.conf import settings
 from django.db import models
 
@@ -16,6 +17,19 @@ class Course(models.Model):
     description = models.TextField(blank=True, default="")
     price = models.PositiveIntegerField(default=4999)
     discount_price = models.PositiveIntegerField(default=1999)
+
+    # AWS S3 course thumbnail
+    thumbnail_key = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+    thumbnail_pending_key = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+    )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -29,6 +43,29 @@ class Course(models.Model):
 
     def __str__(self) -> str:
         return self.title
+
+
+class FlagshipCourseSetting(models.Model):
+    """Stores the admin-selected flagship course."""
+
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="flagship_settings",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        # Keep a single settings record.
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        if self.course:
+            return f"Flagship Course: {self.course.title}"
+        return "Flagship Course: Automatic selection"
 
 
 class Lesson(models.Model):
@@ -61,9 +98,17 @@ class LessonVideo(models.Model):
         related_name="videos",
     )
     title = models.CharField(max_length=255)
-    video_file = models.FileField(upload_to="lesson_videos/", blank=True, null=True)
+    video_file = models.FileField(
+        upload_to="lesson_videos/",
+        blank=True,
+        null=True,
+    )
     video_url = models.URLField(blank=True, default="")
-    thumbnail = models.ImageField(upload_to="video_thumbnails/", blank=True, null=True)
+    thumbnail = models.ImageField(
+        upload_to="video_thumbnails/",
+        blank=True,
+        null=True,
+    )
     duration_seconds = models.PositiveIntegerField(default=0)
     order = models.PositiveIntegerField(default=1)
     captions_vtt = models.TextField(
@@ -123,7 +168,7 @@ class LessonBookmark(models.Model):
 
 
 class DoubtThread(models.Model):
-    """A student's doubt conversation under a lesson (readable by all)."""
+    """A student's doubt conversation under a lesson."""
 
     lesson = models.ForeignKey(
         Lesson,
@@ -148,7 +193,7 @@ class DoubtThread(models.Model):
 
 
 class DoubtReply(models.Model):
-    """Reply in a doubt thread (only thread owner or instructor/admin can post)."""
+    """Reply in a doubt thread."""
 
     thread = models.ForeignKey(
         DoubtThread,
@@ -162,7 +207,11 @@ class DoubtReply(models.Model):
     )
     message = models.TextField(blank=True, default="")
     link_url = models.URLField(blank=True, default="")
-    audio_file = models.FileField(upload_to="doubt_audio/", blank=True, null=True)
+    audio_file = models.FileField(
+        upload_to="doubt_audio/",
+        blank=True,
+        null=True,
+    )
     is_instructor_reply = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 

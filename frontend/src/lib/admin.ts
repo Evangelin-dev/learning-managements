@@ -172,6 +172,7 @@ export type CourseItem = {
   price: number;
   discount_price: number;
   status: "published" | "draft" | "archived";
+  thumbnail_url: string;
   lessons: LessonItem[];
 };
 
@@ -196,12 +197,63 @@ export function createAdminCourse(payload: {
 export function updateAdminCourse(
   courseId: number,
   payload: Partial<
-    Pick<CourseItem, "title" | "slug" | "subtitle" | "price" | "discount_price" | "status">
+    Pick<
+      CourseItem,
+      "title" | "slug" | "subtitle" | "description" | "price" | "discount_price" | "status"
+    >
   >,
 ): Promise<CourseItem> {
   return adminFetch<CourseItem>(`/api/courses/admin/courses/${courseId}/`, {
     method: "PATCH",
     body: JSON.stringify(payload),
+  });
+}
+
+export async function uploadAdminCourseThumbnail(
+  courseId: number,
+  file: File,
+): Promise<void> {
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  const maxSize = 5 * 1024 * 1024;
+
+  if (!allowedTypes.includes(file.type)) {
+    throw new Error("Only JPG, PNG and WEBP images are allowed.");
+  }
+  if (file.size === 0 || file.size > maxSize) {
+    throw new Error("Thumbnail size must be between 1 byte and 5 MB.");
+  }
+
+  const uploadDetails = await adminFetch<{
+    upload_url: string;
+    fields: Record<string, string>;
+    key: string;
+  }>(`/api/courses/admin/courses/${courseId}/thumbnail-upload/`, {
+    method: "POST",
+    body: JSON.stringify({
+      content_type: file.type,
+      file_size: file.size,
+    }),
+  });
+
+  const formData = new FormData();
+  Object.entries(uploadDetails.fields).forEach(([key, value]) => {
+    formData.append(key, value);
+  });
+  formData.append("file", file);
+
+  const uploadResponse = await fetch(uploadDetails.upload_url, {
+    method: "POST",
+    body: formData,
+  });
+  if (!uploadResponse.ok) {
+    throw new Error(
+      "Image upload to S3 failed. Please check the S3 bucket CORS settings.",
+    );
+  }
+
+  await adminFetch(`/api/courses/admin/courses/${courseId}/thumbnail-confirm/`, {
+    method: "POST",
+    body: JSON.stringify({ key: uploadDetails.key }),
   });
 }
 

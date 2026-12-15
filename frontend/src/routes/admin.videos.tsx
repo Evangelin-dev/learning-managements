@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Play, Video } from "lucide-react";
+import { Play, Trash2, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
+import { ConfirmDialog, EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  deleteAdminLessonVideo,
   fetchAdminCourses,
   generateVideoCaptions,
   updateAdminLessonVideo,
@@ -102,6 +103,10 @@ function AdminVideosPage() {
     }
   };
 
+  function load() {
+    throw new Error("Function not implemented.");
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -151,7 +156,8 @@ function AdminVideosPage() {
                     <img
                       src={v.thumbnail_src}
                       alt={v.title}
-                      className="h-14 w-24 rounded-lg border border-border object-cover"
+                      loading="lazy"
+                      className="h-14 w-24 rounded-lg border border-border bg-muted object-cover object-center"
                     />
                   ) : (
                     <div className="grid h-14 w-24 place-items-center rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground">
@@ -181,6 +187,25 @@ function AdminVideosPage() {
                   <Button size="sm" variant="outline" onClick={() => startEdit(v)}>
                     Edit / Replace
                   </Button>
+                  <ConfirmDialog
+                    trigger={
+                      <Button size="sm" variant="ghost" aria-label="Delete video">
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    }
+                    title="Delete video?"
+                    description={`Permanently delete "${v.title}" from ${v.lessonTitle}?`}
+                    confirmLabel="Delete"
+                    onConfirm={async () => {
+                      try {
+                        await deleteAdminLessonVideo(v.id);
+                        await load();
+                        toast.success("Video deleted.");
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : "Failed to delete video");
+                      }
+                    }}
+                  />
                 </div>
               </div>
 

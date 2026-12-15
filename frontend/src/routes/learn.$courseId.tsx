@@ -289,8 +289,8 @@ function CoursePlayerPage() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1440px] gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_440px]">
-        <div className="space-y-6">
+      <div className="mx-auto grid w-full max-w-[1440px] min-w-0 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="min-w-0 space-y-6">
           <VideoPlayer
             key={`${activeLesson?.id ?? 0}-${activeVideo?.id ?? 0}`}
             title={activeVideo?.title ?? activeLesson?.title ?? displayTitle}
@@ -393,7 +393,7 @@ function CoursePlayerPage() {
 
         </div>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
         <aside className="h-fit rounded-xl border border-border bg-card p-4 shadow-soft">
           <div className="mb-3 flex items-baseline justify-between">
             <h2 className="font-semibold">Lessons</h2>

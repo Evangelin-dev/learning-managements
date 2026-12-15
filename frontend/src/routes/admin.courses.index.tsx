@@ -19,6 +19,7 @@ import {
   updateAdminLesson,
   generateCaptionsPreview,
   uploadAdminLessonVideo,
+  uploadAdminCourseThumbnail,
   type CourseItem,
   type LessonItem,
 } from "@/lib/admin";
@@ -47,7 +48,9 @@ function AdminCoursesPage() {
   const [newCourseDescription, setNewCourseDescription] = useState("");
   const [newCoursePrice, setNewCoursePrice] = useState("4999");
   const [newCourseDiscount, setNewCourseDiscount] = useState("1999");
+  const [newCourseThumbnail, setNewCourseThumbnail] = useState<File | null>(null);
   const [newLessonTitle, setNewLessonTitle] = useState("");
+  const [editCourseThumbnail, setEditCourseThumbnail] = useState<File | null>(null);
   const [editingLessonId, setEditingLessonId] = useState<number | null>(null);
   const [editingLessonTitle, setEditingLessonTitle] = useState("");
 
@@ -104,7 +107,20 @@ function AdminCoursesPage() {
       setNewCourseSlug("");
       setNewCourseSubtitle("");
       setNewCourseDescription("");
+      setNewCourseThumbnail(null);
       setShowNewCourse(false);
+
+      if (newCourseThumbnail) {
+        try {
+          await uploadAdminCourseThumbnail(created.id, newCourseThumbnail);
+          setCourses(await fetchAdminCourses());
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : "Could not upload the thumbnail.";
+          toast.error(`Course created, but thumbnail upload failed: ${message}`);
+          return;
+        }
+      }
       toast.success("Course created.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create course.");
@@ -124,6 +140,18 @@ function AdminCoursesPage() {
         discount_price: Number(editCourseDiscount) || 0,
       });
       setCourses((prev) => prev.map((c) => (c.id === course.id ? { ...c, ...updated } : c)));
+      if (editCourseThumbnail) {
+        try {
+          await uploadAdminCourseThumbnail(course.id, editCourseThumbnail);
+          setCourses(await fetchAdminCourses());
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : "Could not upload the thumbnail.";
+          toast.error(`Course details saved, but thumbnail replacement failed: ${message}`);
+          return;
+        }
+        setEditCourseThumbnail(null);
+      }
       setEditingCourse(false);
       toast.success("Course updated.");
     } catch (err) {
@@ -315,7 +343,7 @@ function AdminCoursesPage() {
       <PageHeader
         title="Courses & Lessons"
         description="Create courses, manage lessons, and attach one or multiple videos."
-        action={
+        actions={
           <Button onClick={() => setShowNewCourse((v) => !v)}>
             <Plus className="mr-1.5 h-4 w-4" />
             New Course
@@ -381,9 +409,20 @@ function AdminCoursesPage() {
               placeholder="Full course description..."
             />
           </div>
+          <CourseThumbnailPicker
+            imageUrl=""
+            onChange={setNewCourseThumbnail}
+          />
           <div className="flex gap-2">
             <Button type="submit">Create Course</Button>
-            <Button type="button" variant="ghost" onClick={() => setShowNewCourse(false)}>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => {
+                setShowNewCourse(false);
+                setNewCourseThumbnail(null);
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -434,6 +473,10 @@ function AdminCoursesPage() {
               required
             />
           </div>
+          <CourseThumbnailPicker
+            imageUrl=""
+            onChange={setNewCourseThumbnail}
+          />
           <Button type="submit">Create Course</Button>
         </form>
       ) : (
@@ -471,6 +514,7 @@ function AdminCoursesPage() {
                     setEditCourseDescription(course.description || "");
                     setEditCoursePrice(String(course.price));
                     setEditCourseDiscount(String(course.discount_price));
+                    setEditCourseThumbnail(null);
                     setEditingCourse((v) => !v);
                   }}
                 >
@@ -543,6 +587,10 @@ function AdminCoursesPage() {
                     placeholder="Full course description..."
                   />
                 </div>
+                <CourseThumbnailPicker
+                  imageUrl={course.thumbnail_url}
+                  onChange={setEditCourseThumbnail}
+                />
                 <div className="flex gap-2">
                   <Button type="submit" size="sm">
                     Save Course
@@ -764,6 +812,82 @@ function AdminCoursesPage() {
             ))}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function CourseThumbnailPicker({
+  imageUrl,
+  onChange,
+}: {
+  imageUrl: string;
+  onChange: (file: File | null) => void;
+}) {
+  const [file, setFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>();
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(undefined);
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const handleFileChange = (nextFile?: File) => {
+    if (!nextFile) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(nextFile.type)) {
+      toast.error("Only JPG, PNG and WEBP images are allowed.");
+      return;
+    }
+    if (nextFile.size > 5 * 1024 * 1024) {
+      toast.error("Thumbnail size must not exceed 5 MB.");
+      return;
+    }
+
+    setFile(nextFile);
+    onChange(nextFile);
+  };
+
+  const image = previewUrl || imageUrl;
+
+  return (
+    <div className="space-y-2">
+      <Label className="mb-1.5 block">Course Thumbnail</Label>
+      {image && (
+        <img
+          src={image}
+          alt="Course thumbnail preview"
+          className="aspect-video w-full max-w-sm rounded-md border border-border object-cover"
+        />
+      )}
+      <Input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(event) => {
+          handleFileChange(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      <p className="text-xs text-muted-foreground">
+        JPG, PNG or WEBP. Maximum 5 MB. Select a new file to replace the current thumbnail.
+      </p>
+      {file && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            setFile(null);
+            onChange(null);
+          }}
+        >
+          Remove selected image
+        </Button>
       )}
     </div>
   );

@@ -25,7 +25,12 @@ function Categories() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {list.map((c) => (
           <div key={c.id} className="flex gap-4 rounded-xl border border-border bg-card p-4 shadow-soft">
-            <img src={c.image} alt="" className="h-16 w-20 shrink-0 rounded-md object-cover" />
+            <img
+              src={c.image}
+              alt=""
+              loading="lazy"
+              className="h-16 w-20 shrink-0 rounded-md bg-muted object-cover object-center"
+            />
             <div className="min-w-0 flex-1">
               <p className="font-semibold">{c.name}</p>
               <p className="text-xs text-muted-foreground">{courses.filter((x) => x.categoryId === c.id).length} courses</p>
