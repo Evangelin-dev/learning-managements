@@ -21,6 +21,9 @@ import {
 
 import { AddToCartButton } from "@/components/site/AddToCartButton";
 import { COURSE, faqs, formatNumber, formatPrice, lessonCount, testimonials } from "@/lib/data";
+import { API_BASE_URL } from "@/lib/auth";
+import type { CourseItem } from "@/lib/admin";
+import { cartItemFromApi } from "@/lib/cart";
 import { createPageMeta } from "@/lib/seo";
 
 const courseCartItem = {
@@ -185,18 +188,58 @@ function AnimatedNumber({
 }
 
 function Home() {
+  const [uploadedCourses, setUploadedCourses] = useState<CourseItem[]>([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState<string | null>(null);
   const [openSection, setOpenSection] = useState<string | null>(
     COURSE.sections[0]?.id ?? null,
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [reviewIndex, setReviewIndex] = useState(0);
 
+  useEffect(() => {
+    let active = true;
+
+    async function loadCourses() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/courses/`);
+        if (!response.ok) {
+          throw new Error("Unable to load published courses.");
+        }
+
+        const data: unknown = await response.json();
+        if (!Array.isArray(data)) {
+          throw new Error("The published courses response is invalid.");
+        }
+
+        if (active) {
+          setUploadedCourses(
+            (data as CourseItem[]).filter(
+              (course) => course.status === "published",
+            ),
+          );
+        }
+      } catch (error) {
+        if (active) {
+          setCoursesError(
+            error instanceof Error
+              ? error.message
+              : "Unable to load published courses.",
+          );
+        }
+      } finally {
+        if (active) setCoursesLoading(false);
+      }
+    }
+
+    void loadCourses();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const currentReview = testimonials[reviewIndex];
   const currentPrice = COURSE.discountPrice ?? COURSE.price;
-
-  const discountPercent = COURSE.discountPrice
-    ? Math.round((1 - COURSE.discountPrice / COURSE.price) * 100)
-    : 0;
 
   const moveReview = (direction: -1 | 1) => {
     setReviewIndex(
@@ -364,117 +407,104 @@ function Home() {
           </Reveal>
 
           <Reveal className="mt-6">
-            <div className="grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_24px_70px_rgba(16,23,43,0.08)] lg:grid-cols-[1.02fr_0.98fr]">
-              <Link
-                to="/courses/ai-agentic"
-                className="group relative min-h-[280px] overflow-hidden bg-[#001C3C] sm:min-h-[360px]"
-                aria-label="View course details"
-              >
-                <img
-                  src={COURSE.image}
-                  alt="A learner studying investing concepts"
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover opacity-75 transition duration-700 group-hover:scale-105 group-hover:opacity-90"
-                />
+            {coursesLoading ? (
+              <p className="py-12 text-center text-sm text-slate-600">
+                Loading published courses...
+              </p>
+            ) : coursesError ? (
+              <p role="alert" className="py-12 text-center text-sm text-red-700">
+                {coursesError}
+              </p>
+            ) : uploadedCourses.length === 0 ? (
+              <p className="py-12 text-center text-sm text-slate-600">
+                No published courses are available yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {uploadedCourses.map((course) => {
+                  const discounted =
+                    course.discount_price > 0 &&
+                    course.discount_price < course.price;
+                  const price = discounted
+                    ? course.discount_price
+                    : course.price;
+                  const coursePath =
+                    course.slug === "ai-agentic"
+                      ? "/courses/ai-agentic"
+                      : "/courses/$courseId";
 
-                <div className="absolute inset-0 bg-gradient-to-t from-[#001C3C]/90 via-[#001C3C]/10 to-[#001C3C]/10" />
+                  return (
+                    <article
+                      key={course.id}
+                      className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(16,23,43,0.08)]"
+                    >
+                      <Link
+                        to={coursePath}
+                        params={{ courseId: course.slug }}
+                        className="block aspect-video overflow-hidden bg-[#001C3C]"
+                      >
+                        <img
+                          src={course.thumbnail_url || COURSE.image}
+                          alt={`${course.title} course cover`}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                        />
+                      </Link>
 
-                <span className="absolute left-4 top-4 rounded-full border border-white/20 bg-[#001C3C]/65 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur">
-                  Flagship course
-                </span>
-
-                <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3 text-white sm:bottom-6 sm:left-6 sm:right-6">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.17em] text-[#C5BCFF]">
-                      {COURSE.level} · self-paced
-                    </p>
-                    <p className="mt-2 font-display text-xl font-semibold sm:text-2xl">
-                      {COURSE.title}
-                    </p>
-                  </div>
-
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#0056B3] shadow-lg transition group-hover:scale-105">
-                    <ArrowRight className="h-5 w-5" />
-                  </span>
-                </div>
-              </Link>
-
-              <div className="flex flex-col p-5 sm:p-7 lg:p-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#D6F5F6] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#007C89]">
-                    On-demand course
-                  </span>
-
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-                    <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                    {COURSE.rating} · {formatNumber(COURSE.reviews)} reviews
-                  </span>
-                </div>
-
-                <h3 className="mt-4 font-display text-xl font-bold leading-tight tracking-tight text-[#001C3C] sm:text-2xl">
-                  {COURSE.title}
-                </h3>
-
-                <p className="mt-3 text-sm leading-6 text-slate-600">
-                  Learn what ETFs are, how index ETFs track indexes such as Nifty 50, and how ETF
-                  costs, tracking and market risk work.
-                </p>
-
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {COURSE.outcomes.slice(0, 4).map((outcome) => (
-                    <div key={outcome} className="flex gap-2 text-sm leading-5 text-slate-700">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#007C89]" />
-                      {outcome}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs font-medium text-slate-500">
-                  <span className="inline-flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4 text-[#007C89]" />
-                    {COURSE.includes[1]}
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock3 className="h-4 w-4 text-[#007C89]" />
-                    {COURSE.durationHours} hours
-                  </span>
-
-                  <span className="inline-flex items-center gap-1.5">
-                    <GraduationCap className="h-4 w-4 text-[#007C89]" />
-                    Lifetime access
-                  </span>
-                </div>
-
-                <div className="mt-auto flex flex-col gap-3 pt-5 sm:flex-row sm:items-end sm:justify-between">
-                  <div>
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-display text-3xl font-bold text-[#001C3C]">
-                        {formatPrice(currentPrice)}
-                      </span>
-
-                      {discountPercent > 0 && (
-                        <span className="text-sm text-slate-400 line-through">
-                          {formatPrice(COURSE.price)}
+                      <div className="flex flex-1 flex-col p-4">
+                        <span className="w-fit rounded-full bg-[#D6F5F6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#007C89]">
+                          On-demand course
                         </span>
-                      )}
-                    </div>
+                        <h3 className="mt-2.5 font-display text-lg font-bold leading-tight text-[#001C3C]">
+                          {course.title}
+                        </h3>
+                        {course.subtitle && (
+                          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600">
+                            {course.subtitle}
+                          </p>
+                        )}
 
-                    <p className="mt-1 text-xs text-slate-500">
-                      One-time payment · Lifetime access
-                    </p>
-                  </div>
+                        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                          <BookOpen className="h-3.5 w-3.5 text-[#007C89]" />
+                          {course.lessons.length} lessons · Lifetime access
+                        </div>
 
-                  <AddToCartButton
-                    item={courseCartItem}
-                    buttonLabel="Enroll Now"
-                    variant="solid"
-                    size="lg"
-                    className="h-11 w-full rounded-xl bg-[#0056B3] px-5 text-white hover:bg-[#004494] sm:w-auto"
-                  />
-                </div>
+                        <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4">
+                          <div>
+                            <span className="font-display text-xl font-bold text-[#001C3C]">
+                              {formatPrice(price)}
+                            </span>
+                            {discounted && (
+                              <span className="ml-1.5 text-xs text-slate-400 line-through">
+                                {formatPrice(course.price)}
+                              </span>
+                            )}
+                          </div>
+                          <AddToCartButton
+                            item={cartItemFromApi(
+                              course,
+                              course.thumbnail_url || COURSE.image,
+                            )}
+                            size="sm"
+                            variant="solid"
+                            buttonLabel="Add to Cart"
+                          />
+                        </div>
+
+                        <Link
+                          to={coursePath}
+                          params={{ courseId: course.slug }}
+                          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0056B3] hover:underline"
+                        >
+                          View course
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </Reveal>
         </div>
       </section>
