@@ -7,6 +7,7 @@ import {
   clearCart as clearCartApi,
   type CartResponse,
 } from "@/lib/learning";
+import { API_BASE_URL } from "@/lib/auth";
 
 export const CART_KEY = "learning-cart";
 export const CART_EVENT = "cart-updated";
@@ -117,18 +118,47 @@ export function isInCart(id: string) {
   return cartItems.some((item) => item.id === id);
 }
 
+async function resolveCourseDbId(item: Omit<CartItem, "quantity">): Promise<number> {
+  if (item.dbId != null) return item.dbId;
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/courses/${encodeURIComponent(item.id)}/`,
+  );
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const detail =
+      data &&
+      typeof data === "object" &&
+      "detail" in data &&
+      typeof data.detail === "string"
+        ? data.detail
+        : "Unable to load course details.";
+    throw new Error(detail);
+  }
+
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("id" in data) ||
+    typeof data.id !== "number" ||
+    !Number.isInteger(data.id)
+  ) {
+    throw new Error("Course details are invalid. Please try again.");
+  }
+
+  return data.id;
+}
+
 export async function addToCart(
   item: Omit<CartItem, "quantity">,
 ): Promise<boolean> {
   if (isInCart(item.id)) return false;
 
-  if (!item.dbId) {
-    throw new Error("Course database ID is missing. Please refresh the page.");
-  }
+  const dbId = await resolveCourseDbId(item);
+  rememberCourse({ ...item, dbId });
 
-  rememberCourse(item);
-
-  const response = await addCourseToCart(item.dbId);
+  const response = await addCourseToCart(dbId);
   applyApiCart(response.cart);
 
   return !response.already_exists;

@@ -4,6 +4,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { Check, ShoppingCart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useCart, type CartItem } from "@/lib/cart";
 
@@ -33,6 +41,7 @@ export function AddToCartButton({
   const { has, add } = useCart();
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
+  const [signupPromptOpen, setSignupPromptOpen] = useState(false);
 
   const inCart = has(item.id);
 
@@ -44,8 +53,16 @@ export function AddToCartButton({
 
     try {
       setAdding(true);
-      const added = await add(item);
+      await add(item);
     } catch (error) {
+      if (
+        error instanceof Error &&
+        /please log in|session expired/i.test(error.message)
+      ) {
+        setSignupPromptOpen(true);
+        return;
+      }
+
       toast.error(
         error instanceof Error
           ? error.message
@@ -75,19 +92,41 @@ export function AddToCartButton({
   }
 
   return (
-    <Button
-      type="button"
-      size={size}
-      disabled={disabled || adding}
-      onClick={handleAdd}
-      className={cn(
-        "rounded-full font-semibold",
-        variant === "solid" ? solid : outline,
-        className,
-      )}
-    >
-      <ShoppingCart className="mr-2 h-4 w-4" />
-      {adding ? "Adding..." : buttonLabel ?? "Add to Cart"}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size={size}
+        disabled={disabled || adding}
+        onClick={handleAdd}
+        className={cn(
+          "rounded-full font-semibold",
+          variant === "solid" ? solid : outline,
+          className,
+        )}
+      >
+        <ShoppingCart className="mr-2 h-4 w-4" />
+        {adding ? "Adding..." : buttonLabel ?? "Add to Cart"}
+      </Button>
+
+      <Dialog open={signupPromptOpen} onOpenChange={setSignupPromptOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sign up before adding to cart</DialogTitle>
+            <DialogDescription>
+              Please create an account or log in first, then you can add this
+              course to your cart.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button asChild variant="outline">
+              <a href="/login?tab=login">Log in</a>
+            </Button>
+            <Button asChild>
+              <a href="/login?tab=signup">Sign up</a>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

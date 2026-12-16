@@ -270,6 +270,7 @@ function CourseDetail() {
                 className="mt-3 w-full"
                 item={{
                   id: course.id,
+                  dbId,
                   title: course.title,
                   subtitle: course.subtitle,
                   price,
