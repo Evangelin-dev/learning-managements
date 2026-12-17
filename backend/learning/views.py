@@ -55,7 +55,12 @@ class EnrollmentListView(generics.ListAPIView):
     serializer_class = EnrollmentSerializer
 
     def get_queryset(self):
-        return Enrollment.objects.filter(user=self.request.user)
+        from courses.models import Course
+
+        existing_slugs = set(Course.objects.values_list("slug", flat=True))
+        existing_ids = {str(pk) for pk in Course.objects.values_list("id", flat=True)}
+        valid_keys = existing_slugs | existing_ids
+        return Enrollment.objects.filter(user=self.request.user, course_id__in=valid_keys)
 
 
 class PaymentHistoryListView(generics.ListAPIView):
