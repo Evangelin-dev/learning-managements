@@ -431,7 +431,7 @@ function Home() {
               <div
                 className={`grid grid-cols-1 gap-4 ${
                   featuredCourse
-                    ? "mx-auto max-w-5xl"
+                    ? "w-full"
                     : "sm:grid-cols-2 lg:grid-cols-4"
                 }`}
               >
@@ -452,7 +452,7 @@ function Home() {
                       key={course.id}
                       className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(16,23,43,0.08)] ${
                         featuredCourse
-                          ? "sm:grid sm:grid-cols-2 sm:items-stretch"
+                          ? "sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:items-stretch"
                           : ""
                       }`}
                     >
@@ -460,7 +460,9 @@ function Home() {
                         to={coursePath}
                         params={{ courseId: course.slug }}
                         className={`block aspect-video overflow-hidden bg-[#001C3C] ${
-                          featuredCourse ? "sm:aspect-auto sm:min-h-[320px]" : ""
+                          featuredCourse
+                            ? "sm:aspect-auto sm:min-h-[360px] lg:min-h-[420px]"
+                            : ""
                         }`}
                       >
                         <img
