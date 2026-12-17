@@ -240,6 +240,7 @@ function Home() {
 
   const currentReview = testimonials[reviewIndex];
   const currentPrice = COURSE.discountPrice ?? COURSE.price;
+  const featuredCourse = uploadedCourses.length === 1 ? uploadedCourses[0] : null;
 
   const moveReview = (direction: -1 | 1) => {
     setReviewIndex(
@@ -400,9 +401,16 @@ function Home() {
         <div className="mx-auto max-w-[1220px]">
           <Reveal>
             <SectionIntro
-              eyebrow="The Vilaiyosai ETF course"
-              title="Learn ETF investing from the basics."
-              description="Understand Exchange Traded Funds and their risks through simple English lessons for beginners."
+              eyebrow={featuredCourse ? "Featured course" : "Our published courses"}
+              title={
+                featuredCourse
+                  ? `Start learning ${featuredCourse.title}.`
+                  : "Choose a course to start learning."
+              }
+              description={
+                featuredCourse?.subtitle ||
+                "Explore our available courses and find the right place to begin."
+              }
             />
           </Reveal>
 
@@ -420,7 +428,13 @@ function Home() {
                 No published courses are available yet.
               </p>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div
+                className={`grid grid-cols-1 gap-4 ${
+                  featuredCourse
+                    ? "w-full"
+                    : "sm:grid-cols-2 lg:grid-cols-4"
+                }`}
+              >
                 {uploadedCourses.map((course) => {
                   const discounted =
                     course.discount_price > 0 &&
@@ -436,12 +450,20 @@ function Home() {
                   return (
                     <article
                       key={course.id}
-                      className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(16,23,43,0.08)]"
+                      className={`flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_8px_24px_rgba(16,23,43,0.08)] ${
+                        featuredCourse
+                          ? "sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:items-stretch"
+                          : ""
+                      }`}
                     >
                       <Link
                         to={coursePath}
                         params={{ courseId: course.slug }}
-                        className="block aspect-video overflow-hidden bg-[#001C3C]"
+                        className={`block aspect-video overflow-hidden bg-[#001C3C] ${
+                          featuredCourse
+                            ? "sm:aspect-auto sm:min-h-[360px] lg:min-h-[420px]"
+                            : ""
+                        }`}
                       >
                         <img
                           src={course.thumbnail_url || COURSE.image}
@@ -451,27 +473,49 @@ function Home() {
                         />
                       </Link>
 
-                      <div className="flex flex-1 flex-col p-4">
+                      <div                       className={`flex flex-1 flex-col p-4 ${
+                        featuredCourse ? "sm:justify-center sm:p-8 lg:p-10" : ""
+                      }`}>
                         <span className="w-fit rounded-full bg-[#D6F5F6] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#007C89]">
                           On-demand course
                         </span>
-                        <h3 className="mt-2.5 font-display text-lg font-bold leading-tight text-[#001C3C]">
+                        <h3
+                          className={`mt-2.5 font-display font-bold leading-tight text-[#001C3C] ${
+                            featuredCourse
+                              ? "text-xl sm:text-2xl lg:text-3xl"
+                              : "text-lg"
+                          }`}
+                        >
                           {course.title}
                         </h3>
                         {course.subtitle && (
-                          <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600">
+                          <p
+                            className={`mt-1.5 text-xs leading-5 text-slate-600 ${
+                              featuredCourse
+                                ? "line-clamp-3 sm:text-sm sm:leading-6"
+                                : "line-clamp-2"
+                            }`}
+                          >
                             {course.subtitle}
                           </p>
                         )}
 
-                        <div className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                        <div
+                          className={`mt-3 flex items-center gap-1.5 font-medium text-slate-500 ${
+                            featuredCourse ? "text-xs sm:text-sm" : "text-[11px]"
+                          }`}
+                        >
                           <BookOpen className="h-3.5 w-3.5 text-[#007C89]" />
                           {course.lessons.length} lessons · Lifetime access
                         </div>
 
                         <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-4">
                           <div>
-                            <span className="font-display text-xl font-bold text-[#001C3C]">
+                            <span
+                              className={`font-display font-bold text-[#001C3C] ${
+                                featuredCourse ? "text-2xl sm:text-3xl" : "text-xl"
+                              }`}
+                            >
                               {formatPrice(price)}
                             </span>
                             {discounted && (
@@ -488,13 +532,16 @@ function Home() {
                             size="sm"
                             variant="solid"
                             buttonLabel="Add to Cart"
+                            className={featuredCourse ? "sm:h-10 sm:px-5" : ""}
                           />
                         </div>
 
                         <Link
                           to={coursePath}
                           params={{ courseId: course.slug }}
-                          className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#0056B3] hover:underline"
+                          className={`mt-2 inline-flex items-center gap-1 font-semibold text-[#0056B3] hover:underline ${
+                            featuredCourse ? "text-sm" : "text-xs"
+                          }`}
                         >
                           View course
                           <ArrowRight className="h-3.5 w-3.5" />

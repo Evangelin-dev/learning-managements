@@ -13,7 +13,7 @@ import {
   Video,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { AppShell, type NavItem } from "@/components/dashboard/AppShell";
 import { fetchMeRequest, useAuth } from "@/lib/auth";
 

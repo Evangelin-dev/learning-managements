@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailCheck, RotateCw } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +94,6 @@ function Login() {
         email: loginEmail.trim(),
         password: loginPassword,
       });
-      toast.success(`Welcome back, ${session.user.full_name}!`);
       navigate({ to: getDashboardPathForRole(session.user.role), replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Login failed.";
@@ -110,7 +109,7 @@ function Login() {
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const res = await requestSignupOtpRequest({
+      await requestSignupOtpRequest({
         full_name: signupName.trim(),
         email: signupEmail.trim(),
         phone: signupPhone.trim(),
@@ -118,7 +117,6 @@ function Login() {
       });
       setOtpSent(true);
       setOtpCode("");
-      toast.success(`OTP sent to ${res.email}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not send OTP.";
       setErrorMsg(msg);
@@ -137,7 +135,6 @@ function Login() {
         email: signupEmail.trim(),
         otp: otpCode.trim(),
       });
-      toast.success(`Account verified! Welcome, ${session.user.full_name}.`);
       navigate({ to: getDashboardPathForRole(session.user.role), replace: true });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "OTP verification failed.";
@@ -152,14 +149,13 @@ function Login() {
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const res = await requestSignupOtpRequest({
+      await requestSignupOtpRequest({
         full_name: signupName.trim(),
         email: signupEmail.trim(),
         phone: signupPhone.trim(),
         password: signupPassword,
       });
       setOtpCode("");
-      toast.success(`New OTP sent to ${res.email}`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not resend OTP.";
       setErrorMsg(msg);
