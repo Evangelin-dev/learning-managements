@@ -53,6 +53,7 @@ type ApiCourse = {
   price: number;
   discount_price: number;
   status: string;
+  thumbnail_url?: string;
   lessons: ApiLesson[];
 };
 
@@ -177,6 +178,10 @@ function Home() {
       ? Math.round((1 - payablePrice / course.price) * 100)
       : 0;
 
+  const courseThumbnail =
+    course?.thumbnail_url ||
+    videos.find((video) => video.thumbnail_src)?.thumbnail_src;
+
   const cartItem: Omit<CartItem, "quantity"> | null = course
     ? {
       id: course.slug,
@@ -185,11 +190,10 @@ function Home() {
       subtitle: course.subtitle,
       price: payablePrice,
       originalPrice: course.price,
-      image: videos.find((video) => video.thumbnail_src)?.thumbnail_src ?? "",
+      image: courseThumbnail ?? "",
       lessons: publishedLessons.length,
     }
     : null;
-  const courseThumbnail = videos.find((video) => video.thumbnail_src)?.thumbnail_src;
 
   if (courseLoading) {
     return (
