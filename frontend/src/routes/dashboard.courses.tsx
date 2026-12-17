@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, KeyRound, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
-import { EmptyState, PageHeader, ProgressBar, StatusBadge } from "@/components/dashboard/common";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCourse } from "@/lib/data";
@@ -101,23 +101,31 @@ function MyCoursesPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((item) => {
             const course = getCourse(item.course_id);
+            const thumbnail = item.course_thumbnail || course?.image;
             return (
               <div
                 key={item.id}
                 className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-soft"
               >
-                {course?.image && (
-                  <img src={course.image} alt="" className="aspect-video w-full object-cover" />
+                {thumbnail ? (
+                  <img
+                    src={thumbnail}
+                    alt={item.course_title}
+                    className="aspect-video w-full object-cover"
+                  />
+                ) : (
+                  <div className="grid aspect-video w-full place-items-center bg-gradient-to-br from-[#D6F5F6] via-[#C4F1F1] to-[#B7D7F4] text-[#007C89]">
+                    <BookOpen className="h-8 w-8" />
+                  </div>
                 )}
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold">{item.course_title}</p>
                     <StatusBadge status={item.access_status} />
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">Access: {item.expires_label}</p>
-                  <ProgressBar value={item.progress} className="mt-4" />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {item.completed_lessons} of {item.total_lessons} lessons ({item.progress}%)
+                    Access: {item.expires_label} · {item.total_lessons} lesson
+                    {item.total_lessons === 1 ? "" : "s"}
                   </p>
                   <Button asChild size="sm" className="mt-4 w-full">
                     <Link to="/learn/$courseId" params={{ courseId: item.course_id }}>

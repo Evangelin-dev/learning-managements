@@ -5,7 +5,11 @@ import { PageHeader } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/lib/auth";
+import {
+  confirmPasswordResetOtpRequest,
+  requestPasswordResetOtpRequest,
+  useAuth,
+} from "@/lib/auth";
 import { updateProfileRequest } from "@/lib/learning";
 
 export const Route = createFileRoute("/dashboard/profile")({
@@ -65,6 +69,10 @@ function ProfilePage() {
   const [saved, setSaved] = useState({ fullName: "", phone: "", city: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  const [pwOtpSent, setPwOtpSent] = useState(false);
+  const [pwOtp, setPwOtp] = useState("");
+  const [pwNew, setPwNew] = useState("");
+  const [pwSubmitting, setPwSubmitting] = useState(false);
   const initializedRef = useRef(false);
 
   useEffect(() => {
@@ -252,6 +260,89 @@ function ProfilePage() {
             )}
           </div>
         </form>
+      </div>
+
+      <div className="max-w-xl rounded-xl border border-border bg-card p-6 shadow-soft">
+        <h2 className="text-base font-semibold">Change Password</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Verify your email ({user?.email}) with a 6-digit OTP to set a new password.
+        </p>
+
+        {!pwOtpSent ? (
+          <div className="mt-4">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={pwSubmitting || !user?.email}
+              onClick={async () => {
+                if (!user?.email) return;
+                setPwSubmitting(true);
+                try {
+                  await requestPasswordResetOtpRequest(user.email);
+                  setPwOtpSent(true);
+                  toast.success("OTP sent to your email.");
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Could not send OTP.");
+                } finally {
+                  setPwSubmitting(false);
+                }
+              }}
+            >
+              {pwSubmitting ? "Sending OTP..." : "Send OTP to Email"}
+            </Button>
+          </div>
+        ) : (
+          <div className="mt-4 space-y-3">
+            <div>
+              <Label className="mb-1.5 block text-xs">6-digit OTP</Label>
+              <Input
+                value={pwOtp}
+                onChange={(e) => setPwOtp(e.target.value)}
+                placeholder="Enter OTP from email"
+                maxLength={6}
+              />
+            </div>
+            <div>
+              <Label className="mb-1.5 block text-xs">New Password</Label>
+              <Input
+                type="password"
+                value={pwNew}
+                onChange={(e) => setPwNew(e.target.value)}
+                placeholder="Minimum 8 characters"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                disabled={pwSubmitting}
+                onClick={async () => {
+                  if (!user?.email) return;
+                  setPwSubmitting(true);
+                  try {
+                    await confirmPasswordResetOtpRequest({
+                      email: user.email,
+                      otp: pwOtp.trim(),
+                      new_password: pwNew,
+                    });
+                    toast.success("Password updated successfully.");
+                    setPwOtpSent(false);
+                    setPwOtp("");
+                    setPwNew("");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Failed to update password.");
+                  } finally {
+                    setPwSubmitting(false);
+                  }
+                }}
+              >
+                {pwSubmitting ? "Updating..." : "Update Password"}
+              </Button>
+              <Button type="button" variant="ghost" onClick={() => setPwOtpSent(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

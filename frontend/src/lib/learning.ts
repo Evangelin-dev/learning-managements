@@ -12,6 +12,7 @@ export type EnrollmentItem = {
   id: number;
   course_id: string;
   course_title: string;
+  course_thumbnail?: string | null;
   progress: number;
   completed_lessons: number;
   total_lessons: number;

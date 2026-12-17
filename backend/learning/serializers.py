@@ -1,15 +1,19 @@
 from rest_framework import serializers
 
+from courses.models import Course
 from learning.models import AccessKey, Enrollment, PaymentOrder, SupportTicket
 
 
 class EnrollmentSerializer(serializers.ModelSerializer):
+    course_thumbnail = serializers.SerializerMethodField()
+
     class Meta:
         model = Enrollment
         fields = [
             "id",
             "course_id",
             "course_title",
+            "course_thumbnail",
             "progress",
             "completed_lessons",
             "total_lessons",
@@ -18,6 +22,16 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "enrolled_at",
             "updated_at",
         ]
+
+    def get_course_thumbnail(self, obj: Enrollment) -> str | None:
+        from courses.serializers import CourseSerializer
+
+        course = Course.objects.filter(slug=obj.course_id).first()
+        if not course and str(obj.course_id).isdigit():
+            course = Course.objects.filter(pk=int(obj.course_id)).first()
+        if not course:
+            return None
+        return CourseSerializer(context=self.context).get_thumbnail_url(course) or None
 
 
 class PaymentOrderSerializer(serializers.ModelSerializer):
