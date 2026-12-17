@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Play, Trash2, Video } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ConfirmDialog, EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

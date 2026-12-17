@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { PageHeader, StatusBadge, UserAvatar } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { fetchAdminUser, updateAdminUser } from "@/lib/admin";

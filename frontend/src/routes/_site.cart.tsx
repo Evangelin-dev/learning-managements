@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Lock, PlayCircle, ShieldCheck, ShoppingCart, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { PaymentModal } from "@/components/site/PaymentModal";
 import { COURSE, formatPrice } from "@/lib/data";

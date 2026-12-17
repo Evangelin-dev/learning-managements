@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Copy, KeyRound, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import {
