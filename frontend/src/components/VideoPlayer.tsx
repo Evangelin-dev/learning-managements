@@ -1,4 +1,4 @@
-import { Maximize, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Maximize, Minimize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Props = {
@@ -49,7 +49,14 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   const [dur, setDur] = useState(0);
   const [ccOn, setCcOn] = useState(true);
   const [shielded, setShielded] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [wmPos, setWmPos] = useState(0);
+
+  useEffect(() => {
+    const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFs);
+    return () => document.removeEventListener("fullscreenchange", onFs);
+  }, []);
 
   const WM_POSITIONS = [
     "right-3 top-3",
@@ -126,9 +133,9 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   return (
     <div
       ref={containerRef}
-      className="flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
+      className="flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
     >
-      <div className="relative aspect-video w-full min-w-0 flex-none bg-ink">
+      <div className="relative aspect-video min-h-0 w-full min-w-0 flex-1 bg-black">
         {src ? (
           <video
             ref={ref}
@@ -271,9 +278,9 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
                   void containerRef.current?.requestFullscreen?.();
                 }
               }}
-              aria-label="Fullscreen"
+              aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
             >
-              <Maximize className="h-4 w-4" />
+              {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </button>
           </div>
         </div>

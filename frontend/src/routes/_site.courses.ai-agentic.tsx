@@ -448,12 +448,14 @@ function Home() {
               />
 
               <Button
-                onClick={() => setPaymentOpen(true)}
+                asChild
                 size="lg"
                 className={`mt-7 h-12 w-full rounded-full font-semibold ${primaryButton}`}
               >
-                Buy Now
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <Link to="/checkout/$courseId" params={{ courseId: String(course.slug || course.id) }}>
+                  Buy Now
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
 
               <AddToCartButton
@@ -566,12 +568,14 @@ function BuyCard({
         />
 
         <Button
-          onClick={onBuyNow}
+          asChild
           size="lg"
           className={`mt-4 h-11 w-full rounded-xl font-semibold ${primaryButton}`}
         >
-          Buy Now
-          <ArrowRight className="ml-2 h-4 w-4" />
+          <Link to="/checkout/$courseId" params={{ courseId: String(course.slug || course.id) }}>
+            Buy Now
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
         </Button>
 
         <AddToCartButton
