@@ -16,8 +16,6 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { toast } from "@/lib/toast";
-
 import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL, getDashboardPathForRole, useAuth } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
@@ -400,7 +398,6 @@ export function SiteHeader() {
   const handleLogout = () => {
     logout();
     setOpen(false);
-    toast.success("Logged out");
     navigate({ to: "/login" });
   };
 

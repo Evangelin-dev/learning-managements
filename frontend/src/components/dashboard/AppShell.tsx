@@ -2,7 +2,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
 import { Bell, ExternalLink, LogOut, Search, User } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "@/lib/toast";
 import { clearSession } from "@/lib/auth";
 import {
   Sidebar,
@@ -46,7 +45,6 @@ export function AppShell({ nav, groupLabel, user, profileTo, children }: Props) 
 
   const handleLogout = () => {
     clearSession();
-    toast.success("Logged out");
     navigate({ to: "/login", replace: true });
   };
 
