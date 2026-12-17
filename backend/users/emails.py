@@ -108,6 +108,34 @@ def send_signup_otp_email(*, to_email: str, full_name: str, otp_code: str, expir
     msg.send(fail_silently=False)
 
 
+def send_password_reset_otp_email(*, to_email: str, full_name: str, otp_code: str, expires_minutes: int = 10) -> None:
+    """Send a password reset OTP email."""
+    first_name = (full_name.strip().split() or ["Learner"])[0]
+    subject = f"{otp_code} is your Vilaiyosai password reset code"
+    text_body = (
+        f"Hi {first_name},\n\n"
+        f"Your Vilaiyosai password reset code is: {otp_code}\n\n"
+        f"This code expires in {expires_minutes} minutes.\n"
+        "If you did not request a password change, you can safely ignore this email.\n\n"
+        "— Vilaiyosai"
+    )
+    html_body = (
+        f"<p>Hi {first_name},</p>"
+        f"<p>Your Vilaiyosai password reset code is: <strong style='font-size:20px;letter-spacing:3px;'>{otp_code}</strong></p>"
+        f"<p>This code expires in {expires_minutes} minutes.</p>"
+        "<p>If you did not request a password change, you can safely ignore this email.</p>"
+        "<p>— Vilaiyosai</p>"
+    )
+    msg = EmailMultiAlternatives(
+        subject=subject,
+        body=text_body,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[to_email],
+    )
+    msg.attach_alternative(html_body, "text/html")
+    msg.send(fail_silently=False)
+
+
 def send_doubt_reply_email(
     *,
     to_email: str,

@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { fetchAdminUsers } from "@/lib/admin";
+import { fetchAdminUsers, updateAdminUser } from "@/lib/admin";
 import type { AuthUser } from "@/lib/auth";
 import { formatDate } from "@/lib/data";
 

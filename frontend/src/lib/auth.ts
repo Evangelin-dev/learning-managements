@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+﻿import { useCallback, useEffect, useState } from "react";
 
 export type UserRole = "student" | "admin";
 export type UserStatus = "active" | "inactive";
@@ -177,6 +177,38 @@ export async function verifySignupOtpRequest(payload: VerifyOtpPayload): Promise
   const session = data as AuthSession;
   saveSession(session);
   return session;
+}
+
+export async function requestPasswordResetOtpRequest(
+  email: string,
+): Promise<{ detail: string; email: string; expires_in_minutes: number }> {
+  const res = await fetch(`${API_BASE_URL}/api/users/password-reset/request-otp/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(extractApiError(data, "Could not send password reset OTP."));
+  }
+  return data as { detail: string; email: string; expires_in_minutes: number };
+}
+
+export async function confirmPasswordResetOtpRequest(payload: {
+  email: string;
+  otp: string;
+  new_password: string;
+}): Promise<{ detail: string }> {
+  const res = await fetch(`${API_BASE_URL}/api/users/password-reset/confirm/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(extractApiError(data, "Could not update password."));
+  }
+  return data as { detail: string };
 }
 
 export async function refreshAccessToken(refreshToken: string): Promise<string | null> {

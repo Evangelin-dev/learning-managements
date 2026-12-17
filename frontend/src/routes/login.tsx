@@ -8,8 +8,10 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Logo } from "@/components/site/Logo";
 import {
+  confirmPasswordResetOtpRequest,
   getDashboardPathForRole,
   loginRequest,
+  requestPasswordResetOtpRequest,
   requestSignupOtpRequest,
   useAuth,
   verifySignupOtpRequest,
@@ -46,6 +48,12 @@ function Login() {
   const [otpCode, setOtpCode] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetOtpSent, setResetOtpSent] = useState(false);
+  const [resetOtp, setResetOtp] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetSubmitting, setResetSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -228,6 +236,115 @@ function Login() {
                   {submitting ? "Signing in..." : "Login"}
                 </Button>
               </form>
+
+              <div className="mt-4 border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetOpen((v) => !v);
+                    if (!resetEmail && loginEmail) setResetEmail(loginEmail);
+                  }}
+                  className="text-xs font-medium text-[#0056B3] hover:underline"
+                >
+                  {resetOpen ? "Hide password reset" : "Forgot or change password?"}
+                </button>
+
+                {resetOpen && (
+                  <div className="mt-3 space-y-3 rounded-lg border border-border bg-muted/30 p-3.5">
+                    {!resetOtpSent ? (
+                      <div className="space-y-2.5">
+                        <Label className="block text-xs text-[#001C3C]">
+                          Account Email
+                        </Label>
+                        <Input
+                          type="email"
+                          value={resetEmail}
+                          onChange={(e) => setResetEmail(e.target.value)}
+                          placeholder="you@example.com"
+                        />
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={resetSubmitting || !resetEmail.trim()}
+                          onClick={async () => {
+                            setResetSubmitting(true);
+                            try {
+                              await requestPasswordResetOtpRequest(resetEmail.trim());
+                              setResetOtpSent(true);
+                              toast.success("OTP sent to your email.");
+                            } catch (err) {
+                              toast.error(
+                                err instanceof Error ? err.message : "Could not send OTP.",
+                              );
+                            } finally {
+                              setResetSubmitting(false);
+                            }
+                          }}
+                        >
+                          {resetSubmitting ? "Sending..." : "Send OTP"}
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5">
+                        <p className="text-xs text-muted-foreground">
+                          Enter the 6-digit OTP sent to <strong>{resetEmail}</strong>
+                        </p>
+                        <Input
+                          value={resetOtp}
+                          onChange={(e) => setResetOtp(e.target.value)}
+                          placeholder="6-digit OTP"
+                          maxLength={6}
+                        />
+                        <Input
+                          type="password"
+                          value={resetPassword}
+                          onChange={(e) => setResetPassword(e.target.value)}
+                          placeholder="New password (min 8 chars)"
+                        />
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={resetSubmitting}
+                            onClick={async () => {
+                              setResetSubmitting(true);
+                              try {
+                                await confirmPasswordResetOtpRequest({
+                                  email: resetEmail.trim(),
+                                  otp: resetOtp.trim(),
+                                  new_password: resetPassword,
+                                });
+                                toast.success("Password updated! You can now log in.");
+                                setResetOpen(false);
+                                setResetOtpSent(false);
+                                setResetOtp("");
+                                setResetPassword("");
+                                setLoginEmail(resetEmail.trim());
+                              } catch (err) {
+                                toast.error(
+                                  err instanceof Error ? err.message : "Failed to update password.",
+                                );
+                              } finally {
+                                setResetSubmitting(false);
+                              }
+                            }}
+                          >
+                            {resetSubmitting ? "Updating..." : "Update Password"}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setResetOtpSent(false)}
+                          >
+                            Back
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </TabsContent>
             <TabsContent value="signup">
               {!otpSent ? (

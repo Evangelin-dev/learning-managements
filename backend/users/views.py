@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from users.emails import send_signup_otp_email
+from users.emails import send_password_reset_otp_email, send_signup_otp_email
 from users.models import EmailOTP, User
 from users.permissions import IsAdminUserRole
 from users.serializers import (
@@ -48,6 +48,122 @@ class RegisterView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class RequestPasswordResetOTPView(APIView):
+    """Send a 6-digit OTP to an existing user's email for password reset."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        if not email:
+            return Response({"detail": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response(
+                {"detail": "No account found with this email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        otp_code = f"{secrets.randbelow(1_000_000):06d}"
+        EmailOTP.objects.filter(email=user.email, is_used=False).update(is_used=True)
+        EmailOTP.objects.create(
+            email=user.email,
+            code=otp_code,
+            full_name=user.full_name,
+            phone=user.phone,
+            password_hash="",
+            expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
+        )
+
+        try:
+            send_password_reset_otp_email(
+                to_email=user.email,
+                full_name=user.full_name,
+                otp_code=otp_code,
+                expires_minutes=OTP_EXPIRY_MINUTES,
+            )
+        except Exception:
+            return Response(
+                {"detail": "Could not send reset email. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response(
+            {
+                "detail": "Password reset OTP sent to your email.",
+                "email": user.email,
+                "expires_in_minutes": OTP_EXPIRY_MINUTES,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ConfirmPasswordResetOTPView(APIView):
+    """Verify the 6-digit OTP and update the user's password."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        otp = str(request.data.get("otp", "")).strip()
+        new_password = str(request.data.get("new_password", ""))
+
+        if not email or not otp or not new_password:
+            return Response(
+                {"detail": "Email, OTP, and new password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(new_password) < 8:
+            return Response(
+                {"detail": "Password must be at least 8 characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        record = (
+            EmailOTP.objects.filter(email=user.email, is_used=False)
+            .order_by("-created_at")
+            .first()
+        )
+        if not record:
+            return Response(
+                {"detail": "No active OTP found. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if timezone.now() > record.expires_at:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "OTP has expired. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.attempts >= MAX_OTP_ATTEMPTS:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "Too many failed OTP attempts. Please request a new OTP."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.code != otp:
+            record.attempts += 1
+            record.save(update_fields=["attempts"])
+            remaining = MAX_OTP_ATTEMPTS - record.attempts
+            return Response(
+                {"detail": f"Invalid OTP. {remaining} attempt(s) remaining."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record.is_used = True
+        record.save(update_fields=["is_used"])
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        return Response({"detail": "Password updated successfully."}, status=status.HTTP_200_OK)
 
 
 class LoginView(APIView):
@@ -255,3 +371,119 @@ class VerifySignupOTPView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class RequestPasswordResetOTPView(APIView):
+    """Send a 6-digit OTP to an existing user's email for password reset."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        if not email:
+            return Response({"detail": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response(
+                {"detail": "No account found with this email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        otp_code = f"{secrets.randbelow(1_000_000):06d}"
+        EmailOTP.objects.filter(email=user.email, is_used=False).update(is_used=True)
+        EmailOTP.objects.create(
+            email=user.email,
+            code=otp_code,
+            full_name=user.full_name,
+            phone=user.phone,
+            password_hash="",
+            expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
+        )
+
+        try:
+            send_password_reset_otp_email(
+                to_email=user.email,
+                full_name=user.full_name,
+                otp_code=otp_code,
+                expires_minutes=OTP_EXPIRY_MINUTES,
+            )
+        except Exception:
+            return Response(
+                {"detail": "Could not send reset email. Please try again."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        return Response(
+            {
+                "detail": "Password reset OTP sent to your email.",
+                "email": user.email,
+                "expires_in_minutes": OTP_EXPIRY_MINUTES,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class ConfirmPasswordResetOTPView(APIView):
+    """Verify the 6-digit OTP and update the user's password."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        otp = str(request.data.get("otp", "")).strip()
+        new_password = str(request.data.get("new_password", ""))
+
+        if not email or not otp or not new_password:
+            return Response(
+                {"detail": "Email, OTP, and new password are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(new_password) < 8:
+            return Response(
+                {"detail": "Password must be at least 8 characters."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        record = (
+            EmailOTP.objects.filter(email=user.email, is_used=False)
+            .order_by("-created_at")
+            .first()
+        )
+        if not record:
+            return Response(
+                {"detail": "No active OTP found. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if timezone.now() > record.expires_at:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "OTP has expired. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.attempts >= MAX_OTP_ATTEMPTS:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "Too many failed OTP attempts. Please request a new OTP."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.code != otp:
+            record.attempts += 1
+            record.save(update_fields=["attempts"])
+            remaining = MAX_OTP_ATTEMPTS - record.attempts
+            return Response(
+                {"detail": f"Invalid OTP. {remaining} attempt(s) remaining."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record.is_used = True
+        record.save(update_fields=["is_used"])
+        user.set_password(new_password)
+        user.save(update_fields=["password"])
+        return Response({"detail": "Password updated successfully."}, status=status.HTTP_200_OK)
