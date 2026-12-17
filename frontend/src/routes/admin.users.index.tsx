@@ -120,7 +120,9 @@ function UsersPage() {
                           const nextStatus = u.status === "active" ? "inactive" : "active";
                           try {
                             const updated = await updateAdminUser(u.id, { status: nextStatus });
-                            setList((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
+                            setList((prev) =>
+                              prev.map((x) => (x.id === u.id ? { ...x, ...updated } : x)),
+                            );
                             toast.success(
                               nextStatus === "inactive" ? "Student blocked." : "Student unblocked.",
                             );
