@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, KeyRound, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { EmptyState, PageHeader, ProgressBar, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

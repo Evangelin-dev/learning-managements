@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL, getDashboardPathForRole, useAuth } from "@/lib/auth";
