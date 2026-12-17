@@ -125,9 +125,9 @@ function CourseDetail() {
 
   return (
     <div>
-      <section className="bg-[#001C3C] text-white">
-        <div className="container-page grid gap-10 py-12 lg:grid-cols-[1fr_380px] lg:py-16">
-          <div>
+      <section className="w-full min-w-0 bg-[#001C3C] text-white">
+        <div className="container-page grid min-w-0 gap-6 py-8 sm:gap-10 sm:py-12 lg:grid-cols-[1fr_380px] lg:py-16">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-sm text-white/70">
               <Link to="/" className="hover:text-[#2EC4CC]">
                 Home
@@ -140,8 +140,8 @@ function CourseDetail() {
             <Badge variant="teal" className="mt-4">
               Prerecorded Video Course
             </Badge>
-            <h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">{course.title}</h1>
-            <p className="mt-3 max-w-2xl text-lg text-white/80">{course.subtitle}</p>
+            <h1 className="mt-3 text-2xl font-bold leading-tight text-white sm:text-4xl">{course.title}</h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-lg sm:leading-normal">{course.subtitle}</p>
             <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
               <span>{lessonCount(course)} lessons</span>
               <span>Self-paced · Lifetime access</span>
@@ -150,8 +150,8 @@ function CourseDetail() {
         </div>
       </section>
 
-      <div className="container-page grid gap-10 py-10 lg:grid-cols-[1fr_380px]">
-        <div className="order-2 space-y-10 lg:order-1">
+      <div className="container-page grid min-w-0 gap-6 py-6 sm:gap-10 sm:py-10 lg:grid-cols-[1fr_380px]">
+        <div className="order-2 min-w-0 space-y-8 lg:order-1 lg:space-y-10">
           <section>
             <h2 className="text-xl font-semibold">About this course</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">{course.description}</p>
@@ -227,7 +227,7 @@ function CourseDetail() {
           </section>
         </div>
 
-        <aside className="order-1 lg:order-2 lg:-mt-64">
+        <aside className="order-1 min-w-0 lg:order-2 lg:-mt-64">
           <div className="sticky top-24 overflow-hidden rounded-xl border border-border bg-card shadow-card">
             <div className="relative aspect-video w-full overflow-hidden">
               <img
@@ -238,13 +238,17 @@ function CourseDetail() {
                 className="h-full w-full object-cover"
               />
             </div>
-            <div className="p-6">
-              <div className="flex items-baseline gap-3">
+            <div className="p-4 sm:p-6">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:gap-x-3">
                 <span className="font-display text-3xl font-bold">{formatPrice(price)}</span>
-                <span className="text-muted-foreground line-through">
-                  {formatPrice(course.price)}
-                </span>
-                <Badge variant="success">{off}% off</Badge>
+                {course.discountPrice > 0 && course.discountPrice < course.price && (
+                  <>
+                    <span className="text-sm text-muted-foreground line-through sm:text-base">
+                      {formatPrice(course.price)}
+                    </span>
+                    <Badge variant="success">{off}% off</Badge>
+                  </>
+                )}
               </div>
               {isAdmin ? (
                 <Button asChild size="lg" className="mt-4 w-full bg-success hover:bg-success/90">
