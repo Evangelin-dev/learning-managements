@@ -311,6 +311,11 @@ class LessonVideoStreamView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if getattr(settings, "USE_S3", False) and video.video_file:
+            from django.http import HttpResponseRedirect
+
+            return HttpResponseRedirect(video.video_file.url)
+
         range_header = request.headers.get("Range", "")
 
         if video.video_file:
@@ -1167,8 +1172,6 @@ class AdminLessonVideoCreateView(APIView):
             captions_vtt=captions_vtt,
             is_published=is_published,
         )
-        if video_file:
-            start_hls_transcode(video.id)
 
         return Response(
             LessonVideoSerializer(
