@@ -1,9 +1,11 @@
+import Hls from "hls.js";
 import { Maximize, Minimize2, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type Props = {
   title: string;
   src?: string;
+  hlsSrc?: string;
   captionsVtt?: string;
   watermarkEmail?: string;
   onEnded?: () => void;
@@ -39,12 +41,15 @@ function parseVtt(vtt?: string): Cue[] {
   return cues;
 }
 
-export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }: Props) {
+export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, onEnded }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
+  const [qualities, setQualities] = useState<{ index: number; label: string }[]>([]);
+  const [quality, setQuality] = useState<number>(-1);
   const [time, setTime] = useState(0);
   const [dur, setDur] = useState(0);
   const [ccOn, setCcOn] = useState(true);
@@ -96,6 +101,7 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
     };
   }, []);
   const [playbackError, setPlaybackError] = useState(false);
+  const [buffering, setBuffering] = useState(false);
 
   const cues = useMemo(() => parseVtt(captionsVtt), [captionsVtt]);
   const activeCue = useMemo(
@@ -110,11 +116,51 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
   }, [speed, src]);
 
   useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
     setPlaybackError(false);
+    setBuffering(Boolean(hlsSrc || src));
     setPlaying(false);
     setTime(0);
     setDur(0);
-  }, [src]);
+    setQualities([]);
+    setQuality(-1);
+
+    if (hlsRef.current) {
+      hlsRef.current.destroy();
+      hlsRef.current = null;
+    }
+
+    if (hlsSrc && Hls.isSupported()) {
+      const hls = new Hls({ startLevel: -1 });
+      hlsRef.current = hls;
+      hls.loadSource(hlsSrc);
+      hls.attachMedia(v);
+      hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+        setQualities(
+          data.levels.map((lvl, idx) => ({
+            index: idx,
+            label: lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`,
+          })),
+        );
+      });
+      hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (data.fatal && src) {
+          hls.destroy();
+          hlsRef.current = null;
+          v.src = src;
+          v.load();
+        }
+      });
+      return () => {
+        hls.destroy();
+        hlsRef.current = null;
+      };
+    } else if (hlsSrc && v.canPlayType("application/vnd.apple.mpegurl")) {
+      v.src = hlsSrc;
+      v.load();
+    }
+  }, [src, hlsSrc]);
 
   const toggle = () => {
     const v = ref.current;
@@ -136,18 +182,27 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
       className="flex w-full min-w-0 max-w-full flex-col justify-between overflow-hidden rounded-xl border border-border bg-ink text-primary-foreground shadow-card"
     >
       <div className="relative aspect-video min-h-0 w-full min-w-0 flex-1 bg-black">
-        {src ? (
+        {src || hlsSrc ? (
           <video
             ref={ref}
-            src={src}
+            src={hlsSrc ? undefined : src}
             controlsList="nodownload"
             disablePictureInPicture
             onContextMenu={(e) => e.preventDefault()}
             className="absolute inset-0 h-full w-full object-contain"
-            onError={() => setPlaybackError(true)}
+            onError={() => {
+              setPlaybackError(true);
+              setBuffering(false);
+            }}
+            onLoadStart={() => setBuffering(true)}
+            onWaiting={() => setBuffering(true)}
+            onLoadedData={() => setBuffering(false)}
+            onCanPlay={() => setBuffering(false)}
+            onPlaying={() => setBuffering(false)}
             onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
             onLoadedMetadata={() => {
               setPlaybackError(false);
+    setBuffering(Boolean(src));
               setDur(ref.current?.duration ?? 0);
               if (ref.current) {
                 ref.current.playbackRate = speed;
@@ -161,6 +216,12 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
         ) : (
           <div className="flex h-full items-center justify-center text-sm text-white/70">
             No video uploaded for this lesson yet.
+          </div>
+        )}
+        {src && playing && buffering && !playbackError && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/50 text-white">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+            <p className="mt-2 text-xs font-medium text-white/80">Loading video...</p>
           </div>
         )}
         {src && playbackError && (
@@ -253,6 +314,27 @@ export function VideoPlayer({ title, src, captionsVtt, watermarkEmail, onEnded }
             >
               {ccOn ? "CC ON" : "CC OFF"}
             </button>
+            {qualities.length > 0 && (
+              <select
+                value={quality}
+                onChange={(e) => {
+                  const lvl = Number(e.target.value);
+                  setQuality(lvl);
+                  if (hlsRef.current) hlsRef.current.currentLevel = lvl;
+                }}
+                className="rounded bg-transparent text-xs outline-none"
+                aria-label="Video quality"
+              >
+                <option value={-1} className="text-foreground">
+                  Auto
+                </option>
+                {qualities.map((q) => (
+                  <option key={q.index} value={q.index} className="text-foreground">
+                    {q.label}
+                  </option>
+                ))}
+              </select>
+            )}
             <select
               value={speed}
               onChange={(e) => {

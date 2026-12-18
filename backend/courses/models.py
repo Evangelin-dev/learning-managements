@@ -115,6 +115,7 @@ class LessonVideo(models.Model):
         blank=True,
         default="WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nAuto-generated captions.",
     )
+    hls_status = models.CharField(max_length=20, blank=True, default="")
     is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

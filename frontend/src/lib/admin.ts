@@ -296,6 +296,12 @@ export function reorderAdminLessons(courseId: number, lessonIds: number[]): Prom
   });
 }
 
+export type UploadProgress = {
+  loaded: number;
+  total: number;
+  percent: number;
+};
+
 export function uploadAdminLessonVideo(
   lessonId: number,
   formData: FormData,
@@ -303,6 +309,45 @@ export function uploadAdminLessonVideo(
   return adminFetch<LessonVideoItem>(`/api/courses/admin/lessons/${lessonId}/videos/`, {
     method: "POST",
     body: formData,
+  });
+}
+
+export function uploadAdminLessonVideoWithProgress(
+  lessonId: number,
+  formData: FormData,
+  onProgress: (p: UploadProgress) => void,
+): Promise<LessonVideoItem> {
+  const session = getStoredSession();
+  if (!session?.tokens?.access) {
+    return Promise.reject(new Error("Please log in to continue."));
+  }
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}/api/courses/admin/lessons/${lessonId}/videos/`);
+    xhr.setRequestHeader("Authorization", `Bearer ${session.tokens.access}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) {
+        onProgress({
+          loaded: e.loaded,
+          total: e.total,
+          percent: Math.round((e.loaded / e.total) * 100),
+        });
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText || "{}");
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(data as LessonVideoItem);
+        } else {
+          reject(new Error(data?.detail || "Upload failed."));
+        }
+      } catch {
+        reject(new Error("Upload failed."));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.send(formData);
   });
 }
 

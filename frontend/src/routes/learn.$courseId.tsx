@@ -295,6 +295,7 @@ function CoursePlayerPage() {
             key={`${activeLesson?.id ?? 0}-${activeVideo?.id ?? 0}`}
             title={activeVideo?.title ?? activeLesson?.title ?? displayTitle}
             src={activeVideo?.video_src}
+            hlsSrc={activeVideo?.hls_src}
             captionsVtt={activeVideo?.captions_vtt}
             watermarkEmail={user?.email}
             onEnded={handleVideoEnded}

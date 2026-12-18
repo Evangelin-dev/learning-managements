@@ -18,7 +18,8 @@ import {
   updateAdminCourse,
   updateAdminLesson,
   generateCaptionsPreview,
-  uploadAdminLessonVideo,
+  uploadAdminLessonVideoWithProgress,
+  type UploadProgress,
   uploadAdminCourseThumbnail,
   type CourseItem,
   type LessonItem,
@@ -62,6 +63,7 @@ function AdminCoursesPage() {
     "WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nAuto-generated captions.",
   );
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const [generatingCaptions, setGeneratingCaptions] = useState(false);
 
   const reload = () => {
@@ -286,8 +288,9 @@ function AdminCoursesPage() {
     fd.append("is_published", "true");
 
     setUploading(true);
+    setUploadProgress({ loaded: 0, total: videoFile?.size ?? 0, percent: 0 });
     try {
-      const created = await uploadAdminLessonVideo(videoLessonId, fd);
+      const created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
       setCourses((prev) =>
         prev.map((c) =>
           c.id === course.id
@@ -309,6 +312,7 @@ function AdminCoursesPage() {
       toast.error(err instanceof Error ? err.message : "Could not upload video.");
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -768,9 +772,34 @@ function AdminCoursesPage() {
                         onChange={(e) => setCaptionsVtt(e.target.value)}
                       />
                     </div>
+                    {uploading && uploadProgress && (
+                      <div className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-3">
+                        <div className="flex items-center justify-between text-xs font-medium">
+                          <span>
+                            {uploadProgress.percent >= 100
+                              ? "Processing captions & saving to S3..."
+                              : "Uploading video..."}
+                          </span>
+                          <span>
+                            {uploadProgress.percent}%
+                            {uploadProgress.total > 0
+                              ? ` · ${(uploadProgress.loaded / 1048576).toFixed(1)} MB / ${(uploadProgress.total / 1048576).toFixed(1)} MB`
+                              : ""}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full bg-primary transition-all duration-200"
+                            style={{ width: `${uploadProgress.percent}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" size="sm" disabled={uploading}>
-                        {uploading ? "Uploading..." : "Save Video"}
+                        {uploading
+                          ? `Uploading (${uploadProgress?.percent ?? 0}%)...`
+                          : "Save Video"}
                       </Button>
                       <Button
                         type="button"
