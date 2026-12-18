@@ -18,6 +18,7 @@ from users.models import User
 
 class LessonVideoSerializer(serializers.ModelSerializer):
     video_src = serializers.SerializerMethodField()
+    hls_src = serializers.SerializerMethodField()
     thumbnail_src = serializers.SerializerMethodField()
 
     class Meta:
@@ -29,6 +30,8 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "video_file",
             "video_url",
             "video_src",
+            "hls_src",
+            "hls_status",
             "thumbnail",
             "thumbnail_src",
             "duration_seconds",
@@ -42,6 +45,8 @@ class LessonVideoSerializer(serializers.ModelSerializer):
             "id",
             "lesson",
             "video_src",
+            "hls_src",
+            "hls_status",
             "thumbnail_src",
             "created_at",
             "updated_at",
@@ -83,6 +88,13 @@ class LessonVideoSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(
             f"{stream_path}?{urlencode({'token': token})}"
         )
+
+    def get_hls_src(self, obj: LessonVideo) -> str:
+        if obj.hls_status != "ready":
+            return ""
+        request = self.context.get("request")
+        path = reverse("courses:video-hls", kwargs={"pk": obj.pk, "subpath": "master.m3u8"})
+        return request.build_absolute_uri(path) if request else path
 
     def to_representation(self, instance):
         data = super().to_representation(instance)

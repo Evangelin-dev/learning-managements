@@ -25,6 +25,7 @@ from courses.views import (
     LessonDoubtListCreateView,
     MarkLessonCompleteView,
     LessonVideoStreamView,
+    LessonVideoHLSView,
     ToggleLessonBookmarkView,
 )
 
@@ -126,6 +127,11 @@ urlpatterns = [
         "videos/<int:pk>/stream/",
         LessonVideoStreamView.as_view(),
         name="lesson-video-stream",
+    ),
+    path(
+        "videos/<int:pk>/hls/<path:subpath>",
+        LessonVideoHLSView.as_view(),
+        name="video-hls",
     ),
     path(
         "lessons/<int:lesson_id>/complete/",

@@ -3,6 +3,7 @@ import { Play, Trash2, Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ConfirmDialog, EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +39,7 @@ function AdminVideosPage() {
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [selectedCourseId, setSelectedCourseId] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [sortOrder, setSortOrder] = useState<"newest" | "oldest" | "course">("newest");
   const [previewId, setPreviewId] = useState<number | null>(null);
 
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -65,10 +67,16 @@ function AdminVideosPage() {
     ),
   );
 
-  const videos =
+  const filteredVideos =
     selectedCourseId === "all"
       ? allVideos
       : allVideos.filter((v) => String(v.courseId) === selectedCourseId);
+
+  const videos = [...filteredVideos].sort((a, b) => {
+    if (sortOrder === "oldest") return a.id - b.id;
+    if (sortOrder === "course") return a.courseTitle.localeCompare(b.courseTitle) || b.id - a.id;
+    return b.id - a.id;
+  });
 
   const startEdit = (v: VideoWithContext) => {
     setEditingId(v.id);
@@ -130,6 +138,22 @@ function AdminVideosPage() {
                   {c.title}
                 </SelectItem>
               ))}
+            </SelectContent>
+          </Select>
+          <span className="ml-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Sort
+          </span>
+          <Select
+            value={sortOrder}
+            onValueChange={(v) => setSortOrder(v as "newest" | "oldest" | "course")}
+          >
+            <SelectTrigger className="w-44 bg-surface">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="newest">Newest first</SelectItem>
+              <SelectItem value="oldest">Oldest first</SelectItem>
+              <SelectItem value="course">Course (A–Z)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -199,7 +223,15 @@ function AdminVideosPage() {
                     onConfirm={async () => {
                       try {
                         await deleteAdminLessonVideo(v.id);
-                        await load();
+                        setCourses((prev) =>
+                          prev.map((c) => ({
+                            ...c,
+                            lessons: c.lessons.map((l) => ({
+                              ...l,
+                              videos: l.videos.filter((vid) => vid.id !== v.id),
+                            })),
+                          })),
+                        );
                         toast.success("Video deleted.");
                       } catch (err) {
                         toast.error(err instanceof Error ? err.message : "Failed to delete video");
@@ -210,12 +242,12 @@ function AdminVideosPage() {
               </div>
 
               {previewId === v.id && v.video_src && (
-                <div className="mt-4 overflow-hidden rounded-lg border border-border bg-black">
-                  <video
-                    controls
+                <div className="mt-4 max-w-2xl">
+                  <VideoPlayer
+                    title={v.title}
                     src={v.video_src}
-                    poster={v.thumbnail_src || undefined}
-                    className="aspect-video w-full max-h-[360px]"
+                    hlsSrc={v.hls_src}
+                    captionsVtt={v.captions_vtt}
                   />
                 </div>
               )}

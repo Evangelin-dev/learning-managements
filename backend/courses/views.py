@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from courses.captions import DEFAULT_VTT, generate_vtt_from_video_file
+from courses.hls import apply_faststart, start_hls_transcode
 from courses.models import (
     Course,
     FlagshipCourseSetting,
@@ -782,6 +783,47 @@ class DoubtReplyCreateView(APIView):
         JSONParser,
     ]
 
+    def perform_destroy(self, instance: LessonVideo):
+        try:
+            if instance.video_file:
+                instance.video_file.delete(save=False)
+        except Exception:
+            pass
+        try:
+            if instance.thumbnail:
+                instance.thumbnail.delete(save=False)
+        except Exception:
+            pass
+        instance.delete()
+
+
+class LessonVideoHLSView(APIView):
+    """Serve HLS playlists (.m3u8) and segments (.ts) from default_storage."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int, subpath: str):
+        from django.core.files.storage import default_storage
+        from django.http import HttpResponse, HttpResponseRedirect
+
+        clean = subpath.lstrip("/")
+        if ".." in clean or not clean:
+            return Response({"detail": "Invalid path."}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = f"hls/{pk}/{clean}"
+        if not default_storage.exists(key):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if clean.endswith(".m3u8"):
+            with default_storage.open(key, "rb") as f:
+                return HttpResponse(f.read(), content_type="application/vnd.apple.mpegurl")
+
+        if getattr(settings, "USE_S3", False):
+            return HttpResponseRedirect(default_storage.url(key))
+
+        with default_storage.open(key, "rb") as f:
+            return HttpResponse(f.read(), content_type="video/mp2t")
+
     def post(self, request, thread_id: int):
         thread = get_object_or_404(
             DoubtThread.objects.select_related(
@@ -1057,6 +1099,21 @@ class AdminLessonVideoCreateView(APIView):
         JSONParser,
     ]
 
+    def perform_destroy(self, instance: LessonVideo):
+        try:
+            if instance.video_file:
+                instance.video_file.delete(save=False)
+        except Exception:
+            pass
+        try:
+            if instance.thumbnail:
+                instance.thumbnail.delete(save=False)
+        except Exception:
+            pass
+        instance.delete()
+
+
+
     def post(self, request, lesson_id: int):
         lesson = get_object_or_404(
             Lesson,
@@ -1068,6 +1125,8 @@ class AdminLessonVideoCreateView(APIView):
         ).strip() or f"{lesson.title} Video"
 
         video_file = request.FILES.get("video_file")
+        if video_file:
+            video_file = apply_faststart(video_file)
         thumbnail = request.FILES.get("thumbnail")
 
         video_url = str(
@@ -1108,6 +1167,8 @@ class AdminLessonVideoCreateView(APIView):
             captions_vtt=captions_vtt,
             is_published=is_published,
         )
+        if video_file:
+            start_hls_transcode(video.id)
 
         return Response(
             LessonVideoSerializer(
@@ -1130,6 +1191,47 @@ class AdminLessonVideoDetailView(
         FormParser,
         JSONParser,
     ]
+
+    def perform_destroy(self, instance: LessonVideo):
+        try:
+            if instance.video_file:
+                instance.video_file.delete(save=False)
+        except Exception:
+            pass
+        try:
+            if instance.thumbnail:
+                instance.thumbnail.delete(save=False)
+        except Exception:
+            pass
+        instance.delete()
+
+
+class LessonVideoHLSView(APIView):
+    """Serve HLS playlists (.m3u8) and segments (.ts) from default_storage."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int, subpath: str):
+        from django.core.files.storage import default_storage
+        from django.http import HttpResponse, HttpResponseRedirect
+
+        clean = subpath.lstrip("/")
+        if ".." in clean or not clean:
+            return Response({"detail": "Invalid path."}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = f"hls/{pk}/{clean}"
+        if not default_storage.exists(key):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if clean.endswith(".m3u8"):
+            with default_storage.open(key, "rb") as f:
+                return HttpResponse(f.read(), content_type="application/vnd.apple.mpegurl")
+
+        if getattr(settings, "USE_S3", False):
+            return HttpResponseRedirect(default_storage.url(key))
+
+        with default_storage.open(key, "rb") as f:
+            return HttpResponse(f.read(), content_type="video/mp2t")
 
 
 # ------------------------------------------------------------------
@@ -1192,8 +1294,51 @@ class AdminGenerateCaptionsPreviewView(APIView):
         JSONParser,
     ]
 
+    def perform_destroy(self, instance: LessonVideo):
+        try:
+            if instance.video_file:
+                instance.video_file.delete(save=False)
+        except Exception:
+            pass
+        try:
+            if instance.thumbnail:
+                instance.thumbnail.delete(save=False)
+        except Exception:
+            pass
+        instance.delete()
+
+
+class LessonVideoHLSView(APIView):
+    """Serve HLS playlists (.m3u8) and segments (.ts) from default_storage."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk: int, subpath: str):
+        from django.core.files.storage import default_storage
+        from django.http import HttpResponse, HttpResponseRedirect
+
+        clean = subpath.lstrip("/")
+        if ".." in clean or not clean:
+            return Response({"detail": "Invalid path."}, status=status.HTTP_400_BAD_REQUEST)
+
+        key = f"hls/{pk}/{clean}"
+        if not default_storage.exists(key):
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if clean.endswith(".m3u8"):
+            with default_storage.open(key, "rb") as f:
+                return HttpResponse(f.read(), content_type="application/vnd.apple.mpegurl")
+
+        if getattr(settings, "USE_S3", False):
+            return HttpResponseRedirect(default_storage.url(key))
+
+        with default_storage.open(key, "rb") as f:
+            return HttpResponse(f.read(), content_type="video/mp2t")
+
     def post(self, request):
         video_file = request.FILES.get("video_file")
+        if video_file:
+            video_file = apply_faststart(video_file)
 
         video_url = str(
             request.data.get("video_url", "")
