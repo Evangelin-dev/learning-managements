@@ -220,6 +220,7 @@ DEFAULT_FROM_EMAIL = os.getenv(
 # Large course videos are streamed to temporary files.
 DATA_UPLOAD_MAX_MEMORY_SIZE = None
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5242880
+FILE_UPLOAD_TEMP_DIR = os.getenv("FILE_UPLOAD_TEMP_DIR", "").strip() or None
 
 
 # AWS S3 Media Storage
