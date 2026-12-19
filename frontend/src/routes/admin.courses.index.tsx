@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
-import { PageHeader, StatusBadge } from "@/components/dashboard/common";
+import { ConfirmDialog, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +18,9 @@ import {
   updateAdminCourse,
   updateAdminLesson,
   generateCaptionsPreview,
+  presignAdminLessonVideo,
   uploadAdminLessonVideoWithProgress,
+  uploadFileToS3WithProgress,
   type UploadProgress,
   uploadAdminCourseThumbnail,
   type CourseItem,
@@ -290,7 +292,28 @@ function AdminCoursesPage() {
     setUploading(true);
     setUploadProgress({ loaded: 0, total: videoFile?.size ?? 0, percent: 0 });
     try {
-      const created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
+      let created;
+      if (videoFile) {
+        const presign = await presignAdminLessonVideo(
+          videoLessonId,
+          videoFile.name,
+          videoFile.type || "video/mp4",
+        );
+        if (presign.use_s3 && presign.upload_url && presign.key) {
+          await uploadFileToS3WithProgress(presign.upload_url, videoFile, setUploadProgress);
+          fd.delete("video_file");
+          fd.append("video_key", presign.key);
+          created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
+        } else {
+          created = await uploadAdminLessonVideoWithProgress(
+            videoLessonId,
+            fd,
+            setUploadProgress,
+          );
+        }
+      } else {
+        created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
+      }
       setCourses((prev) =>
         prev.map((c) =>
           c.id === course.id
@@ -720,14 +743,17 @@ function AdminCoursesPage() {
                         <span>
                           Video {vIdx + 1}: <strong>{v.title}</strong>
                         </span>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => handleDeleteVideo(lesson.id, v.id)}
-                          aria-label="Delete video"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                        </Button>
+                        <ConfirmDialog
+                          trigger={
+                            <Button size="icon" variant="ghost" aria-label="Delete video">
+                              <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                            </Button>
+                          }
+                          title="Delete video?"
+                          description={`Permanently delete "${v.title}" from ${lesson.title}?`}
+                          confirmLabel="Delete"
+                          onConfirm={() => handleDeleteVideo(lesson.id, v.id)}
+                        />
                       </div>
                     ))}
                   </div>
