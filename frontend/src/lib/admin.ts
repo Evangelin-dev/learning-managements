@@ -302,6 +302,47 @@ export type UploadProgress = {
   percent: number;
 };
 
+export function presignAdminLessonVideo(
+  lessonId: number,
+  filename: string,
+  contentType: string,
+): Promise<{ use_s3: boolean; upload_url?: string; key?: string }> {
+  return adminFetch<{ use_s3: boolean; upload_url?: string; key?: string }>(
+    `/api/courses/admin/lessons/${lessonId}/videos/presign/`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filename, content_type: contentType }),
+    },
+  );
+}
+
+export function uploadFileToS3WithProgress(
+  uploadUrl: string,
+  file: File,
+  onProgress: (p: UploadProgress) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", uploadUrl);
+    xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) {
+        onProgress({
+          loaded: e.loaded,
+          total: e.total,
+          percent: Math.round((e.loaded / e.total) * 100),
+        });
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`S3 upload failed (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("Network error during direct S3 upload."));
+    xhr.send(file);
+  });
+}
+
 export function uploadAdminLessonVideo(
   lessonId: number,
   formData: FormData,
