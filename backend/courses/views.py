@@ -1130,8 +1130,6 @@ class AdminLessonVideoCreateView(APIView):
         ).strip() or f"{lesson.title} Video"
 
         video_file = request.FILES.get("video_file")
-        if video_file:
-            video_file = apply_faststart(video_file)
         thumbnail = request.FILES.get("thumbnail")
 
         video_url = str(
@@ -1340,8 +1338,6 @@ class LessonVideoHLSView(APIView):
 
     def post(self, request):
         video_file = request.FILES.get("video_file")
-        if video_file:
-            video_file = apply_faststart(video_file)
 
         video_url = str(
             request.data.get("video_url", "")
