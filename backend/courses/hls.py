@@ -112,10 +112,14 @@ def apply_faststart(uploaded_file):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.core.files.uploadedfile import TemporaryUploadedFile
 
-        with open(out_path, "rb") as f:
-            return SimpleUploadedFile(name, f.read(), content_type="video/mp4")
+        size = os.path.getsize(out_path)
+        tmp_upload = TemporaryUploadedFile(name, "video/mp4", size, None)
+        with open(out_path, "rb") as src_f:
+            shutil.copyfileobj(src_f, tmp_upload, length=1024 * 1024)
+        tmp_upload.seek(0)
+        return tmp_upload
     except Exception:
         if hasattr(uploaded_file, "seek"):
             uploaded_file.seek(0)
