@@ -320,9 +320,18 @@ export function uploadFileToS3WithProgress(
   uploadUrl: string,
   file: File,
   onProgress: (p: UploadProgress) => void,
+  signal?: AbortSignal,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    const onAbort = () => {
+      xhr.abort();
+      reject(new Error("Upload cancelled."));
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
     xhr.open("PUT", uploadUrl);
     xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
     xhr.upload.onprogress = (e) => {
@@ -357,6 +366,7 @@ export function uploadAdminLessonVideoWithProgress(
   lessonId: number,
   formData: FormData,
   onProgress: (p: UploadProgress) => void,
+  signal?: AbortSignal,
 ): Promise<LessonVideoItem> {
   const session = getStoredSession();
   if (!session?.tokens?.access) {
@@ -364,6 +374,14 @@ export function uploadAdminLessonVideoWithProgress(
   }
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    const onAbort = () => {
+      xhr.abort();
+      reject(new Error("Upload cancelled."));
+    };
+    if (signal) {
+      if (signal.aborted) return onAbort();
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
     xhr.open("POST", `${API_BASE_URL}/api/courses/admin/lessons/${lessonId}/videos/`);
     xhr.setRequestHeader("Authorization", `Bearer ${session.tokens.access}`);
     xhr.upload.onprogress = (e) => {
