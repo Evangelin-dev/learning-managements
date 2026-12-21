@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, Upload } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
 import { ConfirmDialog, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,7 @@ function AdminCoursesPage() {
   );
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const [generatingCaptions, setGeneratingCaptions] = useState(false);
 
   const reload = () => {
@@ -289,6 +290,8 @@ function AdminCoursesPage() {
     fd.append("captions_vtt", captionsVtt);
     fd.append("is_published", "true");
 
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
     setUploading(true);
     setUploadProgress({ loaded: 0, total: videoFile?.size ?? 0, percent: 0 });
     try {
@@ -300,19 +303,35 @@ function AdminCoursesPage() {
           videoFile.type || "video/mp4",
         );
         if (presign.use_s3 && presign.upload_url && presign.key) {
-          await uploadFileToS3WithProgress(presign.upload_url, videoFile, setUploadProgress);
+          await uploadFileToS3WithProgress(
+            presign.upload_url,
+            videoFile,
+            setUploadProgress,
+            controller.signal,
+          );
           fd.delete("video_file");
           fd.append("video_key", presign.key);
-          created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
+          created = await uploadAdminLessonVideoWithProgress(
+            videoLessonId,
+            fd,
+            setUploadProgress,
+            controller.signal,
+          );
         } else {
           created = await uploadAdminLessonVideoWithProgress(
             videoLessonId,
             fd,
             setUploadProgress,
+            controller.signal,
           );
         }
       } else {
-        created = await uploadAdminLessonVideoWithProgress(videoLessonId, fd, setUploadProgress);
+        created = await uploadAdminLessonVideoWithProgress(
+          videoLessonId,
+          fd,
+          setUploadProgress,
+          controller.signal,
+        );
       }
       setCourses((prev) =>
         prev.map((c) =>
@@ -334,6 +353,7 @@ function AdminCoursesPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not upload video.");
     } finally {
+      uploadAbortRef.current = null;
       setUploading(false);
       setUploadProgress(null);
     }
@@ -718,7 +738,12 @@ function AdminCoursesPage() {
                         </>
                       )}
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setVideoLessonId(lesson.id)}>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={uploading}
+                      onClick={() => setVideoLessonId(lesson.id)}
+                    >
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
                       Add Video
                     </Button>
@@ -856,7 +881,10 @@ function AdminCoursesPage() {
                         type="button"
                         size="sm"
                         variant="ghost"
-                        onClick={() => setVideoLessonId(null)}
+                        onClick={() => {
+                          uploadAbortRef.current?.abort();
+                          setVideoLessonId(null);
+                        }}
                       >
                         Cancel
                       </Button>
