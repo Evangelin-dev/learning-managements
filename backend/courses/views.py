@@ -1130,6 +1130,7 @@ class AdminLessonVideoCreateView(APIView):
         ).strip() or f"{lesson.title} Video"
 
         video_file = request.FILES.get("video_file")
+        video_key = str(request.data.get("video_key", "")).strip()
         thumbnail = request.FILES.get("thumbnail")
 
         video_url = str(
@@ -1170,6 +1171,9 @@ class AdminLessonVideoCreateView(APIView):
             captions_vtt=captions_vtt,
             is_published=is_published,
         )
+        if not video_file and video_key:
+            video.video_file.name = video_key
+            video.save(update_fields=["video_file"])
 
         return Response(
             LessonVideoSerializer(
@@ -1178,6 +1182,44 @@ class AdminLessonVideoCreateView(APIView):
             ).data,
             status=status.HTTP_201_CREATED,
         )
+
+
+class AdminVideoPresignedUploadView(APIView):
+    """Generate a pre-signed S3 PUT URL for direct browser-to-S3 video upload."""
+
+    permission_classes = [IsAdminUserRole]
+
+    def post(self, request, lesson_id: int):
+        get_object_or_404(Lesson, pk=lesson_id)
+        if not getattr(settings, "USE_S3", False):
+            return Response({"use_s3": False}, status=status.HTTP_200_OK)
+
+        import os
+        import uuid
+        import boto3
+
+        filename = os.path.basename(str(request.data.get("filename", "video.mp4")).strip() or "video.mp4")
+        content_type = str(request.data.get("content_type", "video/mp4")).strip() or "video/mp4"
+        _, ext = os.path.splitext(filename)
+        ext = (ext or ".mp4")[:10]
+        key = f"lesson_videos/{uuid.uuid4().hex[:16]}{ext}"
+
+        s3 = boto3.client(
+            "s3",
+            region_name=getattr(settings, "AWS_S3_REGION_NAME", "ap-south-1"),
+            aws_access_key_id=getattr(settings, "AWS_ACCESS_KEY_ID", None),
+            aws_secret_access_key=getattr(settings, "AWS_SECRET_ACCESS_KEY", None),
+        )
+        upload_url = s3.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": settings.AWS_STORAGE_BUCKET_NAME,
+                "Key": key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=3600,
+        )
+        return Response({"use_s3": True, "upload_url": upload_url, "key": key})
 
 
 class AdminLessonVideoDetailView(

@@ -13,6 +13,7 @@ from courses.views import (
     AdminLessonDetailView,
     AdminLessonReorderView,
     AdminLessonVideoCreateView,
+    AdminVideoPresignedUploadView,
     AdminLessonVideoDetailView,
     AdminGenerateCaptionsView,
     AdminGenerateCaptionsPreviewView,
@@ -93,6 +94,11 @@ urlpatterns = [
         "admin/lessons/<int:lesson_id>/videos/",
         AdminLessonVideoCreateView.as_view(),
         name="admin-video-create",
+    ),
+    path(
+        "admin/lessons/<int:lesson_id>/videos/presign/",
+        AdminVideoPresignedUploadView.as_view(),
+        name="admin-video-presign",
     ),
     path(
         "admin/videos/<int:pk>/",
