@@ -29,23 +29,24 @@ const supportLinks: [string, string][] = [
   ["/disclaimer", "Disclaimer"],
 ];
 
+
 const socialLinks = [
   {
     Icon: Facebook,
     label: "Facebook",
-    href: "https://facebook.com",
+    href: "https://www.facebook.com/share/1CXkrZpRuR/",
     floatClass: "footer-social-float-1",
   },
   {
     Icon: Instagram,
     label: "Instagram",
-    href: "https://instagram.com",
+    href: "https://www.instagram.com/vilaiyosai?utm_source=qr&hvrq=Ym1vcGljdnh5YjAw",
     floatClass: "footer-social-float-2",
   },
   {
     Icon: Youtube,
     label: "YouTube",
-    href: "https://youtube.com",
+    href: "https://youtube.com/@vilaiyosai",
     floatClass: "footer-social-float-3",
   },
   {
@@ -55,6 +56,7 @@ const socialLinks = [
     floatClass: "footer-social-float-4",
   },
 ];
+
 
 export function SiteFooter() {
   return (
