@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
 import { ConfirmDialog, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,7 +29,7 @@ import {
 } from "@/lib/admin";
 
 export const Route = createFileRoute("/admin/courses/")({
-  head: () => ({ meta: [{ title: "Courses & Lessons — Admin" }] }),
+  head: () => ({ meta: [{ title: "Courses & Lessons â€” Admin" }] }),
   component: AdminCoursesPage,
 });
 
@@ -492,10 +493,6 @@ function AdminCoursesPage() {
             </Button>
           ))}
         </div>
-        <Button size="sm" onClick={() => setShowNewCourse((v) => !v)}>
-          <Plus className="mr-1.5 h-4 w-4" />
-          New Course
-        </Button>
       </div>
 
       {!course ? (
@@ -533,7 +530,7 @@ function AdminCoursesPage() {
               <div>
                 <h2 className="text-lg font-semibold">{course.title}</h2>
                 <p className="text-xs text-muted-foreground">
-                  Slug: {course.slug} · {course.lessons.length} lessons
+                  Slug: {course.slug} Â· {course.lessons.length} lessons
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -567,14 +564,17 @@ function AdminCoursesPage() {
                 >
                   Edit Course
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={handleDeleteCourse}
-                >
-                  Delete
-                </Button>
+                <ConfirmDialog
+                  trigger={
+                    <Button size="sm" variant="ghost" className="text-destructive">
+                      Delete
+                    </Button>
+                  }
+                  title="Delete course?"
+                  description={`Permanently delete "${course.title}" and all its lessons and videos?`}
+                  confirmLabel="Delete"
+                  onConfirm={handleDeleteCourse}
+                />
               </div>
             </div>
 
@@ -747,14 +747,17 @@ function AdminCoursesPage() {
                       <Upload className="mr-1.5 h-3.5 w-3.5" />
                       Add Video
                     </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => handleDeleteLesson(lesson)}
-                      aria-label="Delete lesson"
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <ConfirmDialog
+                      trigger={
+                        <Button size="icon" variant="ghost" aria-label="Delete lesson">
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      }
+                      title="Delete lesson?"
+                      description={`Permanently delete "${lesson.title}" and all its videos?`}
+                      confirmLabel="Delete"
+                      onConfirm={() => handleDeleteLesson(lesson)}
+                    />
                   </div>
                 </div>
 
@@ -784,12 +787,20 @@ function AdminCoursesPage() {
                   </div>
                 )}
 
-                {videoLessonId === lesson.id && (
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <Dialog open={videoLessonId !== null} onOpenChange={(open) => { if (!open && !uploading) setVideoLessonId(null); }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Add Video to "{course?.lessons.find((l) => l.id === videoLessonId)?.title ?? "Lesson"}"</DialogTitle>
+          </DialogHeader>
                   <form
                     onSubmit={handleUploadVideo}
-                    className="space-y-3 rounded-lg border border-primary/30 bg-background p-4"
+                    className="space-y-3"
                   >
-                    <p className="text-sm font-semibold">Add Video to "{lesson.title}"</p>
                     <Input
                       value={videoTitle}
                       onChange={(e) => setVideoTitle(e.target.value)}
@@ -816,7 +827,7 @@ function AdminCoursesPage() {
                       </div>
                     </div>
                     <div>
-                      <Label className="mb-1 block text-xs">Captions (WebVTT — Editable)</Label>
+                      <Label className="mb-1 block text-xs">Captions (WebVTT â€” Editable)</Label>
                       <Textarea
                         rows={3}
                         value={captionsVtt}
@@ -834,7 +845,7 @@ function AdminCoursesPage() {
                           <span>
                             {uploadProgress.percent}%
                             {uploadProgress.total > 0
-                              ? ` · ${(uploadProgress.loaded / 1048576).toFixed(1)} MB / ${(uploadProgress.total / 1048576).toFixed(1)} MB`
+                              ? ` Â· ${(uploadProgress.loaded / 1048576).toFixed(1)} MB / ${(uploadProgress.total / 1048576).toFixed(1)} MB`
                               : ""}
                           </span>
                         </div>
@@ -890,12 +901,8 @@ function AdminCoursesPage() {
                       </Button>
                     </div>
                   </form>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

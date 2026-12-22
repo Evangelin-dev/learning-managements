@@ -751,14 +751,9 @@ class LessonDoubtListCreateView(APIView):
             request.data.get("question", "")
         ).strip()
 
-        if len(question) < 5:
+        if not question:
             return Response(
-                {
-                    "detail": (
-                        "Please enter your doubt "
-                        "(at least 5 characters)."
-                    )
-                },
+                {"detail": "Please enter your doubt."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -787,47 +782,6 @@ class DoubtReplyCreateView(APIView):
         FormParser,
         JSONParser,
     ]
-
-    def perform_destroy(self, instance: LessonVideo):
-        try:
-            if instance.video_file:
-                instance.video_file.delete(save=False)
-        except Exception:
-            pass
-        try:
-            if instance.thumbnail:
-                instance.thumbnail.delete(save=False)
-        except Exception:
-            pass
-        instance.delete()
-
-
-class LessonVideoHLSView(APIView):
-    """Serve HLS playlists (.m3u8) and segments (.ts) from default_storage."""
-
-    permission_classes = [AllowAny]
-
-    def get(self, request, pk: int, subpath: str):
-        from django.core.files.storage import default_storage
-        from django.http import HttpResponse, HttpResponseRedirect
-
-        clean = subpath.lstrip("/")
-        if ".." in clean or not clean:
-            return Response({"detail": "Invalid path."}, status=status.HTTP_400_BAD_REQUEST)
-
-        key = f"hls/{pk}/{clean}"
-        if not default_storage.exists(key):
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-
-        if clean.endswith(".m3u8"):
-            with default_storage.open(key, "rb") as f:
-                return HttpResponse(f.read(), content_type="application/vnd.apple.mpegurl")
-
-        if getattr(settings, "USE_S3", False):
-            return HttpResponseRedirect(default_storage.url(key))
-
-        with default_storage.open(key, "rb") as f:
-            return HttpResponse(f.read(), content_type="video/mp2t")
 
     def post(self, request, thread_id: int):
         thread = get_object_or_404(
