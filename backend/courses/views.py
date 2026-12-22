@@ -751,14 +751,9 @@ class LessonDoubtListCreateView(APIView):
             request.data.get("question", "")
         ).strip()
 
-        if len(question) < 5:
+        if not question:
             return Response(
-                {
-                    "detail": (
-                        "Please enter your doubt "
-                        "(at least 5 characters)."
-                    )
-                },
+                {"detail": "Please enter your doubt."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
