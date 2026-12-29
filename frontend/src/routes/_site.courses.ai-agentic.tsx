@@ -594,10 +594,6 @@ function BuyCard({
             {lessonCount} {lessonCount === 1 ? "course lesson" : "course lessons"}
           </li>
           <li className="flex items-center gap-3">
-            <Video className="h-4 w-4 shrink-0 text-[#007C89]" />
-            {videoCount} {videoCount === 1 ? "video lesson" : "video lessons"}
-          </li>
-          <li className="flex items-center gap-3">
             <InfinityIcon className="h-4 w-4 shrink-0 text-[#007C89]" />
             Lifetime access
           </li>
