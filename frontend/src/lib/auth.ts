@@ -134,6 +134,21 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthSession> 
   return session;
 }
 
+export async function adminLoginRequest(payload: LoginPayload): Promise<AuthSession> {
+  const res = await fetch(`${API_BASE_URL}/api/users/admin/login/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(extractApiError(data, "Invalid admin email or password."));
+  }
+  const session = data as AuthSession;
+  saveSession(session);
+  return session;
+}
+
 export async function registerRequest(payload: RegisterPayload): Promise<AuthSession> {
   const res = await fetch(`${API_BASE_URL}/api/users/register/`, {
     method: "POST",
@@ -173,6 +188,36 @@ export async function verifySignupOtpRequest(payload: VerifyOtpPayload): Promise
   const data = await parseJsonSafe(res);
   if (!res.ok) {
     throw new Error(extractApiError(data, "OTP verification failed."));
+  }
+  const session = data as AuthSession;
+  saveSession(session);
+  return session;
+}
+
+export async function requestLoginOtpRequest(
+  email: string,
+): Promise<{ detail: string; email: string; expires_in_minutes: number }> {
+  const res = await fetch(`${API_BASE_URL}/api/users/login/request-otp/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(extractApiError(data, "Could not send login OTP."));
+  }
+  return data as { detail: string; email: string; expires_in_minutes: number };
+}
+
+export async function verifyLoginOtpRequest(payload: VerifyOtpPayload): Promise<AuthSession> {
+  const res = await fetch(`${API_BASE_URL}/api/users/login/verify-otp/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await parseJsonSafe(res);
+  if (!res.ok) {
+    throw new Error(extractApiError(data, "Login OTP verification failed."));
   }
   const session = data as AuthSession;
   saveSession(session);

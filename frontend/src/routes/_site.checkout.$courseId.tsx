@@ -8,6 +8,7 @@ import type { CourseItem } from "@/lib/admin";
 import { API_BASE_URL, useAuth } from "@/lib/auth";
 import { formatPrice, getCourse } from "@/lib/data";
 import { redeemAccessKey } from "@/lib/learning";
+import { CourseDisclaimer } from "@/components/site/CourseDisclaimer";
 
 export const Route = createFileRoute("/_site/checkout/$courseId")({
   loader: async ({ params }) => {
@@ -53,6 +54,7 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const [accessKey, setAccessKey] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   const finalPrice = course.discountPrice || course.price;
 
@@ -63,7 +65,25 @@ function CheckoutPage() {
       navigate({ to: "/login" });
       return;
     }
+    if (!disclaimerAccepted) {
+      toast.error("Please accept the disclaimer before unlocking this course.");
+      return;
+    }
     if (!accessKey.trim()) return;
+    try {
+      localStorage.setItem(
+        "disclaimer-acceptance",
+        JSON.stringify({
+          courseName: course.title,
+          disclaimerVersion: "1.0",
+          accepted: true,
+          acceptedAt: new Date().toISOString(),
+        }),
+      );
+    } catch {
+      toast.error("Unable to save disclaimer acceptance. Please try again.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await redeemAccessKey(accessKey.trim());
@@ -105,7 +125,17 @@ function CheckoutPage() {
               Once redeemed, this course is unlocked in your dashboard with lifetime access.
             </p>
           </div>
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
+          <CourseDisclaimer
+            id="checkout-course-disclaimer"
+            checked={disclaimerAccepted}
+            onCheckedChange={setDisclaimerAccepted}
+          />
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={submitting || !disclaimerAccepted}
+          >
             {submitting ? "Unlocking..." : "Unlock & Start Learning"}
           </Button>
         </form>
