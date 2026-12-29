@@ -194,9 +194,6 @@ function CourseDetail() {
                             <PlayCircle className="h-4 w-4 shrink-0 text-muted-foreground" />
                             <span className="truncate">{l.title}</span>
                           </span>
-                          <span className="flex shrink-0 items-center gap-3">
-                            <span className="text-muted-foreground">{l.duration}</span>
-                          </span>
                         </li>
                       ))}
                     </ul>
@@ -284,10 +281,6 @@ function CourseDetail() {
                 }}
               />
               <ul className="mt-5 space-y-2.5 text-sm">
-                <li className="flex items-center gap-2">
-                  <PlayCircle className="h-4 w-4 text-primary" />
-                  {lessonCount(course)} video lessons
-                </li>
                 <li className="flex items-center gap-2">
                   <InfinityIcon className="h-4 w-4 text-primary" />
                   {course.accessDuration} access

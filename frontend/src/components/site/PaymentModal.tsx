@@ -12,10 +12,10 @@ import {
   Loader2,
   GraduationCap,
   Lock,
-  ShoppingCart,
   Check,
+  KeyRound,
 } from "lucide-react";
-import { addCourseToCart } from "@/lib/learning";
+import { redeemAccessKey } from "@/lib/learning";
 import { CourseDisclaimer } from "@/components/site/CourseDisclaimer";
 
 type PaymentMethod = "UPI" | "Card" | "Net Banking" | "Wallet";
@@ -80,45 +80,10 @@ export function PaymentModal({
   const [bank, setBank] = useState("");
   const [wallet, setWallet] = useState("Paytm");
   const [error, setError] = useState("");
-  const [cartAdded, setCartAdded] = useState(false);
-  const [addingToCart, setAddingToCart] = useState(false);
-  const [cartMessage, setCartMessage] = useState("");
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
+  const [accessKey, setAccessKey] = useState("");
 
   if (!open) return null;
-
-  // Add course to database cart
-  const addToCart = async () => {
-    if (!courseId || !Number.isInteger(courseId) || courseId <= 0) {
-      setError(
-        "This course is not available for cart. Please refresh the course page."
-      );
-      return;
-    }
-
-    if (addingToCart || cartAdded) return;
-
-    try {
-      setAddingToCart(true);
-      setError("");
-      setCartMessage("");
-
-      const response = await addCourseToCart(courseId);
-
-      setCartAdded(true);
-      setCartMessage(response.message);
-
-      window.dispatchEvent(new Event("cart-updated"));
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to add course to cart. Please try again."
-      );
-    } finally {
-      setAddingToCart(false);
-    }
-  };
 
   // Reset modal
   const resetModal = () => {
@@ -132,10 +97,8 @@ export function PaymentModal({
     setCvv("");
     setBank("");
     setWallet("Paytm");
-    setCartAdded(false);
-    setAddingToCart(false);
-    setCartMessage("");
     setDisclaimerAccepted(false);
+    setAccessKey("");
   };
 
   const closeModal = () => {
@@ -144,33 +107,15 @@ export function PaymentModal({
   };
 
   // Start payment
-  const startPayment = () => {
+  const startPayment = async () => {
     setError("");
 
     if (!disclaimerAccepted) {
       setError("Please accept the Disclaimer before proceeding.");
       return;
     }
-
-    if (method === "UPI" && !/^[\w.-]+@[\w.-]+$/.test(upiId)) {
-      setError("Please enter a valid demo UPI ID.");
-      return;
-    }
-
-    if (method === "Card") {
-      if (
-        cardNumber.replace(/\s/g, "").length !== 16 ||
-        !cardName.trim() ||
-        !/^\d{2}\/\d{2}$/.test(expiry) ||
-        !/^\d{3,4}$/.test(cvv)
-      ) {
-        setError("Please enter valid demo card details.");
-        return;
-      }
-    }
-
-    if (method === "Net Banking" && !bank) {
-      setError("Please select a bank.");
+    if (!accessKey.trim()) {
+      setError("Please enter your course access key.");
       return;
     }
 
@@ -194,12 +139,18 @@ export function PaymentModal({
     }
 
     setStep("processing");
-
-    // Demo payment only
-    window.setTimeout(() => {
+    try {
+      await redeemAccessKey(accessKey.trim());
       setStep("success");
       onSuccess?.();
-    }, 1800);
+    } catch (err) {
+      setStep("select");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Invalid access key. Please try again.",
+      );
+    }
   };
 
   // Format card number
@@ -293,123 +244,57 @@ export function PaymentModal({
                 </div>
               </div>
 
-              {/* Add to Cart */}
-              <button
-                onClick={addToCart}
-                disabled={
-                  addingToCart ||
-                  cartAdded ||
-                  !courseId
-                }
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-lg border py-2.5 text-sm font-bold transition ${cartAdded
-                    ? "border-emerald-500 bg-emerald-50 text-emerald-700"
-                    : "border-indigo-600 bg-white text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
-                  }`}
-              >
-                {addingToCart ? (
-                  <>
-                    <Loader2 size={17} className="animate-spin" />
-                    Adding to Cart...
-                  </>
-                ) : cartAdded ? (
-                  <>
-                    <Check size={17} />
-                    Added to Cart
-                  </>
-                ) : (
-                  <>
-                    <ShoppingCart size={17} />
-                    Add to Cart
-                  </>
-                )}
-              </button>
+              {/* Course Access Key */}
+              <h3 className="mb-1 mt-5 text-lg font-bold text-slate-900">
+                Enter Course Access Key
+              </h3>
+              <p className="mb-3 text-xs text-slate-500">
+                Enter the one-time key you received after your purchase.
+              </p>
+              <div className="relative">
+                <KeyRound
+                  size={17}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+                <input
+                  value={accessKey}
+                  onChange={(event) => {
+                    setAccessKey(event.target.value.toUpperCase());
+                    setError("");
+                  }}
+                  placeholder="VLY-XXXX-XXXX"
+                  maxLength={40}
+                  className="w-full rounded-lg border border-slate-300 py-3 pl-10 pr-3 font-mono text-sm font-bold uppercase tracking-wider text-slate-900 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+                />
+              </div>
 
-              {cartAdded && (
-                <p className="mt-1 text-center text-[11px] font-medium text-emerald-600">
-                  {cartMessage}
-                </p>
-              )}
+              <div className="mt-4">
+                <CourseDisclaimer
+                  id="cart-course-disclaimer"
+                  checked={disclaimerAccepted}
+                  onCheckedChange={(accepted) => {
+                    setDisclaimerAccepted(accepted);
+                    setError("");
+                  }}
+                />
+              </div>
 
               {error && (
                 <p
                   role="alert"
-                  className="mt-2 rounded-lg bg-red-50 p-2.5 text-xs text-red-600"
+                  className="mt-3 rounded-lg bg-red-50 p-2.5 text-xs text-red-600"
                 >
                   {error}
                 </p>
               )}
 
-              {/* Payment Methods */}
-              <h3 className="mb-1 mt-5 text-lg font-bold text-slate-900">
-                Choose Payment Method
-              </h3>
-
-              <p className="mb-3 text-xs text-slate-500">
-                Select your preferred payment option.
-              </p>
-
-              <div className="space-y-2">
-                {paymentMethods.map((item) => {
-                  const Icon = item.icon;
-                  const active = method === item.name;
-
-                  return (
-                    <button
-                      key={item.name}
-                      onClick={() => {
-                        setMethod(item.name);
-                        setError("");
-                      }}
-                      className={`flex w-full items-center gap-3 rounded-xl border p-2.5 text-left transition ${active
-                          ? "border-indigo-600 bg-indigo-50"
-                          : "border-slate-200 hover:border-indigo-300"
-                        }`}
-                    >
-                      <div
-                        className={`rounded-lg p-2 ${active
-                            ? "bg-indigo-600 text-white"
-                            : "bg-slate-100 text-slate-600"
-                          }`}
-                      >
-                        <Icon size={18} />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-slate-900">
-                          {item.name === "Card"
-                            ? "Credit / Debit Card"
-                            : item.name}
-                        </p>
-
-                        <p className="text-[11px] text-slate-500">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      <div
-                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${active
-                            ? "border-indigo-600"
-                            : "border-slate-300"
-                          }`}
-                      >
-                        {active && (
-                          <div className="h-2 w-2 rounded-full bg-indigo-600" />
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Continue Button */}
               <button
-                onClick={() => {
-                  setError("");
-                  setStep("details");
-                }}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700"
+                onClick={startPayment}
+                disabled={!disclaimerAccepted || !accessKey.trim()}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-3 text-sm font-bold text-white shadow-md shadow-indigo-200 transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none"
               >
-                Continue to Payment <span>→</span>
+                <Lock size={15} />
+                Unlock Course
               </button>
             </>
           )}
