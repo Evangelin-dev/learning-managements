@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Logo } from "@/components/site/Logo";
 
 export type NavItem = { to: string; label: string; icon: LucideIcon; exact?: boolean };
 
@@ -157,14 +158,12 @@ function ShellSidebar({
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border bg-surface">
       <SidebarHeader className="h-16 justify-center border-b border-sidebar-border">
-        <Link to="/" className="flex items-center gap-2 px-1">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-gradient font-script text-xl font-bold text-primary-foreground">
-            V
-          </span>
-          {!collapsed && (
-            <span className="font-script text-2xl font-bold text-primary">Vilaiyosai</span>
-          )}
-        </Link>
+        <Logo
+          showText={!collapsed}
+          className="gap-2.5 px-1"
+          imageClassName="h-9 w-9 rounded-lg sm:h-10 sm:w-10"
+          textClassName="text-xl sm:text-2xl"
+        />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

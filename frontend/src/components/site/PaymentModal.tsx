@@ -16,6 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { addCourseToCart } from "@/lib/learning";
+import { CourseDisclaimer } from "@/components/site/CourseDisclaimer";
 
 type PaymentMethod = "UPI" | "Card" | "Net Banking" | "Wallet";
 
@@ -576,40 +577,15 @@ export function PaymentModal({
               )}
 
               {/* Mandatory Disclaimer */}
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <label className="flex cursor-pointer items-start gap-2.5">
-                  <input
-                    type="checkbox"
-                    checked={disclaimerAccepted}
-                    onChange={(e) => {
-                      setDisclaimerAccepted(e.target.checked);
-                      setError("");
-                    }}
-                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-indigo-600"
-                  />
-
-                  <span className="text-xs leading-5 text-slate-700">
-                    I have read and agree to the{" "}
-                    <a
-                      href="/disclaimer"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-bold text-indigo-600 underline hover:text-indigo-800"
-                    >
-                      Disclaimer
-                    </a>
-                    . I understand that this course is for educational
-                    purposes only and does not provide investment advice
-                    or guarantee returns.
-                    <span className="ml-1 font-bold text-red-500">*</span>
-                  </span>
-                </label>
-
-                {!disclaimerAccepted && (
-                  <p className="mt-1.5 pl-6 text-[10px] text-slate-500">
-                    Acceptance is required to continue.
-                  </p>
-                )}
+              <div className="mt-4">
+                <CourseDisclaimer
+                  id="payment-course-disclaimer"
+                  checked={disclaimerAccepted}
+                  onCheckedChange={(accepted) => {
+                    setDisclaimerAccepted(accepted);
+                    setError("");
+                  }}
+                />
               </div>
 
               {/* Error */}

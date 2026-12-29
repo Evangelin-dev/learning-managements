@@ -52,7 +52,7 @@ function AdminLayout() {
   useEffect(() => {
     if (!hydrated) return;
     if (!userId) {
-      navigate({ to: "/login", replace: true });
+      navigate({ to: "/admin-login", replace: true });
       return;
     }
     if (userRole !== "admin") {
@@ -64,7 +64,7 @@ function AdminLayout() {
       checkedRef.current = true;
       void fetchMeRequest().then((fresh) => {
         if (!fresh) {
-          navigate({ to: "/login", replace: true });
+          navigate({ to: "/admin-login", replace: true });
         } else if (fresh.role !== "admin") {
           toast.error("Admin access required.");
           navigate({ to: "/dashboard", replace: true });

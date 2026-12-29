@@ -74,13 +74,23 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class EmailOTP(models.Model):
-    """Temporary 6-digit email verification code for student signup."""
+    """Temporary 6-digit email verification code."""
+
+    class Purpose(models.TextChoices):
+        SIGNUP = "signup", "Signup"
+        LOGIN = "login", "Login"
+        PASSWORD_RESET = "password_reset", "Password reset"
 
     email = models.EmailField(db_index=True)
     code = models.CharField(max_length=6)
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=30)
     password_hash = models.CharField(max_length=255)
+    purpose = models.CharField(
+        max_length=20,
+        choices=Purpose.choices,
+        default=Purpose.SIGNUP,
+    )
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
     is_used = models.BooleanField(default=False)

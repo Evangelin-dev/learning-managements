@@ -10,7 +10,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from users.emails import send_password_reset_otp_email, send_signup_otp_email
+from users.emails import (
+    send_login_otp_email,
+    send_password_reset_otp_email,
+    send_signup_otp_email,
+)
 from users.models import EmailOTP, User
 from users.permissions import IsAdminUserRole
 from users.serializers import (
@@ -68,13 +72,18 @@ class RequestPasswordResetOTPView(APIView):
             )
 
         otp_code = f"{secrets.randbelow(1_000_000):06d}"
-        EmailOTP.objects.filter(email=user.email, is_used=False).update(is_used=True)
+        EmailOTP.objects.filter(
+            email=user.email,
+            purpose=EmailOTP.Purpose.PASSWORD_RESET,
+            is_used=False,
+        ).update(is_used=True)
         EmailOTP.objects.create(
             email=user.email,
             code=otp_code,
             full_name=user.full_name,
             phone=user.phone,
             password_hash="",
+            purpose=EmailOTP.Purpose.PASSWORD_RESET,
             expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
         )
 
@@ -127,7 +136,11 @@ class ConfirmPasswordResetOTPView(APIView):
             return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
 
         record = (
-            EmailOTP.objects.filter(email=user.email, is_used=False)
+            EmailOTP.objects.filter(
+                email=user.email,
+                purpose=EmailOTP.Purpose.PASSWORD_RESET,
+                is_used=False,
+            )
             .order_by("-created_at")
             .first()
         )
@@ -166,8 +179,154 @@ class ConfirmPasswordResetOTPView(APIView):
         return Response({"detail": "Password updated successfully."}, status=status.HTTP_200_OK)
 
 
+class RequestLoginOTPView(APIView):
+    """Send a 6-digit login OTP to an existing active user."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        if not email:
+            return Response({"detail": "Email is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response(
+                {"detail": "No account found with this email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        if not user.is_active or user.status == User.Status.INACTIVE:
+            return Response(
+                {"detail": "This account is inactive."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        otp_code = f"{secrets.randbelow(1_000_000):06d}"
+        EmailOTP.objects.filter(
+            email=user.email,
+            purpose=EmailOTP.Purpose.LOGIN,
+            is_used=False,
+        ).update(is_used=True)
+        record = EmailOTP.objects.create(
+            email=user.email,
+            code=otp_code,
+            full_name=user.full_name,
+            phone=user.phone,
+            password_hash="",
+            purpose=EmailOTP.Purpose.LOGIN,
+            expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
+        )
+
+        try:
+            send_login_otp_email(
+                to_email=user.email,
+                full_name=user.full_name,
+                otp_code=otp_code,
+                expires_minutes=OTP_EXPIRY_MINUTES,
+            )
+        except Exception:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "Could not send login OTP. Please try again."},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {
+                "detail": "Login OTP sent to your email.",
+                "email": user.email,
+                "expires_in_minutes": OTP_EXPIRY_MINUTES,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class VerifyLoginOTPView(APIView):
+    """Verify a login OTP and return JWT tokens."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        otp = str(request.data.get("otp", "")).strip()
+        if not email or not otp:
+            return Response(
+                {"detail": "Email and OTP are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if len(otp) != 6 or not otp.isdigit():
+            return Response(
+                {"detail": "OTP must be a 6-digit number."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email).first()
+        if not user:
+            return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+        if not user.is_active or user.status == User.Status.INACTIVE:
+            return Response(
+                {"detail": "This account is inactive."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        record = (
+            EmailOTP.objects.filter(
+                email=user.email,
+                purpose=EmailOTP.Purpose.LOGIN,
+                is_used=False,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if not record:
+            return Response(
+                {"detail": "No active login OTP found. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if timezone.now() > record.expires_at:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "OTP has expired. Please request a new one."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.attempts >= MAX_OTP_ATTEMPTS:
+            record.is_used = True
+            record.save(update_fields=["is_used"])
+            return Response(
+                {"detail": "Too many failed OTP attempts. Please request a new OTP."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if record.code != otp:
+            record.attempts += 1
+            record.save(update_fields=["attempts"])
+            remaining = MAX_OTP_ATTEMPTS - record.attempts
+            if remaining <= 0:
+                record.is_used = True
+                record.save(update_fields=["is_used"])
+                return Response(
+                    {"detail": "Too many failed OTP attempts. Please request a new OTP."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            return Response(
+                {"detail": f"Invalid OTP. {remaining} attempt(s) remaining."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record.is_used = True
+        record.save(update_fields=["is_used"])
+        return Response(
+            {
+                "user": UserSerializer(user).data,
+                "tokens": _issue_tokens_for_user(user),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 class LoginView(APIView):
-    """Authenticate by email and password and return JWT tokens."""
+    """Authenticate by email and password and return JWT tokens (legacy endpoint)."""
 
     permission_classes = [AllowAny]
 
@@ -175,6 +334,29 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data["user"]
+        return Response(
+            {
+                "user": UserSerializer(user).data,
+                "tokens": _issue_tokens_for_user(user),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AdminLoginView(APIView):
+    """Authenticate an admin by email and password."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        if user.role != User.Role.ADMIN:
+            return Response(
+                {"detail": "Admin account required."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         return Response(
             {
                 "user": UserSerializer(user).data,
@@ -253,13 +435,18 @@ class RequestSignupOTPView(APIView):
         data = serializer.validated_data
 
         otp_code = f"{secrets.randbelow(1_000_000):06d}"
-        EmailOTP.objects.filter(email=data["email"], is_used=False).update(is_used=True)
+        EmailOTP.objects.filter(
+            email=data["email"],
+            purpose=EmailOTP.Purpose.SIGNUP,
+            is_used=False,
+        ).update(is_used=True)
         record = EmailOTP.objects.create(
             email=data["email"],
             code=otp_code,
             full_name=data["full_name"],
             phone=data["phone"],
             password_hash=make_password(data["password"]),
+            purpose=EmailOTP.Purpose.SIGNUP,
             expires_at=timezone.now() + timedelta(minutes=OTP_EXPIRY_MINUTES),
         )
 
@@ -309,7 +496,11 @@ class VerifySignupOTPView(APIView):
             )
 
         record = (
-            EmailOTP.objects.filter(email=email, is_used=False)
+            EmailOTP.objects.filter(
+                email=email,
+                purpose=EmailOTP.Purpose.SIGNUP,
+                is_used=False,
+            )
             .order_by("-created_at")
             .first()
         )

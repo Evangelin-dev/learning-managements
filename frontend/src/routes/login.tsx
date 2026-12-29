@@ -10,10 +10,11 @@ import { Logo } from "@/components/site/Logo";
 import {
   confirmPasswordResetOtpRequest,
   getDashboardPathForRole,
-  loginRequest,
   requestPasswordResetOtpRequest,
+  requestLoginOtpRequest,
   requestSignupOtpRequest,
   useAuth,
+  verifyLoginOtpRequest,
   verifySignupOtpRequest,
 } from "@/lib/auth";
 import { images } from "@/lib/data";
@@ -38,7 +39,8 @@ function Login() {
   const [tab, setTab] = useState("login");
 
   const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
+  const [loginOtpSent, setLoginOtpSent] = useState(false);
+  const [loginOtp, setLoginOtp] = useState("");
 
   const [signupName, setSignupName] = useState("");
   const [signupPhone, setSignupPhone] = useState("");
@@ -85,18 +87,36 @@ function Login() {
     }
   };
 
-  const handleLogin = async (e: FormEvent) => {
+  const handleLogin = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      await requestLoginOtpRequest(loginEmail.trim());
+      setLoginOtpSent(true);
+      setLoginOtp("");
+      toast.success("Login OTP sent to your email.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Login failed.";
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      const session = await loginRequest({
+      const session = await verifyLoginOtpRequest({
         email: loginEmail.trim(),
-        password: loginPassword,
+        otp: loginOtp.trim(),
       });
       navigate({ to: getDashboardPathForRole(session.user.role), replace: true });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Login failed.";
+      const msg = err instanceof Error ? err.message : "Login OTP verification failed.";
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -179,7 +199,9 @@ function Login() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {tab === "login"
-              ? "Sign in with your email and password to continue."
+              ? loginOtpSent
+                ? `Enter the 6-digit OTP sent to ${loginEmail.trim()}.`
+                : "Sign in securely with a one-time code sent to your email."
               : otpSent
                 ? `Enter the 6-digit OTP sent to ${signupEmail.trim()}.`
                 : "Sign up as a student to start learning."}
@@ -200,38 +222,79 @@ function Login() {
               <TabsTrigger value="signup">Sign up</TabsTrigger>
             </TabsList>
             <TabsContent value="login">
-              <form onSubmit={handleLogin} className="mt-4 space-y-4">
-                <div>
-                  <Label className="mb-1.5 block text-[#001C3C]">Email</Label>
-                  <Input
-                    type="email"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="name@example.com"
-                    autoComplete="email"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label className="mb-1.5 block text-[#001C3C]">Password</Label>
-                  <Input
-                    type="password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    required
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-[#0056B3] hover:bg-[#004494]"
-                  size="lg"
-                >
-                  {submitting ? "Signing in..." : "Login"}
-                </Button>
-              </form>
+              {!loginOtpSent ? (
+                <form onSubmit={handleLogin} className="mt-4 space-y-4">
+                  <div>
+                    <Label className="mb-1.5 block text-[#001C3C]">Email</Label>
+                    <Input
+                      type="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      placeholder="name@example.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full bg-[#0056B3] hover:bg-[#004494]"
+                    size="lg"
+                  >
+                    {submitting ? "Sending OTP..." : "Send Login OTP"}
+                  </Button>
+                </form>
+              ) : (
+                <form onSubmit={handleVerifyLoginOtp} className="mt-4 space-y-4">
+                  <div className="rounded-xl border border-[#2EC4CC] bg-gradient-to-b from-[#F8FBFD] to-[#D6F5F6]/50 p-4">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0056B3]">
+                      <MailCheck className="h-4 w-4 text-[#2EC4CC]" />
+                      <span>6-Digit Login OTP</span>
+                    </div>
+                    <Input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={loginOtp}
+                      onChange={(e) => setLoginOtp(e.target.value.replace(/\D/g, ""))}
+                      placeholder="000000"
+                      className="mt-3 h-12 border-2 border-[#2EC4CC] bg-white text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#001C3C] focus-visible:ring-[#0056B3]"
+                      required
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    disabled={submitting || loginOtp.length !== 6}
+                    className="w-full bg-[#0056B3] hover:bg-[#004494]"
+                    size="lg"
+                  >
+                    {submitting ? "Verifying..." : "Verify & Login"}
+                  </Button>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => {
+                        setLoginOtpSent(false);
+                        setLoginOtp("");
+                        setErrorMsg(null);
+                      }}
+                      className="font-medium text-[#4A5B6E] hover:text-[#001C3C] hover:underline"
+                    >
+                      Change email
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleLogin}
+                      className="inline-flex items-center gap-1 font-semibold text-[#0056B3] hover:underline"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                      Resend OTP
+                    </button>
+                  </div>
+                </form>
+              )}
 
               <div className="mt-4 border-t border-border pt-3">
                 <button
