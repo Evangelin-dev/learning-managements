@@ -8,6 +8,7 @@ type Props = {
   hlsSrc?: string;
   captionsVtt?: string;
   watermarkEmail?: string;
+  autoPlay?: boolean;
   onEnded?: () => void;
 };
 
@@ -41,7 +42,7 @@ function parseVtt(vtt?: string): Cue[] {
   return cues;
 }
 
-export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, onEnded }: Props) {
+export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, autoPlay = false, onEnded }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -195,6 +196,7 @@ export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, o
           <video
             ref={ref}
             src={hlsSrc ? undefined : src}
+            autoPlay={autoPlay}
             controlsList="nodownload"
             disablePictureInPicture
             onContextMenu={(e) => e.preventDefault()}

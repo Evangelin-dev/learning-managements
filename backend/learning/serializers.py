@@ -19,6 +19,10 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "total_lessons",
             "access_status",
             "expires_label",
+            "expires_at",
+            "disclaimer_accepted",
+            "disclaimer_accepted_at",
+            "disclaimer_version",
             "enrolled_at",
             "updated_at",
         ]
@@ -47,6 +51,9 @@ class PaymentOrderSerializer(serializers.ModelSerializer):
             "status",
             "method",
             "transaction_id",
+            "disclaimer_accepted",
+            "disclaimer_accepted_at",
+            "disclaimer_version",
             "created_at",
         ]
 
@@ -97,6 +104,9 @@ class AdminPaymentOrderSerializer(serializers.ModelSerializer):
             "status",
             "method",
             "transaction_id",
+            "disclaimer_accepted",
+            "disclaimer_accepted_at",
+            "disclaimer_version",
             "created_at",
         ]
         read_only_fields = ["id", "order_id", "user", "user_name", "user_email", "created_at"]
@@ -135,6 +145,7 @@ class AdminSupportTicketSerializer(serializers.ModelSerializer):
 
 class AccessKeySerializer(serializers.ModelSerializer):
     used_by_email = serializers.CharField(source="used_by.email", read_only=True, default="")
+    used_by_name = serializers.CharField(source="used_by.full_name", read_only=True, default="")
 
     class Meta:
         model = AccessKey
@@ -145,6 +156,10 @@ class AccessKeySerializer(serializers.ModelSerializer):
             "course_title",
             "is_used",
             "used_by_email",
+            "used_by_name",
             "used_at",
+            "disclaimer_accepted",
+            "disclaimer_accepted_at",
+            "disclaimer_version",
             "created_at",
         ]

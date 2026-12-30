@@ -18,6 +18,10 @@ export type EnrollmentItem = {
   total_lessons: number;
   access_status: "active" | "revoked" | "expired";
   expires_label: string;
+  expires_at?: string | null;
+  disclaimer_accepted: boolean;
+  disclaimer_accepted_at?: string | null;
+  disclaimer_version?: string;
   enrolled_at: string;
   updated_at: string;
 };
@@ -32,6 +36,9 @@ export type PaymentOrderItem = {
   status: "paid" | "pending" | "failed" | "refunded" | "cancelled";
   method: string;
   transaction_id: string;
+  disclaimer_accepted: boolean;
+  disclaimer_accepted_at?: string | null;
+  disclaimer_version?: string;
   created_at: string;
 };
 
@@ -222,9 +229,15 @@ export async function updateProfileRequest(payload: {
 
 export function redeemAccessKey(
   code: string,
+  disclaimerAccepted = true,
+  disclaimerVersion = "1.0",
 ): Promise<{ detail: string; course_id: string; course_title: string }> {
   return authFetch("/api/learning/redeem-key/", {
     method: "POST",
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({
+      code,
+      disclaimer_accepted: disclaimerAccepted,
+      disclaimer_version: disclaimerVersion,
+    }),
   });
 }

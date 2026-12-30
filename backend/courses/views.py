@@ -13,6 +13,7 @@ from django.core import signing
 from django.db.models import Q
 from django.http import StreamingHttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -59,8 +60,22 @@ def _is_admin(user) -> bool:
             or user.is_superuser
             or user.role == User.Role.ADMIN
         )
+
     )
 
+def _has_access(user, course) -> bool:
+    Enrollment.objects.filter(
+        user=user,
+        course_id=course.slug,
+        access_status=Enrollment.AccessStatus.ACTIVE,
+        expires_at__lte=timezone.now(),
+    ).update(
+        access_status=Enrollment.AccessStatus.EXPIRED,
+        expires_label="Expired",
+    )
+    return _is_admin(user) or Enrollment.objects.active().filter(
+        user=user, course_id=course.slug
+    ).exists()
 
 def _get_flagship_course():
     """
@@ -218,14 +233,7 @@ class CourseDetailView(APIView):
                 ).values_list("lesson_id", flat=True)
             )
 
-            if _is_admin(request.user):
-                is_enrolled = True
-            else:
-                is_enrolled = Enrollment.objects.filter(
-                    user=request.user,
-                    course_id=course.slug,
-                    access_status=Enrollment.AccessStatus.ACTIVE,
-                ).exists()
+            is_enrolled = _has_access(request.user, course)
 
         serializer = CourseSerializer(
             course,
@@ -295,11 +303,7 @@ class LessonVideoStreamView(APIView):
             course.status != Course.Status.PUBLISHED
             or not video.lesson.is_published
             or not video.is_published
-            or not Enrollment.objects.filter(
-                user=user,
-                course_id=course.slug,
-                access_status=Enrollment.AccessStatus.ACTIVE,
-            ).exists()
+            or not _has_access(user, course)
         ):
             return Response(
                 {
@@ -622,6 +626,10 @@ class MarkLessonCompleteView(APIView):
             is_published=True,
         )
 
+        if not _has_access(request.user, lesson.course):
+          return Response({"detail": "Course access expired."}, status=403)
+        
+
         progress_obj, _ = LessonProgress.objects.get_or_create(
             user=request.user,
             lesson=lesson,
@@ -747,6 +755,9 @@ class LessonDoubtListCreateView(APIView):
             pk=lesson_id,
         )
 
+        if not _has_access(request.user, lesson.course):
+            return Response({"detail": "Course access expired."}, status=403)
+        
         question = str(
             request.data.get("question", "")
         ).strip()
@@ -791,6 +802,9 @@ class DoubtReplyCreateView(APIView):
             ),
             pk=thread_id,
         )
+        
+        if not _has_access(request.user, thread.lesson.course):
+            return Response({"detail": "Course access expired."}, status=403)
 
         is_instructor = _is_admin(request.user)
 

@@ -21,6 +21,15 @@ import {
 import { fetchAdminOrders, type AdminOrderItem } from "@/lib/admin";
 import { formatDate, formatPrice } from "@/lib/data";
 
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export const Route = createFileRoute("/admin/orders/")({
   head: () => ({ meta: [{ title: "Orders — Admin" }] }),
   component: AdminOrdersPage,
@@ -82,6 +91,7 @@ function AdminOrdersPage() {
                 <TableHead>Course</TableHead>
                 <TableHead>Amount</TableHead>
                 <TableHead>Method</TableHead>
+                <TableHead>Disclaimer</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead className="pr-5">Status</TableHead>
               </TableRow>
@@ -105,6 +115,20 @@ function AdminOrdersPage() {
                   <TableCell>{o.course_title}</TableCell>
                   <TableCell>{formatPrice(o.amount)}</TableCell>
                   <TableCell>{o.method}</TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {o.disclaimer_accepted ? (
+                      <span className="block text-xs">
+                        <span className="font-medium text-success">Accepted · v{o.disclaimer_version}</span>
+                        {o.disclaimer_accepted_at && (
+                          <span className="block text-muted-foreground">
+                            {formatDateTime(o.disclaimer_accepted_at)}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Not recorded</span>
+                    )}
+                  </TableCell>
                   <TableCell className="whitespace-nowrap">{formatDate(o.created_at)}</TableCell>
                   <TableCell className="pr-5">
                     <StatusBadge status={o.status} />

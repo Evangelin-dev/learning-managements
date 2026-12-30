@@ -259,7 +259,7 @@ function Home() {
                 {publishedLessons.length}{" "}
                 {publishedLessons.length === 1 ? "lesson" : "lessons"}
               </span>
-              <span>Self-paced · Lifetime access</span>
+              <span>Self-paced · 1 year access</span>
               {videos.length > 0 && (
                 <span>
                   {videos.length} {videos.length === 1 ? "video" : "videos"}

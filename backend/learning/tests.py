@@ -2,8 +2,10 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
+from django.utils import timezone
+from datetime import timedelta
 
-from learning.models import Enrollment, PaymentOrder
+from learning.models import AccessKey, Enrollment, PaymentOrder
 
 User = get_user_model()
 
@@ -73,3 +75,65 @@ class LearningApiTests(APITestCase):
         tickets = self.client.get(reverse("learning:support"))
         self.assertEqual(tickets.status_code, status.HTTP_200_OK)
         self.assertEqual(len(tickets.data), 1)
+
+    def test_expired_enrollment_is_hidden_and_revoked(self):
+        enrollment = Enrollment.objects.create(
+            user=self.user,
+            course_id="ai-agentic",
+            course_title="Share Market Mastery",
+        )
+        enrollment.expires_at = timezone.now() - timedelta(days=1)
+        enrollment.save(update_fields=["expires_at"])
+
+        Enrollment.objects.active()
+        enrollment.refresh_from_db()
+        self.assertEqual(enrollment.access_status, Enrollment.AccessStatus.EXPIRED)
+        self.assertEqual(enrollment.expires_label, "Expired")
+
+        response = self.client.get(reverse("learning:enrollments"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [])
+
+    def test_disclaimer_is_mandatory_for_access_key_redemption(self):
+        key = AccessKey.objects.create(
+            code="VLY-TEST-KEY",
+            course_id="ai-agentic",
+            course_title="Share Market Mastery",
+        )
+
+        response = self.client.post(
+            reverse("learning:redeem-key"),
+            {"code": key.code, "disclaimer_accepted": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_disclaimer_acceptance_is_stored_on_redemption(self):
+        key = AccessKey.objects.create(
+            code="VLY-TEST-KEY",
+            course_id="ai-agentic",
+            course_title="Share Market Mastery",
+        )
+
+        response = self.client.post(
+            reverse("learning:redeem-key"),
+            {
+                "code": key.code,
+                "disclaimer_accepted": True,
+                "disclaimer_version": "1.0",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        key.refresh_from_db()
+        enrollment = Enrollment.objects.get(user=self.user, course_id="ai-agentic")
+        order = PaymentOrder.objects.get(user=self.user, course_id="ai-agentic")
+
+        self.assertTrue(key.disclaimer_accepted)
+        self.assertIsNotNone(key.disclaimer_accepted_at)
+        self.assertEqual(key.disclaimer_version, "1.0")
+        self.assertTrue(enrollment.disclaimer_accepted)
+        self.assertIsNotNone(enrollment.disclaimer_accepted_at)
+        self.assertTrue(order.disclaimer_accepted)
+        self.assertIsNotNone(order.disclaimer_accepted_at)

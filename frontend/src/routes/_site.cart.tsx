@@ -104,7 +104,7 @@ function CartPage() {
                   {item.lessons !== undefined && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4A5B6E]">
                       <PlayCircle className="h-3.5 w-3.5 text-[#007C89]" />
-                      {item.lessons} lessons · Lifetime access
+                      {item.lessons} lessons · 1 year access
                     </p>
                   )}
 
