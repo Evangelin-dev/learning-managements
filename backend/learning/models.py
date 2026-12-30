@@ -1,6 +1,25 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
+from datetime import timedelta
 
+
+class EnrollmentQuerySet(models.QuerySet):
+    def active(self):
+        now = timezone.now()
+        self.filter(
+            access_status="active",
+            expires_at__isnull=False,
+            expires_at__lte=now,
+        ).update(
+            access_status="expired",
+            expires_label="Expired",
+        )
+        return self.filter(
+            access_status="active",
+            expires_at__isnull=False,
+            expires_at__gt=now,
+        )
 
 class Enrollment(models.Model):
     """Course enrollment and learning progress for a student."""
@@ -25,9 +44,25 @@ class Enrollment(models.Model):
         choices=AccessStatus.choices,
         default=AccessStatus.ACTIVE,
     )
-    expires_label = models.CharField(max_length=50, default="Lifetime")
+    expires_label = models.CharField(max_length=50, default="1 Year")
+    expires_at = models.DateTimeField(null=True, blank=True)
+    disclaimer_accepted = models.BooleanField(default=False)
+    disclaimer_accepted_at = models.DateTimeField(null=True, blank=True)
+    disclaimer_version = models.CharField(max_length=20, blank=True, default="")
     enrolled_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    objects = EnrollmentQuerySet.as_manager()
+
+    def save(self, *args, **kwargs):
+        if self.access_status == self.AccessStatus.ACTIVE:
+            if not self.expires_at:
+                self.expires_at = timezone.now() + timedelta(days=365)
+            self.expires_label = "1 Year"
+            if kwargs.get("update_fields"):
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"expires_at", "expires_label"}
+        elif self.access_status == self.AccessStatus.EXPIRED:
+            self.expires_label = "Expired"
+        super().save(*args, **kwargs)
 
     class Meta:
         unique_together = ("user", "course_id")
@@ -64,6 +99,9 @@ class PaymentOrder(models.Model):
     )
     method = models.CharField(max_length=30, default="UPI")
     transaction_id = models.CharField(max_length=60, blank=True, default="")
+    disclaimer_accepted = models.BooleanField(default=False)
+    disclaimer_accepted_at = models.DateTimeField(null=True, blank=True)
+    disclaimer_version = models.CharField(max_length=20, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -106,6 +144,7 @@ class SupportTicket(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    
 
     class Meta:
         ordering = ["-created_at"]
@@ -129,6 +168,9 @@ class AccessKey(models.Model):
         related_name="redeemed_keys",
     )
     used_at = models.DateTimeField(null=True, blank=True)
+    disclaimer_accepted = models.BooleanField(default=False)
+    disclaimer_accepted_at = models.DateTimeField(null=True, blank=True)
+    disclaimer_version = models.CharField(max_length=20, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

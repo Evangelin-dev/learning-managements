@@ -140,7 +140,7 @@ export function PaymentModal({
 
     setStep("processing");
     try {
-      await redeemAccessKey(accessKey.trim());
+      await redeemAccessKey(accessKey.trim(), true, DISCLAIMER_VERSION);
       setStep("success");
       onSuccess?.();
     } catch (err) {
@@ -234,7 +234,7 @@ export function PaymentModal({
                     </p>
 
                     <p className="text-[11px] text-slate-500">
-                      Online Course · Lifetime Access
+                      Online Course · 1 Year Access
                     </p>
                   </div>
 

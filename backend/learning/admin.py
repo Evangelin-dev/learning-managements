@@ -5,7 +5,7 @@ from learning.models import Enrollment, PaymentOrder, SupportTicket
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
-    list_display = ("user", "course_id", "progress", "access_status", "enrolled_at")
+    list_display = ("user", "course_id", "progress", "access_status", "expires_at", "enrolled_at")
     list_filter = ("access_status",)
     search_fields = ("user__email", "course_id", "course_title")
 

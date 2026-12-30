@@ -1,4 +1,5 @@
 import secrets
+from datetime import timedelta
 from django.db.models import Avg, Q
 from django.utils import timezone
 from rest_framework import generics, status
@@ -25,7 +26,8 @@ class DashboardOverviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        enrollments = Enrollment.objects.filter(user=request.user)
+        Enrollment.objects.active()
+        enrollments = Enrollment.objects.active().filter(user=request.user)
         orders = PaymentOrder.objects.filter(user=request.user)
         open_tickets = SupportTicket.objects.filter(
             user=request.user,
@@ -57,10 +59,16 @@ class EnrollmentListView(generics.ListAPIView):
     def get_queryset(self):
         from courses.models import Course
 
+        Enrollment.objects.active()
         existing_slugs = set(Course.objects.values_list("slug", flat=True))
         existing_ids = {str(pk) for pk in Course.objects.values_list("id", flat=True)}
         valid_keys = existing_slugs | existing_ids
-        return Enrollment.objects.filter(user=self.request.user, course_id__in=valid_keys)
+        return Enrollment.objects.filter(
+            user=self.request.user,
+            course_id__in=valid_keys,
+            access_status=Enrollment.AccessStatus.ACTIVE,
+            expires_at__gt=timezone.now(),
+        )
 
 
 class PaymentHistoryListView(generics.ListAPIView):
@@ -170,6 +178,12 @@ class RedeemAccessKeyView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
+        if request.data.get("disclaimer_accepted") is not True:
+            return Response(
+                {"detail": "You must accept the course disclaimer before unlocking."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         raw_code = str(request.data.get("code", "")).strip().upper()
         if not raw_code:
             return Response({"detail": "Access key is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -187,7 +201,19 @@ class RedeemAccessKeyView(APIView):
         key.is_used = True
         key.used_by = request.user
         key.used_at = timezone.now()
-        key.save(update_fields=["is_used", "used_by", "used_at"])
+        disclaimer_accepted_at = timezone.now()
+        disclaimer_version = str(request.data.get("disclaimer_version", "1.0")).strip() or "1.0"
+        key.disclaimer_accepted = True
+        key.disclaimer_accepted_at = disclaimer_accepted_at
+        key.disclaimer_version = disclaimer_version
+        key.save(update_fields=[
+            "is_used",
+            "used_by",
+            "used_at",
+            "disclaimer_accepted",
+            "disclaimer_accepted_at",
+            "disclaimer_version",
+        ])
 
         enrollment, _ = Enrollment.objects.get_or_create(
             user=request.user,
@@ -196,11 +222,34 @@ class RedeemAccessKeyView(APIView):
                 "course_title": key.course_title,
                 "total_lessons": total_lessons,
                 "access_status": Enrollment.AccessStatus.ACTIVE,
+                "expires_at": timezone.now() + timedelta(days=365),
+                "expires_label": "1 Year",
+                "disclaimer_accepted": True,
+                "disclaimer_accepted_at": disclaimer_accepted_at,
+                "disclaimer_version": disclaimer_version,
             },
         )
-        if enrollment.access_status != Enrollment.AccessStatus.ACTIVE:
-            enrollment.access_status = Enrollment.AccessStatus.ACTIVE
-            enrollment.save(update_fields=["access_status"])
+        enrollment.course_title = key.course_title
+        enrollment.total_lessons = total_lessons
+        enrollment.access_status = Enrollment.AccessStatus.ACTIVE
+        enrollment.expires_at = timezone.now() + timedelta(days=365)
+        enrollment.expires_label = "1 Year"
+        enrollment.disclaimer_accepted = True
+        enrollment.disclaimer_accepted_at = disclaimer_accepted_at
+        enrollment.disclaimer_version = disclaimer_version
+        enrollment.save(
+            update_fields=[
+                "course_title",
+                "total_lessons",
+                "access_status",
+                "expires_at",
+                "expires_label",
+                "disclaimer_accepted",
+                "disclaimer_accepted_at",
+                "disclaimer_version",
+                "updated_at",
+            ]
+        )
 
         PaymentOrder.objects.create(
             order_id=f"KEY-{secrets.token_hex(3).upper()}",
@@ -211,6 +260,9 @@ class RedeemAccessKeyView(APIView):
             status=PaymentOrder.Status.PAID,
             method="Access Key",
             transaction_id=key.code,
+            disclaimer_accepted=True,
+            disclaimer_accepted_at=disclaimer_accepted_at,
+            disclaimer_version=disclaimer_version,
         )
 
         return Response(

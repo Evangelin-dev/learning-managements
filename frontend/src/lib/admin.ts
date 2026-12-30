@@ -518,7 +518,11 @@ export type AccessKeyItem = {
   course_title: string;
   is_used: boolean;
   used_by_email: string;
+  used_by_name: string;
   used_at: string | null;
+  disclaimer_accepted: boolean;
+  disclaimer_accepted_at: string | null;
+  disclaimer_version: string;
   created_at: string;
 };
 

@@ -144,7 +144,7 @@ function CourseDetail() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/80 sm:text-lg sm:leading-normal">{course.subtitle}</p>
             <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
               <span>{lessonCount(course)} lessons</span>
-              <span>Self-paced · Lifetime access</span>
+              <span>Self-paced · 1 year access</span>
             </p>
           </div>
         </div>

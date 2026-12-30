@@ -20,6 +20,15 @@ import {
 } from "@/lib/admin";
 import { formatDate } from "@/lib/data";
 
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export const Route = createFileRoute("/admin/access-keys")({
   head: () => ({ meta: [{ title: "Access Keys — Admin" }] }),
   component: AdminAccessKeysPage,
@@ -115,8 +124,20 @@ function AdminAccessKeysPage() {
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Course: {k.course_title} · Created {formatDate(k.created_at)}
-                  {k.is_used && k.used_by_email ? ` · Redeemed by ${k.used_by_email}` : ""}
+                  {k.is_used && k.used_by_name
+                    ? ` · Redeemed by ${k.used_by_name} (${k.used_by_email})`
+                    : k.is_used && k.used_by_email
+                      ? ` · Redeemed by ${k.used_by_email}`
+                      : ""}
                 </p>
+                {k.is_used && k.disclaimer_accepted && (
+                  <p className="mt-1 text-xs font-medium text-success">
+                    Disclaimer accepted · v{k.disclaimer_version} ·{" "}
+                    {k.disclaimer_accepted_at
+                      ? formatDateTime(k.disclaimer_accepted_at)
+                      : "Date/time unavailable"}
+                  </p>
+                )}
               </div>
               <StatusBadge status={k.is_used ? "inactive" : "active"} />
             </div>

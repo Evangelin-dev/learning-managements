@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCourse } from "@/lib/data";
 import { fetchEnrollments, redeemAccessKey, type EnrollmentItem } from "@/lib/learning";
+import { CourseDisclaimer } from "@/components/site/CourseDisclaimer";
 
 export const Route = createFileRoute("/dashboard/courses")({
   head: () => ({ meta: [{ title: "My Courses — Vilaiyosai" }] }),
@@ -20,6 +21,7 @@ function MyCoursesPage() {
   const [q, setQ] = useState("");
   const [accessKey, setAccessKey] = useState("");
   const [redeeming, setRedeeming] = useState(false);
+  const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -35,12 +37,17 @@ function MyCoursesPage() {
 
   const handleRedeem = async (e: FormEvent) => {
     e.preventDefault();
+    if (!disclaimerAccepted) {
+      toast.error("Please accept the disclaimer before unlocking this course.");
+      return;
+    }
     if (!accessKey.trim()) return;
     setRedeeming(true);
     try {
-      const res = await redeemAccessKey(accessKey.trim());
+      const res = await redeemAccessKey(accessKey.trim(), true, "1.0");
       toast.success(`${res.course_title} unlocked!`);
       setAccessKey("");
+      setDisclaimerAccepted(false);
       load();
       navigate({ to: "/learn/$courseId", params: { courseId: res.course_id } });
     } catch (err) {
@@ -60,18 +67,29 @@ function MyCoursesPage() {
 
       <form
         onSubmit={handleRedeem}
-        className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-4 shadow-soft"
+        className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-soft"
       >
-        <KeyRound className="h-4 w-4 text-primary" />
-        <Input
-          value={accessKey}
-          onChange={(e) => setAccessKey(e.target.value)}
-          placeholder="Have an access key? Enter VLY-XXXX-XXXX"
-          className="max-w-xs bg-surface font-mono uppercase"
+        <div className="flex flex-wrap items-center gap-2">
+          <KeyRound className="h-4 w-4 text-primary" />
+          <Input
+            value={accessKey}
+            onChange={(e) => setAccessKey(e.target.value)}
+            placeholder="Have an access key? Enter VLY-XXXX-XXXX"
+            className="max-w-xs bg-surface font-mono uppercase"
+          />
+          <Button
+            type="submit"
+            size="sm"
+            disabled={redeeming || !accessKey.trim() || !disclaimerAccepted}
+          >
+            {redeeming ? "Unlocking..." : "Unlock Course"}
+          </Button>
+        </div>
+        <CourseDisclaimer
+          id="dashboard-course-disclaimer"
+          checked={disclaimerAccepted}
+          onCheckedChange={setDisclaimerAccepted}
         />
-        <Button type="submit" size="sm" disabled={redeeming || !accessKey.trim()}>
-          {redeeming ? "Unlocking..." : "Unlock Course"}
-        </Button>
       </form>
 
       <div className="relative max-w-sm">

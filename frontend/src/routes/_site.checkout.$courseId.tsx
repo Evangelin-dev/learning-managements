@@ -86,7 +86,7 @@ function CheckoutPage() {
     }
     setSubmitting(true);
     try {
-      const res = await redeemAccessKey(accessKey.trim());
+      const res = await redeemAccessKey(accessKey.trim(), true, "1.0");
       toast.success(`${res.course_title} unlocked!`);
       navigate({ to: "/learn/$courseId", params: { courseId: res.course_id } });
     } catch (err) {
@@ -122,7 +122,7 @@ function CheckoutPage() {
               />
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
-              Once redeemed, this course is unlocked in your dashboard with lifetime access.
+              Once redeemed, this course is unlocked in your dashboard for 1 year.
             </p>
           </div>
           <CourseDisclaimer

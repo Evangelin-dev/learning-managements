@@ -7,6 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Eye,
+  EyeOff,
   MessageSquarePlus,
   PlayCircle,
   Send,
@@ -52,6 +54,8 @@ function CoursePlayerPage() {
   const [doubts, setDoubts] = useState<DoubtThreadItem[]>([]);
 
   const [askOpen, setAskOpen] = useState(false);
+  const [doubtsOpen, setDoubtsOpen] = useState(true);
+  const [autoPlayNext, setAutoPlayNext] = useState(false);
   const [question, setQuestion] = useState("");
   const [replyText, setReplyText] = useState<Record<number, string>>({});
   const [replyLink, setReplyLink] = useState<Record<number, string>>({});
@@ -81,11 +85,30 @@ function CoursePlayerPage() {
 
   useEffect(() => {
     if (!activeLesson) return;
+    setAskOpen(false);
+    setDoubtsOpen(true);
+    setAutoPlayNext(false);
     fetch(`${API_BASE_URL}/api/courses/lessons/${activeLesson.id}/doubts/`)
       .then((r) => (r.ok ? r.json() : []))
       .then(setDoubts)
       .catch(() => setDoubts([]));
   }, [activeLesson?.id]);
+
+  const toggleAskDoubt = () => {
+    setAskOpen((isOpen) => {
+      const nextOpen = !isOpen;
+      if (nextOpen) {
+        setTimeout(() => {
+          document.getElementById("lesson-doubt-form")?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
+          document.querySelector<HTMLTextAreaElement>("#lesson-doubt-form textarea")?.focus();
+        }, 100);
+      }
+      return nextOpen;
+    });
+  };
 
   const isVideoDone = (lesson: LessonItem, videoId: number) =>
     lesson.is_completed || watchedVideoIds.has(videoId);
@@ -96,6 +119,7 @@ function CoursePlayerPage() {
   const selectVideo = (lessonId: number, videoIndex: number) => {
     setActiveLessonId(lessonId);
     setActiveVideoIndex(videoIndex);
+    setAutoPlayNext(false);
   };
 
   const handleVideoEnded = async () => {
@@ -109,8 +133,10 @@ function CoursePlayerPage() {
 
       const remaining = activeLesson.videos.filter((v) => !watchedRef.current.has(v.id));
       if (remaining.length > 0) {
-        const nextIdx = activeLesson.videos.findIndex((v) => !watchedRef.current.has(v.id));
-        if (nextIdx !== -1) setActiveVideoIndex(nextIdx);
+        if (activeVideoIndex + 1 < totalVideos) {
+          setAutoPlayNext(true);
+          setActiveVideoIndex((index) => Math.min(index + 1, totalVideos - 1));
+        }
         toast.info(
           `Video done. ${remaining.length} more ${remaining.length === 1 ? "video" : "videos"} left in this lesson.`,
         );
@@ -270,22 +296,35 @@ function CoursePlayerPage() {
             </Button>
             <h1 className="truncate text-sm font-semibold sm:text-base">{displayTitle}</h1>
           </div>
+          
           {activeLesson && (
-            <Button
-              variant={activeLesson.is_bookmarked ? "default" : "outline"}
-              size="sm"
-              onClick={handleToggleBookmark}
-              title="Save this lesson so you can find it quickly later"
-              aria-pressed={!!activeLesson.is_bookmarked}
-            >
-              {activeLesson.is_bookmarked ? (
-                <BookmarkCheck className="mr-1.5 h-4 w-4" />
-              ) : (
-                <Bookmark className="mr-1.5 h-4 w-4" />
-              )}
-              {activeLesson.is_bookmarked ? "Saved" : "Save lesson"}
-            </Button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button
+                variant={activeLesson.is_bookmarked ? "default" : "outline"}
+                size="sm"
+                onClick={handleToggleBookmark}
+                title="Save this lesson so you can find it quickly later"
+                aria-pressed={!!activeLesson.is_bookmarked}
+              >
+                {activeLesson.is_bookmarked ? (
+                  <BookmarkCheck className="mr-1.5 h-4 w-4" />
+                ) : (
+                  <Bookmark className="mr-1.5 h-4 w-4" />
+                )}
+                {activeLesson.is_bookmarked ? "Saved" : "Save lesson"}
+              </Button>
+              <Button
+                size="sm"
+                onClick={toggleAskDoubt}
+                aria-expanded={askOpen}
+                aria-controls="lesson-doubt-form"
+              >
+                <MessageSquarePlus className="mr-1.5 h-4 w-4" />
+                Ask a Doubt
+              </Button>
+            </div>
           )}
+          
         </div>
       </header>
 
@@ -298,11 +337,12 @@ function CoursePlayerPage() {
             hlsSrc={activeVideo?.hls_src}
             captionsVtt={activeVideo?.captions_vtt}
             watermarkEmail={user?.email}
+            autoPlay={autoPlayNext}
             onEnded={handleVideoEnded}
           />
 
           {activeLesson && (
-            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft">
+            <div className="hidden space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft lg:block">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">
@@ -482,12 +522,25 @@ function CoursePlayerPage() {
         </aside>
 
           {activeLesson && (
-            <div className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              id="lesson-doubt-form"
+              className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-soft"
+            >
+              <div className="flex items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">Lesson Doubts &amp; Discussion</h2>
-                <Button size="sm" onClick={() => setAskOpen((v) => !v)}>
-                  <MessageSquarePlus className="mr-1.5 h-4 w-4" />
-                  Ask a Doubt
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setDoubtsOpen((isOpen) => !isOpen)}
+                  aria-expanded={doubtsOpen}
+                >
+                  {doubtsOpen ? (
+                    <EyeOff className="mr-1.5 h-4 w-4" />
+                  ) : (
+                    <Eye className="mr-1.5 h-4 w-4" />
+                  )}
+                  {doubtsOpen ? "Hide list" : "Show list"}
                 </Button>
               </div>
 
@@ -500,17 +553,30 @@ function CoursePlayerPage() {
                     placeholder="Ask your question about this lesson..."
                     required
                   />
-                  <Button type="submit" size="sm">
-                    Post Doubt
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button type="submit" size="sm">
+                      Post Doubt
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setQuestion("");
+                        setAskOpen(false);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
                 </form>
               )}
 
-              {doubts.length === 0 ? (
+              {doubtsOpen && doubts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No doubts asked yet. Click "Ask a Doubt" to start a conversation.
                 </p>
-              ) : (
+              ) : doubtsOpen ? (
                 <div className="space-y-4">
                   {doubts.map((thread) => {
                     const canReply = user && (user.role === "admin" || user.id === thread.student);
@@ -646,7 +712,7 @@ function CoursePlayerPage() {
                     );
                   })}
                 </div>
-              )}
+              ) : null}
             </div>
           )}
         </div>
