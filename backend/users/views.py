@@ -29,7 +29,14 @@ from users.serializers import (
 
 
 def _issue_tokens_for_user(user: User) -> dict[str, str]:
+    import uuid
+
+    sid = uuid.uuid4().hex
+    user.active_session_id = sid
+    user.save(update_fields=["active_session_id"])
     refresh = RefreshToken.for_user(user)
+    refresh["sid"] = sid
+    refresh.access_token["sid"] = sid
     return {
         "access": str(refresh.access_token),
         "refresh": str(refresh),

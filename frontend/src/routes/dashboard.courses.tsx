@@ -4,6 +4,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "@/lib/toast";
 import { EmptyState, PageHeader, StatusBadge } from "@/components/dashboard/common";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { getCourse } from "@/lib/data";
 import { fetchEnrollments, redeemAccessKey, type EnrollmentItem } from "@/lib/learning";
@@ -22,6 +29,7 @@ function MyCoursesPage() {
   const [accessKey, setAccessKey] = useState("");
   const [redeeming, setRedeeming] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
+  const [disclaimerOpen, setDisclaimerOpen] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -35,18 +43,21 @@ function MyCoursesPage() {
     load();
   }, []);
 
-  const handleRedeem = async (e: FormEvent) => {
+  const handleRedeem = (e: FormEvent) => {
     e.preventDefault();
-    if (!disclaimerAccepted) {
-      toast.error("Please accept the disclaimer before unlocking this course.");
-      return;
-    }
+    if (!accessKey.trim()) return;
+    setDisclaimerAccepted(true);
+    setDisclaimerOpen(true);
+  };
+
+  const confirmRedeem = async () => {
     if (!accessKey.trim()) return;
     setRedeeming(true);
     try {
       const res = await redeemAccessKey(accessKey.trim(), true, "1.0");
       toast.success(`${res.course_title} unlocked!`);
       setAccessKey("");
+      setDisclaimerOpen(false);
       setDisclaimerAccepted(false);
       load();
       navigate({ to: "/learn/$courseId", params: { courseId: res.course_id } });
@@ -67,30 +78,49 @@ function MyCoursesPage() {
 
       <form
         onSubmit={handleRedeem}
-        className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-soft"
+        className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-4 shadow-soft"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <KeyRound className="h-4 w-4 text-primary" />
-          <Input
-            value={accessKey}
-            onChange={(e) => setAccessKey(e.target.value)}
-            placeholder="Have an access key? Enter VLY-XXXX-XXXX"
-            className="max-w-xs bg-surface font-mono uppercase"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={redeeming || !accessKey.trim() || !disclaimerAccepted}
-          >
-            {redeeming ? "Unlocking..." : "Unlock Course"}
-          </Button>
-        </div>
-        <CourseDisclaimer
-          id="dashboard-course-disclaimer"
-          checked={disclaimerAccepted}
-          onCheckedChange={setDisclaimerAccepted}
+        <KeyRound className="h-4 w-4 text-primary" />
+        <Input
+          value={accessKey}
+          onChange={(e) => setAccessKey(e.target.value)}
+          placeholder="Have an access key? Enter VLY-XXXX-XXXX"
+          className="max-w-xs bg-surface font-mono uppercase"
         />
+        <Button type="submit" size="sm" disabled={redeeming || !accessKey.trim()}>
+          {redeeming ? "Unlocking..." : "Unlock Course"}
+        </Button>
       </form>
+
+      <Dialog open={disclaimerOpen} onOpenChange={(open) => !redeeming && setDisclaimerOpen(open)}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Course Disclaimer &amp; Agreement</DialogTitle>
+          </DialogHeader>
+          <CourseDisclaimer
+            id="dashboard-course-disclaimer"
+            checked={disclaimerAccepted}
+            onCheckedChange={setDisclaimerAccepted}
+          />
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={redeeming}
+              onClick={() => setDisclaimerOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={redeeming || !disclaimerAccepted}
+              onClick={confirmRedeem}
+            >
+              {redeeming ? "Unlocking..." : "Accept & Unlock"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="relative max-w-sm">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
