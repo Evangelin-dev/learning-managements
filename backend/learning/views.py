@@ -26,8 +26,15 @@ class DashboardOverviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        Enrollment.objects.active()
-        enrollments = Enrollment.objects.active().filter(user=request.user)
+        from courses.models import Course
+
+        existing_slugs = set(Course.objects.values_list("slug", flat=True))
+        existing_ids = {str(pk) for pk in Course.objects.values_list("id", flat=True)}
+        valid_keys = existing_slugs | existing_ids
+        enrollments = Enrollment.objects.active().filter(
+            user=request.user,
+            course_id__in=valid_keys,
+        )
         orders = PaymentOrder.objects.filter(user=request.user)
         open_tickets = SupportTicket.objects.filter(
             user=request.user,
