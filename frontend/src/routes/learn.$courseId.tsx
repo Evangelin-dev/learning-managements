@@ -97,7 +97,6 @@ function CoursePlayerPage() {
     if (!activeLesson) return;
     setAskOpen(false);
     setDoubtsOpen(true);
-    setAutoPlayNext(false);
     fetch(`${API_BASE_URL}/api/courses/lessons/${activeLesson.id}/doubts/`)
       .then((r) => (r.ok ? r.json() : []))
       .then(setDoubts)
@@ -132,20 +131,28 @@ function CoursePlayerPage() {
     setAutoPlayNext(false);
   };
 
+  const selectVideoIndex = (videoIndex: number) => {
+    setActiveVideoIndex(videoIndex);
+    setAutoPlayNext(false);
+  };
+
   const handleVideoEnded = async () => {
     if (!activeLesson) return;
 
-    if (activeVideo) {
-      // Ignore a repeat "ended" event for a video we already counted.
-      if (watchedRef.current.has(activeVideo.id)) return;
-      watchedRef.current.add(activeVideo.id);
-      setWatchedVideoIds(new Set(watchedRef.current));
+    if (!activeVideo || watchedRef.current.has(activeVideo.id)) return;
+    watchedRef.current.add(activeVideo.id);
+    setWatchedVideoIds(new Set(watchedRef.current));
 
-      const remaining = activeLesson.videos.filter((v) => !watchedRef.current.has(v.id));
+    if (!activeLesson.is_completed) {
+      const videos = activeLesson.videos;
+      const remaining = videos.filter((video) => !watchedRef.current.has(video.id));
       if (remaining.length > 0) {
-        if (activeVideoIndex + 1 < totalVideos) {
+        const nextIndex = Array.from({ length: videos.length - 1 }, (_, offset) =>
+          (activeVideoIndex + offset + 1) % videos.length,
+        ).find((index) => !watchedRef.current.has(videos[index].id));
+        if (nextIndex !== undefined) {
           setAutoPlayNext(true);
-          setActiveVideoIndex((index) => Math.min(index + 1, totalVideos - 1));
+          setActiveVideoIndex(nextIndex);
         }
         toast.info(
           `Video done. ${remaining.length} more ${remaining.length === 1 ? "video" : "videos"} left in this lesson.`,
@@ -154,30 +161,46 @@ function CoursePlayerPage() {
       }
     }
 
-    if (activeLesson.is_completed) return;
-
     const session = getStoredSession();
-    if (!session?.tokens?.access) return;
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/courses/lessons/${activeLesson.id}/complete/`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${session.tokens.access}` },
-      });
-      if (res.ok) {
+    let completionSaved = activeLesson.is_completed;
+    if (!activeLesson.is_completed && session?.tokens?.access) {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/courses/lessons/${activeLesson.id}/complete/`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.tokens.access}` },
+        });
+        if (!res.ok) throw new Error("Lesson completion request failed.");
+        completionSaved = true;
         setCourse((prev) =>
           prev
             ? {
               ...prev,
-              lessons: prev.lessons.map((l) =>
-                l.id === activeLesson.id ? { ...l, is_completed: true } : l,
+              lessons: prev.lessons.map((lesson) =>
+                lesson.id === activeLesson.id ? { ...lesson, is_completed: true } : lesson,
               ),
             }
             : prev,
         );
-        toast.success("All videos watched. Lesson completed!");
+      } catch {
+        toast.error("Couldn't save lesson completion. Please try again.");
       }
-    } catch {
-      // ignore
+    }
+
+    if (completionSaved) {
+      toast.success("All videos watched. Lesson completed!");
+    } else {
+      toast.info("All lesson videos finished. Moving to the next lesson.");
+    }
+
+    const activeLessonIndex =
+      course?.lessons.findIndex((lesson) => lesson.id === activeLesson.id) ?? -1;
+    const nextLesson = course?.lessons
+      .slice(activeLessonIndex + 1)
+      .find((lesson) => lesson.videos.length > 0);
+    if (nextLesson?.videos[0]) {
+      setAutoPlayNext(true);
+      setActiveLessonId(nextLesson.id);
+      setActiveVideoIndex(0);
     }
   };
 
@@ -348,6 +371,7 @@ function CoursePlayerPage() {
             captionsVtt={activeVideo?.captions_vtt}
             watermarkEmail={user?.email}
             autoPlay={autoPlayNext}
+            onPlay={() => setAutoPlayNext(false)}
             onEnded={handleVideoEnded}
           />
 
@@ -373,7 +397,7 @@ function CoursePlayerPage() {
                       size="sm"
                       variant="outline"
                       disabled={activeVideoIndex === 0}
-                      onClick={() => setActiveVideoIndex((i) => Math.max(0, i - 1))}
+                      onClick={() => selectVideoIndex(Math.max(0, activeVideoIndex - 1))}
                     >
                       <ChevronLeft className="mr-1 h-4 w-4" />
                       Previous
@@ -382,7 +406,7 @@ function CoursePlayerPage() {
                       size="sm"
                       variant="outline"
                       disabled={activeVideoIndex >= totalVideos - 1}
-                      onClick={() => setActiveVideoIndex((i) => Math.min(totalVideos - 1, i + 1))}
+                      onClick={() => selectVideoIndex(Math.min(totalVideos - 1, activeVideoIndex + 1))}
                     >
                       Next
                       <ChevronRight className="ml-1 h-4 w-4" />
@@ -426,7 +450,7 @@ function CoursePlayerPage() {
                         key={v.id}
                         size="sm"
                         variant={idx === activeVideoIndex ? "default" : "outline"}
-                        onClick={() => setActiveVideoIndex(idx)}
+                        onClick={() => selectVideoIndex(idx)}
                       >
                         {done ? (
                           <CheckCircle2 className="mr-1.5 h-3.5 w-3.5" />
