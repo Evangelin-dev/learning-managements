@@ -9,6 +9,7 @@ type Props = {
   captionsVtt?: string;
   watermarkEmail?: string;
   autoPlay?: boolean;
+  onPlay?: () => void;
   onEnded?: () => void;
 };
 
@@ -42,7 +43,7 @@ function parseVtt(vtt?: string): Cue[] {
   return cues;
 }
 
-export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, autoPlay = false, onEnded }: Props) {
+export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, autoPlay = false, onPlay, onEnded }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -209,7 +210,10 @@ export function VideoPlayer({ title, src, hlsSrc, captionsVtt, watermarkEmail, a
             onWaiting={() => setBuffering(true)}
             onLoadedData={() => setBuffering(false)}
             onCanPlay={() => setBuffering(false)}
-            onPlaying={() => setBuffering(false)}
+            onPlaying={() => {
+              setBuffering(false);
+              onPlay?.();
+            }}
             onTimeUpdate={() => setTime(ref.current?.currentTime ?? 0)}
             onLoadedMetadata={() => {
               setPlaybackError(false);
