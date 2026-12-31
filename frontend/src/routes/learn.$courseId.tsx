@@ -28,7 +28,7 @@ import {
   type DoubtThreadItem,
   type LessonItem,
 } from "@/lib/admin";
-import { API_BASE_URL, getStoredSession, useAuth } from "@/lib/auth";
+import { API_BASE_URL, fetchMeRequest, getStoredSession, useAuth } from "@/lib/auth";
 import { COURSE } from "@/lib/data";
 
 export const Route = createFileRoute("/learn/$courseId")({
@@ -44,6 +44,16 @@ export const Route = createFileRoute("/learn/$courseId")({
 function CoursePlayerPage() {
   const { courseId } = Route.useParams();
   const { user } = useAuth();
+
+  useEffect(() => {
+    if (!user) return;
+    const id = window.setInterval(() => {
+      void fetchMeRequest().then((me) => {
+        if (!me) window.location.replace("/login");
+      });
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [user]);
 
   const [course, setCourse] = useState<CourseItem | null>(null);
   const [activeLessonId, setActiveLessonId] = useState<number | null>(null);
